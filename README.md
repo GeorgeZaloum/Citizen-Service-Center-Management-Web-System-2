@@ -18,7 +18,44 @@ within a Modular Monolith design. SOLID principles are applied to improve mainta
 ## Current Status
 **Sprint 1 – Account & Access Management: complete on the backend.** 28 requirements
 (FR-AUTH-01 – 07, FR-VER-01, FR-DEP-01 – 07, FR-USR-01 – 09, FR-LOG-01, FR-LOG-02, FR-LOG-05,
-FR-SET-01), use cases UC-01 – UC-19, 108 tests passing on PostgreSQL.
+FR-SET-01), use cases UC-01 – UC-19.
+
+**Sprint 2 – Service Builder & Request Decisions: complete on the backend.** 18 requirements
+(FR-SRV-01 – 08, FR-CAT-01 – 03, FR-VER-02, FR-PRC-03 – 08), use cases UC-20 – UC-33. Decisions are tested on
+sample requests: the citizen's submission arrives in Sprint 3 and taking a request in Sprint 4.
+
+**Sprint 3 – Request Submission, Payments & Archiving: complete on the backend.** 19 requirements
+(FR-REQ-01 – 09, FR-PAY-01 – 06, FR-ARC-01 – 03, FR-SET-03). The citizen applies through a draft, uploads the
+documents, reviews and submits; pays on the Stripe Test Mode page; provides the documents an employee asks for;
+cancels before processing starts. Completed and rejected requests enter an immutable, searchable archive. Taking a
+request (NEW → IN_PROGRESS), tracking and notifications arrive in Sprint 4.
+
+**Sprint 4 – Request Assignment, Tracking & Notifications: complete.** 12 requirements (FR-PRC-01, 02, 09 – 11,
+FR-TRK-01, 02, FR-NTF-01 – 04, FR-SET-02), use cases UC-44 – UC-54. An employee takes a request in a locked
+transaction; the Department Manager follows and reassigns; the System Administrator views all; the citizen tracks by
+reference number and timeline; emails go out after commit, and a mail failure never cancels the operation.
+
+**Sprint 5 – Feedback, Complaints & Performance Reporting: complete.** 19 requirements (FR-FBK-01, 02,
+FR-CMP-01 – 06, FR-KPI-01 – 07, FR-RPT-01, 02, FR-LOG-03, 04), use cases UC-55 – UC-67. The citizen rates a completed
+request once and files complaints that reach the right administrative level and stay hidden from their subject; the
+managers close them with the action taken. Dashboards, stalled requests, revenue, five filterable reports exported as
+PDF or Excel, and the activity log screens are read-only queries scoped on the server.
+
+409 tests passing on PostgreSQL (Sprints 1 – 5).
+
+**Front end (Sprint 2 screens):** the Department Manager's service builder (`/manager/services`), the System
+Administrator's services supervision (`/admin/services`), the public catalog (`/services`) and the employee's
+requests with their decisions (`/employee/requests`).
+**Front end (Sprint 3 screens):** the citizen's requests (`/citizen/requests`: draft form, documents, review,
+submission, payment on Stripe and its receipt, requested documents, cancellation), the archive for staff
+(`/employee|manager|admin/archive`) and the integration settings (`/admin/integrations`). The mock server (`VITE_USE_MOCKS=true`) answers these
+endpoints like the backend; `npm run dev -- --mode real` with a local `.env.real.local` uses the real backend.
+**Front end (Sprint 4 screens):** taking a request (`/employee/requests`), following and reassigning (`/manager/requests`),
+all requests (`/admin/requests`), tracking (`/citizen/track`), the timeline on the citizen's request page, notifications
+(`/notifications`, the bell in the top bar) and the email templates (`/admin/notification-templates`).
+**Front end (Sprint 5 screens):** the rating and the complaint on the citizen's request page and `/citizen/complaints`;
+`/manager|admin/complaints`, `/manager|admin/dashboard`, `/manager|admin/stalled`, `/manager|admin/reports` and
+`/manager|admin/activity-log`.
 
 ---
 
@@ -43,7 +80,11 @@ Citizen-Service-Center-Management-Web-System/
     │   ├── accounts/         users, authentication, ID card images (UC-01 – UC-08, UC-15 – UC-18)
     │   ├── departments/      departments and their lifecycle (UC-09 – UC-14)
     │   ├── audit/            immutable activity log (FR-LOG-01, FR-LOG-02, FR-LOG-05)
-    │   └── center_settings/  center information (UC-19)
+    │   ├── center_settings/  center information (UC-19)
+    │   ├── services/         service builder, versions and the public catalog (UC-20 – UC-28)
+    │   ├── requests/         requests, their status machine, the citizen's submission and the employee's decisions
+    │   ├── payments/         payments through the PaymentGateway interface; Stripe Test Mode in clients/
+    │   └── archive/          immutable archive of completed and rejected requests
     └── docs/openapi.yaml     API contract for the front end
 ```
 
@@ -62,6 +103,7 @@ apps/<module>/
 │   └── permissions.py   who may call the module's endpoints
 ├── tests/           APITestCase / TestCase per use case
 ├── management/commands/   (when needed) seed commands
+├── clients/         (when needed) adapters to external services, e.g. payments/clients/ (the payment gateway)
 ├── migrations/
 ├── admin.py · apps.py
 ```
@@ -71,7 +113,7 @@ then back as `{success, message, data, meta}`, or as `{success: false, error: {t
 service raises a `shared.exceptions` error. No database query in views or serializers, no business rule in views.
 
 **Adding a sprint:** create the new modules with exactly these folders (Sprint 2: `services`; Sprints 2 – 4:
-`requests`; Sprint 3: `archive`, `payments`; Sprint 4: `notifications`; Sprint 5: `feedback`, `reports`), add one
+`requests`; Sprint 3: `payments`, `archive`; Sprint 4: `notifications`; Sprint 5: `feedback`, `reports`), add one
 line per module to `config/urls.py` and `INSTALLED_APPS`, record every sensitive operation with
 `AuditService.log(...)`, and regenerate `docs/openapi.yaml`.
 
@@ -91,6 +133,9 @@ createdb -U postgres citizen_service_center
 python manage.py migrate
 python manage.py seed_data        # departments Municipality, Traffic, Civil Registry; center settings; first System Administrator
 python manage.py seed_local_data  # optional demo accounts for the front end
+python manage.py seed_demo_services  # optional: 4 published demo services built by the demo managers
+python manage.py seed_demo_requests  # optional: 3 sample requests per service (2 IN_PROGRESS with a demo payment, 1 NEW unpaid)
+python manage.py archive_closed_requests  # once, after upgrading to Sprint 3: archives requests closed before it
 python manage.py runserver        # Swagger UI: http://localhost:8000/api/docs/
 ```
 
@@ -107,6 +152,19 @@ python manage.py runserver        # Swagger UI: http://localhost:8000/api/docs/
   - Department Managers: `manager.municipality@demo.csc`, `manager.traffic@demo.csc`, `manager.civil-registry@demo.csc`
   - Employees: `employee1.<department>@demo.csc`, `employee2.<department>@demo.csc`
   - Citizens: `citizen1@demo.csc`, `citizen2@demo.csc` (with placeholder ID card images)
+- Sample requests (`seed_demo_requests`): log in as `employee1.<department>@demo.csc` to try the decisions.
+
+### Payments in Stripe Test Mode
+No real money moves, and the card data never reaches the system (the citizen pays on Stripe's page).
+1. Create a Stripe account and copy the **test** keys (`pk_test_…`, `sk_test_…`); live keys are refused.
+2. As the System Administrator, save them with `PUT /api/v1/center-settings/integrations/`.
+3. Install the Stripe CLI (`winget install Stripe.StripeCli`). Stripe cannot reach localhost, so
+   `python manage.py stripe_listen` (started by `start-dev.bat` in its own window) forwards the notifications
+   to `/api/v1/payments/webhooks/stripe/` with the saved key, and saves the CLI's signing secret (`whsec_…`).
+4. Pay with the test card `4242 4242 4242 4242`, any future date, any CVC.
+
+Without a Stripe account, `STRIPE_API_BASE=http://localhost:12111` points the calls at the official `stripe-mock`
+server (`docker run -p 12111:12111 stripe/stripe-mock`); it answers the calls but sends no notifications.
 
 ---
 
@@ -126,13 +184,13 @@ Base URL `/api/v1/`. Full contract: `backend/docs/openapi.yaml`, or Swagger UI a
 
 | HTTP | `type` | `code` |
 |---|---|---|
-| 400 | `validation_error` | `validation_error`, `weak_password`, `incorrect_current_password`, `password_same_as_current`, `confirmation_mismatch`, `invalid_working_hours` |
+| 400 | `validation_error` | `validation_error`, `weak_password`, `incorrect_current_password`, `password_same_as_current`, `confirmation_mismatch`, `invalid_working_hours`, `completion_option_required`, `invalid_appointment` |
 | 400 | `request_error` | `malformed_request` |
 | 401 | `authentication_error` | `not_authenticated`, `invalid_credentials`, `account_locked` (details: `locked_until`, `retry_after_seconds`) |
-| 403 | `permission_error` | `permission_denied`, `csrf_failed`, `already_authenticated`, `account_disabled`, `immutable_field`, `scope_violation`, `self_action_forbidden`, `audit_log_immutable` |
-| 404 | `not_found` | `not_found` (also for accounts outside your department) |
+| 403 | `permission_error` | `permission_denied`, `csrf_failed`, `already_authenticated`, `account_disabled`, `immutable_field`, `scope_violation`, `self_action_forbidden`, `audit_log_immutable`, `internal_note_immutable` |
+| 404 | `not_found` | `not_found` (also for accounts, services and requests outside your department), `service_unavailable` |
 | 405 / 415 | `request_error` | `method_not_allowed`, `unsupported_media_type` |
-| 409 | `business_rule_violation` | `account_exists`, `email_taken`, `phone_taken`, `invalid_state_transition`, `department_required`, `no_active_department`, `no_other_active_department`, `department_not_active`, `department_name_taken`, `department_not_suspended`, `department_archived`, `department_has_active_accounts`, `department_has_requests`, `department_has_no_requests` |
+| 409 | `business_rule_violation` | `account_exists`, `email_taken`, `phone_taken`, `invalid_state_transition`, `department_required`, `no_active_department`, `no_other_active_department`, `department_not_active`, `department_name_taken`, `department_not_suspended`, `department_archived`, `department_has_active_accounts`, `department_has_requests`, `department_has_no_requests`, `service_name_taken`, `service_empty`, `service_not_draft`, `service_not_published`, `service_suspended_by_admin`, `manager_without_department`, `request_not_assigned` |
 | 500 | `server_error` | `server_error` |
 
 ### Session and CSRF
@@ -142,7 +200,8 @@ Base URL `/api/v1/`. Full contract: `backend/docs/openapi.yaml`, or Swagger UI a
 4. Login rotates the token: read the `csrftoken` cookie again after logging in.
 5. `GET /api/v1/auth/me/` returns `role`, `department` and `capabilities`: route each role to its interface from it.
    A `401` means the session ended: go to the login page.
-6. ID card images are binary responses: download them with the session (as a blob).
+6. ID card images, request attachments and resulting documents are binary responses: download them with the session (as a blob).
+7. `POST requests/{id}/complete/` is `multipart/form-data` when it carries the resulting PDF.
 
 ---
 
@@ -159,10 +218,13 @@ SA = System Administrator, DM = Department Manager.
 | GET | `auth/me/` | UC-02 step 4 | FR-AUTH-02, FR-USR-07 | Logged in |
 | PATCH | `auth/me/` | UC-08 | FR-AUTH-06 | Logged in |
 | POST | `auth/me/password/` | UC-07 | FR-AUTH-05 | Logged in |
+| GET, PUT, DELETE | `auth/me/photo/` | UC-08 | FR-AUTH-06 | Employee, DM, SA (optional photo) |
+| PUT | `auth/me/identity-documents/{front\|back}/` | UC-08 | FR-AUTH-06, FR-VER-01 | Citizen |
 | GET | `auth/users/` | UC-18 | FR-USR-09, FR-USR-08 | DM (own employees), SA |
 | POST | `auth/users/` | UC-04, UC-05 | FR-USR-01, FR-USR-02, FR-USR-03, FR-DEP-06, FR-LOG-02 | SA (managers), DM (employees) |
 | GET | `auth/users/{id}/` | UC-15 – 17 step 2 | FR-USR-08 | DM (own employees), SA |
 | PATCH | `auth/users/{id}/` | UC-15 | FR-USR-04, FR-USR-08, FR-LOG-02 | DM (own employees), SA |
+| GET, PUT, DELETE | `auth/users/{id}/photo/` | UC-15 | FR-USR-04, FR-LOG-02 | DM (own employees), SA |
 | POST | `auth/users/{id}/reset-password/` | UC-03 | FR-AUTH-04, FR-USR-08, FR-LOG-02 | DM (own employees), SA (managers, citizens) |
 | PATCH | `auth/users/{id}/status/` | UC-16 | FR-USR-05, FR-USR-08, FR-LOG-02 | DM (own employees), SA (all but self) |
 | POST | `auth/users/{id}/transfer/` | UC-17 | FR-USR-06, FR-USR-08, FR-LOG-02 | SA |
@@ -177,6 +239,71 @@ SA = System Administrator, DM = Department Manager.
 | POST | `departments/{id}/managers/{user_id}/remove/` | UC-13 | FR-DEP-06, FR-USR-05, FR-USR-06, FR-LOG-02 | SA |
 | GET | `center-settings/` | UC-19 step 2, UC-02 3a | FR-SET-01 | Everyone |
 | PUT | `center-settings/` | UC-19 | FR-SET-01, FR-LOG-02 | SA |
+| GET | `services/` | UC-26 step 2 (SA), department services (DM) | FR-SRV-08, FR-USR-08 | DM (own), SA (all) |
+| POST | `services/` | UC-20 | FR-SRV-01, FR-SRV-04, FR-LOG-02 | DM |
+| GET | `services/{id}/` | service page | FR-USR-08 | DM (own), SA |
+| PATCH | `services/{id}/` | UC-24 | FR-SRV-05, FR-LOG-02 | DM |
+| POST | `services/{id}/fields/` | UC-21 | FR-SRV-02, FR-LOG-02 | DM |
+| PUT | `services/{id}/fields/order/` | UC-21 | FR-SRV-02 | DM |
+| PATCH, DELETE | `services/{id}/fields/{field_id}/` | UC-21 | FR-SRV-02, FR-SRV-05 | DM |
+| POST | `services/{id}/attachments/` | UC-22 | FR-SRV-03, FR-LOG-02 | DM |
+| PATCH, DELETE | `services/{id}/attachments/{attachment_id}/` | UC-22 | FR-SRV-03, FR-SRV-05 | DM |
+| GET | `services/{id}/preview/` | UC-23 steps 1 – 2 | FR-SRV-07 | DM |
+| POST | `services/{id}/publish/` | UC-23 | FR-SRV-07, FR-LOG-02 | DM |
+| PATCH | `services/{id}/status/` | UC-25, UC-26 | FR-SRV-06, FR-SRV-08, FR-LOG-02 | DM (own), SA (reason required) |
+| GET | `services/stamp-types/` | UC-20, UC-24 | FR-SRV-01 | DM, SA |
+| GET | `services/catalog/departments/` | UC-27 | FR-CAT-01, FR-CAT-03 | Everyone (landing page cards, catalog filter) |
+| GET | `services/catalog/` | UC-27 | FR-CAT-01, FR-CAT-03 | Everyone |
+| GET | `services/catalog/{id}/` | UC-28 | FR-CAT-02 | Everyone |
+| GET | `requests/` | UC-29 step 1 | FR-USR-08 | Employee, DM (own department), SA |
+| GET | `requests/{id}/` | UC-29 | FR-PRC-03, FR-VER-02 | Employee, DM (own department), SA |
+| GET | `requests/{id}/attachments/{attachment_id}/` | UC-29 | FR-PRC-03, FR-LOG-01 | Employee, DM (own department), SA |
+| GET | `requests/{id}/identity-documents/{front\|back}/` | UC-29 | FR-VER-02, FR-LOG-01 | Employee, DM (own department), SA |
+| GET | `requests/{id}/result-document/` | UC-32 | FR-PRC-07 | Employee, DM (own department), SA |
+| POST | `requests/{id}/request-documents/` | UC-30 | FR-PRC-04, FR-PRC-05, FR-LOG-01 | Employee (assigned) |
+| POST | `requests/{id}/reject/` | UC-31 | FR-PRC-06, FR-PRC-05, FR-LOG-01 | Employee (assigned) |
+| POST | `requests/{id}/complete/` (multipart) | UC-32 | FR-PRC-07, FR-PRC-05, FR-LOG-01 | Employee (assigned) |
+| POST | `requests/{id}/notes/` | UC-33 | FR-PRC-08, FR-LOG-01 | Employee (own department) |
+| POST | `requests/{id}/take/` | UC-45 | FR-PRC-02, FR-PRC-05, FR-PAY-03, FR-LOG-01 | Employee (own department) |
+| GET | `requests/{id}/assignable-employees/` | UC-47 | FR-PRC-10 | DM (own department) |
+| POST | `requests/{id}/reassign/` | UC-47 | FR-PRC-10, FR-LOG-01 | DM (own department) |
+| GET | `requests/my/track/?reference_number=` | UC-49 | FR-TRK-01 | Citizen (own requests) |
+| GET | `requests/my/{id}/timeline/` | UC-50 | FR-TRK-02 | Citizen (own requests) |
+| GET | `notifications/` · `notifications/unread-count/` | UC-52 | FR-NTF-03 | Every signed-in user (own) |
+| POST | `notifications/{id}/open/` · `notifications/read-all/` | UC-52, UC-53 | FR-NTF-03, FR-NTF-04 | Every signed-in user (own) |
+| GET | `notifications/templates/` · `notifications/templates/{event}/` | UC-54 | FR-SET-02 | SA |
+| PUT | `notifications/templates/{event}/` | UC-54 | FR-SET-02, FR-LOG-02 | SA |
+| POST | `notifications/templates/{event}/restore/` | UC-54 | FR-SET-02, FR-LOG-02 | SA |
+| GET | `requests/my/` | — | FR-REQ-07 | Citizen (own requests and drafts) |
+| POST | `requests/my/` | — | FR-REQ-01, FR-REQ-06, FR-LOG-01 | Citizen |
+| GET | `requests/my/{id}/` | — | FR-REQ-03, FR-REQ-07 | Citizen (own) |
+| PATCH | `requests/my/{id}/` | — | FR-REQ-01, FR-REQ-06 | Citizen (own draft) |
+| DELETE | `requests/my/{id}/` | — | FR-REQ-06, FR-LOG-01 | Citizen (own draft) |
+| POST | `requests/my/{id}/attachments/` (multipart) | — | FR-REQ-02 | Citizen (own draft) |
+| GET, DELETE | `requests/my/{id}/attachments/{attachment_id}/` | — | FR-ARC-03, FR-REQ-02 | Citizen (own) |
+| POST | `requests/my/{id}/submit/` | — | FR-REQ-04, FR-REQ-05, FR-LOG-01 | Citizen (own draft) |
+| POST | `requests/my/{id}/cancel/` | — | FR-REQ-09, FR-PAY-06, FR-LOG-01 | Citizen (own, NEW) |
+| POST | `requests/my/{id}/document-requests/{document_request_id}/files/` (multipart) | — | FR-REQ-08 | Citizen (own) |
+| POST | `requests/my/{id}/document-requests/{document_request_id}/provide/` | — | FR-REQ-08, FR-LOG-01 | Citizen (own) |
+| GET | `requests/my/{id}/result-document/` | — | FR-PRC-07, FR-ARC-03 | Citizen (own) |
+| POST | `payments/checkout/` | — | FR-PAY-01, FR-PAY-04, FR-LOG-01 | Citizen (own request) |
+| GET | `payments/{id}/receipt/` | — | FR-PAY-05 | Citizen (own payment) |
+| POST | `payments/webhooks/stripe/` | — | FR-PAY-02, FR-PAY-04 | Stripe (signed, no session) |
+| GET | `archive/` | — | FR-ARC-02 | Employee, DM (own department), SA |
+| GET | `archive/{id}/` | — | FR-ARC-01, FR-ARC-03 | Employee, DM (own department), SA |
+| GET, PUT | `center-settings/integrations/` | — | FR-SET-03, FR-LOG-02 | SA |
+| GET, POST | `feedback/ratings/my/{request_id}/` | UC-55 | FR-FBK-01, FR-FBK-02, FR-LOG-01 | Citizen (own completed request) |
+| GET, POST | `feedback/complaints/my/` | UC-56, UC-57 | FR-CMP-01 – 03, FR-LOG-01 | Citizen (own) |
+| GET | `feedback/complaints/my/options/{request_id}/` | UC-56 | FR-CMP-02 | Citizen (own submitted request) |
+| GET | `feedback/complaints/my/{id}/` | UC-57 | FR-CMP-01 | Citizen (own) |
+| GET | `feedback/complaints/` · `feedback/complaints/{id}/` | UC-58, UC-59 | FR-CMP-03, FR-CMP-06 | DM (routed to the department, not against them), SA (all) |
+| POST | `feedback/complaints/{id}/open/` · `feedback/complaints/{id}/close/` | UC-58 | FR-CMP-04, FR-CMP-05, FR-LOG-02 | The level the complaint is routed to |
+| GET | `reports/filters/` · `reports/dashboard/` | UC-60, UC-62 | FR-KPI-01 – 03, 05, 06 | DM (own department), SA |
+| GET | `reports/stalled/` | UC-61 | FR-KPI-04 | DM (own department), SA |
+| GET | `reports/revenue/` | UC-63 | FR-KPI-07 | DM (own department), SA |
+| GET | `reports/run/?type=` | UC-64 | FR-RPT-01 | DM (own department), SA |
+| GET | `reports/export/?type=&file_format=pdf\|xlsx` | UC-65 | FR-RPT-02, FR-LOG-02 | DM (own department), SA |
+| GET | `activity-logs/` · `activity-logs/filters/` | UC-66, UC-67 | FR-LOG-03 – 05 | DM (own department's staff), SA (all) |
 
 FR-USR-07 (role checks) and FR-USR-08 (department isolation) apply to every endpoint; FR-LOG-01 and
 FR-LOG-02 are recorded by the services through `AuditService`; FR-LOG-05 is enforced by the audit module.
@@ -193,6 +320,14 @@ FR-LOG-02 are recorded by the services through `AuditService`; FR-LOG-05 is enfo
   database, downloaded through a permission-checked endpoint.
 - **Immutable activity log:** refused by the model, by the queryset and by a PostgreSQL trigger.
 - **Email:** notifications only (later sprints). No activation links, recovery links or passwords by email.
+- **Payments:** the card data never reaches the system (Stripe's hosted page). A payment is accepted only from a
+  notification whose signature is verified with the webhook secret; a forged one is refused and recorded. Only
+  Stripe Test Mode keys are accepted.
+- **Integration secrets** (Stripe secret key, webhook secret, mail password) are stored encrypted with a key derived
+  from `DJANGO_SECRET_KEY`, never returned by the API (only whether each is set and its last four characters), and
+  never written to the activity log.
+- **Archive:** written once when a request closes and refused by the model and the queryset afterwards; its files
+  stay behind the permission-checked request endpoints.
 
 ## SOLID and Design Patterns
 
@@ -205,7 +340,9 @@ FR-LOG-02 are recorded by the services through `AuditService`; FR-LOG-05 is enfo
 | Dependency inversion | views depend on services, services on repositories and selectors, never the reverse; shared rules live in `shared/` |
 | Repository + Selector | `apps/*/repositories/`, `apps/*/selectors/` |
 | Service Layer | `apps/*/services/` |
-| State transitions table | `DepartmentService.ALLOWED_TRANSITIONS` |
+| State transitions table | `DepartmentService.ALLOWED_TRANSITIONS`, `RequestStatusService.ALLOWED_TRANSITIONS` (shared by the citizen's and the employee's services) |
+| Adapter + Strategy | `apps/payments/clients/`: the `PaymentGateway` interface and `StripeGateway`; the class is chosen by the `PAYMENT_GATEWAY` setting, so another gateway is a new class only |
+| Snapshot (versioning) | `ServiceVersionService`: every publication and every change of a published service freezes its definition; requests keep their version |
 | Explicit audit call (not signals) | `AuditService.log(...)` in every service: only the service knows the actor, the reason and the values before and after, and the entry joins the same transaction |
 
 ## Engineering Standards
@@ -224,3 +361,73 @@ FR-LOG-02 are recorded by the services through `AuditService`; FR-LOG-05 is enfo
   upper case, lower case and a digit; ID images JPG or PNG up to 5 MB; sessions last 8 hours.
 - Archiving (UC-12 2b) applies only to a department linked to requests. Requests arrive in Sprint 3, so for now
   every removable department is deleted; the request and service counts return 0 until then.
+
+## Decisions taken in Sprint 2
+- A service starts as a `DRAFT` and appears in the catalog only after publishing (UC-23), which needs at least one
+  form field or required attachment and an active department.
+- Every publication and every change to a published service saves a `ServiceVersion`; every request points to the
+  version it was submitted under (FR-SRV-05). A draft is edited in place.
+- A service suspended by the System Administrator (with a mandatory reason) can be reactivated only by the System
+  Administrator; the administrator never edits the definition.
+- Fees are in new Syrian pounds (100 old = 1 new since 1 January 2026). A service has a fee and a list of stamps
+  (fiscal 3, local administration 1, Red Crescent 2, martyr 2; quantity 1 – 99); `total_cost` = fee + stamps,
+  computed by the server. Stamps are part of the service version.
+- Employees and Department Managers may have an optional photo, set by the account owner or by whoever manages
+  the account; a citizen may replace their ID card images. The employee's request search matches the reference
+  number, the citizen's name or the service name.
+- Limits: completion time 1 – 365 working days; fee not negative, smallest stamp price 1; attachments PDF, JPG
+  or PNG, 1 – 10 MB; a drop-down list needs two distinct options; the resulting document is a PDF up to 10 MB.
+- Reject from `IN_PROGRESS` or `AWAITING_DOCUMENTS` with a reason of at least 10 characters; complete from
+  `IN_PROGRESS` only, with the resulting PDF or an appointment in the future within the center's working hours.
+- Decisions belong to the employee the request is assigned to; any employee of the department may add internal notes,
+  which cannot be edited or deleted. Opening an attachment or an ID card image through a request is recorded.
+- The department counters (services, requests, open requests) now return real values, so UC-12 archives a
+  department linked to requests.
+
+## Decisions taken in Sprint 3
+- A request starts as a `DRAFT`, the citizen's private working copy: no reference number, invisible to staff and to
+  the department counters. Answers are checked by field type on every save; the required ones and the required
+  documents only on submission, which reports every missing item at once.
+- Submitting gives the reference number `REQ-<year>-<6-digit id>` and routes the request to the service's department.
+  If the service changed since the draft was saved, the draft moves to the new version (answers and documents that no
+  longer fit are dropped) and the citizen is asked to review it again (`service_version_changed`).
+- Documents are checked by their content (PDF, JPG, PNG), against the types and the size of their requirement; a new
+  upload replaces the previous one. The documents an employee asks for (UC-30) accept PDF, JPG or PNG up to 10 MB;
+  when all of them are uploaded the citizen sends them back and the request returns to `IN_PROGRESS`.
+- Payment: the amount is the total of the request's service version. Stripe has no Syrian pound, so Test Mode sends
+  the same figure in `PAYMENT_TEST_CURRENCY` (default `usd`). One open payment page per request (30 minutes),
+  reused while open. A payment that arrives for a closed or already paid request is refunded at once.
+- FR-PAY-03: until the payment of a paid service is confirmed, the employee may only reject the request; the other
+  decisions answer `payment_not_confirmed`. Sprint 4's taking of a request uses the same check.
+- A rejection refunds a paid request (FR-PAY-06); a demo payment of `seed_demo_requests` (gateway `demo`) moved no
+  money and is marked refunded without calling the gateway; a cancellation, possible only while the request is `NEW`, also
+  closes an open payment page and refunds a paid fee. If the gateway fails, nothing changes.
+- Completed and rejected requests are archived with their answers, documents, decision and payment state; cancelled
+  ones are not. `seed_demo_services --reset` (local only) also clears the demo payments and archive entries.
+
+## Decisions taken in Sprint 4
+- Taking and reassigning lock the request row (`select_for_update`), so of two employees selecting it at once the
+  second sees "already assigned". Cancelling takes the same lock, so it cannot overtake a take.
+- `requests.due_at` is the submission date plus the version's completion time in working days (Sunday – Thursday).
+- `python manage.py send_overdue_alerts` is the scheduled check of FR-NTF-04: run it from Windows Task Scheduler or cron,
+  for example hourly. Each request is alerted once (`overdue_alerted_at`). The project has no background worker.
+- An email goes out after commit in the request's own thread, with a 10-second connection limit, so a slow mail server
+  delays that response; a failed delivery is recorded on the notification and in the activity log, and the operation stands.
+- Default email texts are in Arabic in `apps/notifications/services/default_templates.py`. An edited text is a row in
+  `notification_templates`; restoring the default removes the row. Only exact allowed placeholders are replaced.
+- Deactivating or transferring an employee returns their open requests to the unassigned list, with their status kept.
+
+## Decisions taken in Sprint 5
+- Two tables, `ratings` (one per request, never modified) and `complaints` (`CMP-<year>-<6 digits>`,
+  OPEN → IN_REVIEW → CLOSED). The `reports` module has no tables: every indicator is read from the live tables.
+- The citizen chooses a complaint's subject by role. Against the employee: to the department's managers (to the System
+  Administrator if the department has no manager). Against the department's manager: to the System Administrator, and
+  hidden from every manager of that department. One open complaint per request and subject.
+- Processing time runs from the first IN_PROGRESS step to completion. A stalled request is open and past its due date,
+  or in one status longer than `STALLED_REQUEST_DAYS` (7). Revenue is succeeded minus refunded test payments.
+- A Department Manager's filter outside their department is refused (`outside_scope`) and recorded, never answered.
+- PDF reports use reportlab with `arabic-reshaper` and `python-bidi`, and a system font with Arabic letters
+  (`REPORT_PDF_FONT` to choose one). Excel reports use openpyxl, right to left.
+- `python manage.py seed_demo_feedback` completes one paid request per department through the real decision, rates
+  every completed request and files two sample complaints.
+

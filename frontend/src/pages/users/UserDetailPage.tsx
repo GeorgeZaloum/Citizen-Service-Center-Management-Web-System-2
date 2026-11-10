@@ -6,7 +6,6 @@ import PersonRounded from "@mui/icons-material/PersonRounded";
 import PersonSearchRounded from "@mui/icons-material/PersonSearchRounded";
 import SwapHorizRounded from "@mui/icons-material/SwapHorizRounded";
 import Alert from "@mui/material/Alert";
-import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
@@ -26,11 +25,12 @@ import { ErrorState } from "@/components/common/ErrorState";
 import { InfoList } from "@/components/common/InfoList";
 import { LtrText } from "@/components/common/LtrText";
 import { PageHeader } from "@/components/common/PageHeader";
+import { PhotoEditor } from "@/components/common/PhotoEditor";
 import { SecureImage } from "@/components/common/SecureImage";
 import { StatusChip } from "@/components/common/StatusChip";
 import { useCurrentUser } from "@/features/auth";
 import { useUser } from "@/features/users/hooks";
-import { formatDate, formatDateTime, initials } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/format";
 
 import { allowedUserActions, USERS_BASE, type ManagerScope } from "./scope";
 import { EditUserDialog, ResetPasswordDialog, TransferUserDialog, UserStatusDialog } from "./UserDialogs";
@@ -108,11 +108,12 @@ export default function UserDetailPage({ scope }: { scope: ManagerScope }) {
           <Card>
             <CardContent sx={{ p: 3 }}>
               <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 3 }}>
-                <Avatar
-                  sx={{ width: 56, height: 56, bgcolor: disabled ? "action.disabled" : "primary.main" }}
-                >
-                  {initials(target.full_name)}
-                </Avatar>
+                <PhotoEditor
+                  user={target}
+                  isSelf={self}
+                  editable={can.edit && (target.role === "EMPLOYEE" || target.role === "DEPT_MANAGER")}
+                  size={56}
+                />
                 <Box sx={{ minWidth: 0 }}>
                   <Typography variant="h5" component="h2">
                     {target.full_name}

@@ -235,6 +235,7 @@ export function ResetPasswordDialog({ user, open, onClose }: DialogProps) {
 // ------------------------------------------------------------------ UC-16
 export function UserStatusDialog({ user, open, onClose }: DialogProps) {
   const { t } = useTranslation("ui");
+  const { t: tn } = useTranslation("notifications");
   const setStatus = useSetUserStatus(user.id);
   const deactivating = user.status !== "DISABLED";
   const schema = useMemo(
@@ -281,7 +282,7 @@ export function UserStatusDialog({ user, open, onClose }: DialogProps) {
           <>
             {user.role === "EMPLOYEE" && (
               <Typography variant="body2" color="text.secondary">
-                {t("users.deactivateRequestsNote")}
+                {tn("assign.openRequestsNote", { count: user.open_requests })}
               </Typography>
             )}
             <FormField

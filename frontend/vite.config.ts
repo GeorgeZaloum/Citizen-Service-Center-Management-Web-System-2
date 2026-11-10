@@ -29,6 +29,8 @@ export default defineConfig(({ mode }) => {
             react: ["react", "react-dom", "react-router-dom"],
             mui: ["@mui/material", "@emotion/react", "@emotion/styled", "@emotion/cache"],
             data: ["axios", "@tanstack/react-query", "zustand", "i18next", "react-i18next"],
+            // Loaded only by the landing hero scene.
+            three: ["three", "@react-three/fiber"],
           },
         },
       },

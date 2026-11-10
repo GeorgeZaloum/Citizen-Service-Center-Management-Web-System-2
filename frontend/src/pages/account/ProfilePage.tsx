@@ -15,6 +15,8 @@ import { z } from "zod";
 import { InfoList } from "@/components/common/InfoList";
 import { LtrText } from "@/components/common/LtrText";
 import { PageHeader } from "@/components/common/PageHeader";
+import { PhotoEditor } from "@/components/common/PhotoEditor";
+import { ReplaceIdentityImageButton } from "@/components/common/ReplaceIdentityImageButton";
 import { SecureImage } from "@/components/common/SecureImage";
 import { StatusChip } from "@/components/common/StatusChip";
 import { FormField } from "@/components/form/FormField";
@@ -78,6 +80,11 @@ export default function ProfilePage() {
               <Typography variant="h5" component="h2" sx={{ mb: 2.5 }}>
                 {t("account.fixedData")}
               </Typography>
+              {(user.role === "EMPLOYEE" || user.role === "DEPT_MANAGER") && (
+                <Box sx={{ mb: 3 }}>
+                  <PhotoEditor user={user} isSelf editable />
+                </Box>
+              )}
               <InfoList
                 items={[
                   { label: t("fields.full_name"), value: user.full_name },
@@ -149,6 +156,7 @@ export default function ProfilePage() {
                   {(["FRONT", "BACK"] as const).map((side) => (
                     <Grid key={side} size={{ xs: 12, sm: 6, md: 4 }}>
                       <SecureImage userId={user.id} side={side} />
+                      <ReplaceIdentityImageButton userId={user.id} side={side} />
                     </Grid>
                   ))}
                 </Grid>

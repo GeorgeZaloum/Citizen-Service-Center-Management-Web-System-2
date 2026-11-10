@@ -44,6 +44,13 @@ INSTALLED_APPS = [
     "apps.accounts.apps.AccountsConfig",
     "apps.audit.apps.AuditConfig",
     "apps.center_settings.apps.CenterSettingsConfig",
+    "apps.services.apps.ServicesConfig",
+    "apps.requests.apps.RequestsConfig",
+    "apps.payments.apps.PaymentsConfig",
+    "apps.archive.apps.ArchiveConfig",
+    "apps.notifications.apps.NotificationsConfig",
+    "apps.feedback.apps.FeedbackConfig",
+    "apps.reports.apps.ReportsConfig",
 ]
 
 MIDDLEWARE = [
@@ -111,6 +118,12 @@ SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_HTTPONLY = False  # The front end reads the token and sends it as X-CSRFToken.
 CSRF_COOKIE_SAMESITE = "Lax"
 
+# Sprint 5 indicators (FR-KPI-04) and report files (FR-RPT-02).
+STALLED_REQUEST_DAYS = int(os.environ.get("STALLED_REQUEST_DAYS", "7"))
+KPI_DEFAULT_PERIOD_DAYS = 30
+# A TrueType font with Arabic letters for the PDF reports; empty: the first one found among the usual system fonts.
+REPORT_PDF_FONT = os.environ.get("REPORT_PDF_FONT", "")
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ("shared.permissions.authentication.CsrfSessionAuthentication",),
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
@@ -135,6 +148,14 @@ SPECTACULAR_SETTINGS = {
         "AccountStatusEnum": "shared.constants.statuses.ACCOUNT_STATUS_CHOICES",
         "DepartmentStatusEnum": "apps.departments.models.department.Department.STATUS_CHOICES",
         "DepartmentStatusChangeEnum": "apps.departments.models.department.Department.SUSPEND_ACTIVATE_CHOICES",
+        "ServiceStatusEnum": "apps.services.models.service.Service.STATUS_CHOICES",
+        "RequestStatusEnum": "apps.requests.models.request.Request.STATUS_CHOICES",
+        "PaymentStatusEnum": "apps.payments.models.payment.Payment.STATUS_CHOICES",
+        "NotificationEventEnum": "apps.notifications.models.notification.Notification.EVENT_CHOICES",
+        "PaymentStateEnum": "apps.payments.selectors.payment_selectors.PAYMENT_STATE_CHOICES",
+        "ComplaintStatusEnum": "apps.feedback.models.complaint.Complaint.STATUS_CHOICES",
+        "ComplaintSubjectEnum": "apps.feedback.models.complaint.Complaint.SUBJECT_CHOICES",
+        "ComplaintLevelEnum": "apps.feedback.models.complaint.Complaint.LEVEL_CHOICES",
     },
 }
 
@@ -147,6 +168,18 @@ CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
 LOGIN_MAX_FAILED_ATTEMPTS = int(os.environ.get("LOGIN_MAX_FAILED_ATTEMPTS", "5"))
 LOGIN_LOCK_MINUTES = int(os.environ.get("LOGIN_LOCK_MINUTES", "15"))
 ID_IMAGE_MAX_BYTES = int(os.environ.get("ID_IMAGE_MAX_MB", "5")) * 1024 * 1024
+# Resulting document attached when a request is completed (UC-32).
+RESULT_DOCUMENT_MAX_BYTES = 10 * 1024 * 1024
+
+# Payments (FR-PAY-01 – 06). The gateway class is the Strategy (decision 4.5); its keys are saved by the
+# System Administrator (FR-SET-03). Stripe has no Syrian pound: Test Mode sends the same figure in this currency.
+PAYMENT_GATEWAY = os.environ.get("PAYMENT_GATEWAY", "apps.payments.clients.StripeGateway")
+PAYMENT_TEST_CURRENCY = os.environ.get("PAYMENT_TEST_CURRENCY", "usd")
+PAYMENT_CHECKOUT_MINUTES = int(os.environ.get("PAYMENT_CHECKOUT_MINUTES", "30"))
+# Empty: Stripe itself. http://localhost:12111 for the official stripe-mock server (Docker).
+STRIPE_API_BASE = os.environ.get("STRIPE_API_BASE", "")
+# Where the citizen returns after the payment page.
+FRONTEND_BASE_URL = os.environ.get("FRONTEND_BASE_URL", "http://localhost:5173").rstrip("/")
 
 SEED_ADMIN = {
     "email": os.environ.get("SEED_ADMIN_EMAIL", "admin@csc.local"),

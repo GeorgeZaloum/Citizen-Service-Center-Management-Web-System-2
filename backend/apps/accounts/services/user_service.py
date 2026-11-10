@@ -248,8 +248,8 @@ class UserService:
     def set_status(*, actor, user_id, status, reason="", ip=None):
         """Deactivate (reason required, never one's own account) or reactivate an account.
 
-        Deactivation keeps all data and ends the account's sessions. Returning its
-        unfinished requests to the department queue joins this method in Sprint 4.
+        Deactivation keeps all data, ends the account's sessions and returns an employee's
+        open requests to the department's unassigned list.
         """
         if status == ACCOUNT_DISABLED:
             if user_id == actor.id:
@@ -272,6 +272,7 @@ class UserService:
         UserRepository.save(user, status=status)
         if status == ACCOUNT_DISABLED:
             SessionRepository.revoke_all(user_id=user.id)
+            UserService._release_requests(actor, user, user.department_id, ip)
         new_value = {"status": status, "reason": reason} if status == ACCOUNT_DISABLED else {"status": status}
         AuditService.log(
             action=ActivityLog.ACTION_ACCOUNT_DEACTIVATED
@@ -286,6 +287,15 @@ class UserService:
             ip=ip,
         )
         return user
+
+    @staticmethod
+    def _release_requests(actor, user, department_id, ip):
+        """UC-16, UC-17: the open requests of an employee who leaves return to the department's unassigned list."""
+        if user.role != ROLE_EMPLOYEE or department_id is None:
+            return
+        from apps.requests.services import RequestAssignmentService  # the requests module depends on accounts
+
+        RequestAssignmentService.release_open_requests(actor=actor, employee=user, department_id=department_id, ip=ip)
 
     # ------------------------------------------------------------------ UC-17
     @staticmethod
@@ -309,6 +319,7 @@ class UserService:
     @transaction.atomic
     def _apply_transfer(*, actor, user, department, ip):
         old_department_id = user.department_id
+        UserService._release_requests(actor, user, old_department_id, ip)
         UserRepository.save(user, department=department)
         AuditService.log(
             action=ActivityLog.ACTION_ACCOUNT_TRANSFERRED,

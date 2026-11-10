@@ -43,3 +43,10 @@ class BusinessRuleViolation(DomainException):
 class InvalidStateTransition(BusinessRuleViolation):
     default_code = "invalid_state_transition"
     default_detail = "Invalid state transition requested."
+
+
+class ExternalServiceError(DomainException):
+    """An external service (the payment gateway) failed or is not configured."""
+
+    default_code = "external_service_error"
+    default_detail = "An external service is unavailable. Try again later."

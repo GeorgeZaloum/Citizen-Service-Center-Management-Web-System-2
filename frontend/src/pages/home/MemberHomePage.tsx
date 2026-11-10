@@ -1,41 +1,29 @@
-import ArrowBackRounded from "@mui/icons-material/ArrowBackRounded";
+import AssignmentIndRounded from "@mui/icons-material/AssignmentIndRounded";
 import AssignmentRounded from "@mui/icons-material/AssignmentRounded";
+import InventoryRounded from "@mui/icons-material/InventoryRounded";
 import KeyRounded from "@mui/icons-material/KeyRounded";
+import MoveToInboxRounded from "@mui/icons-material/MoveToInboxRounded";
 import PersonRounded from "@mui/icons-material/PersonRounded";
+import ReceiptLongRounded from "@mui/icons-material/ReceiptLongRounded";
+import ReportProblemRounded from "@mui/icons-material/ReportProblemRounded";
+import StorefrontRounded from "@mui/icons-material/StorefrontRounded";
+import TaskAltRounded from "@mui/icons-material/TaskAltRounded";
+import TravelExploreRounded from "@mui/icons-material/TravelExploreRounded";
+import UploadFileRounded from "@mui/icons-material/UploadFileRounded";
 import Box from "@mui/material/Box";
-import Card from "@mui/material/Card";
-import CardActionArea from "@mui/material/CardActionArea";
-import CardContent from "@mui/material/CardContent";
 import Grid from "@mui/material/Grid2";
 import Typography from "@mui/material/Typography";
-import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link as RouterLink } from "react-router-dom";
 
+import { LinkCard } from "@/components/common/LinkCard";
+import { StatCard } from "@/components/common/StatCard";
 import { WelcomeBanner } from "@/components/common/WelcomeBanner";
 import { useCurrentUser } from "@/features/auth";
+import { useMyComplaints } from "@/features/feedback/hooks";
+import { useMyRequests } from "@/features/my-requests/hooks";
+import { useRequests } from "@/features/requests/hooks";
 
-function LinkCard({ to, icon, title }: { to: string; icon: ReactNode; title: string }) {
-  return (
-    <Card sx={{ height: "100%" }}>
-      <CardActionArea
-        component={RouterLink}
-        to={to}
-        sx={{ height: "100%", p: 2.5, display: "flex", gap: 2, justifyContent: "flex-start" }}
-      >
-        <Box sx={{ color: "primary.main", display: "flex" }} aria-hidden="true">
-          {icon}
-        </Box>
-        <Typography fontWeight={600} sx={{ flex: 1 }}>
-          {title}
-        </Typography>
-        <ArrowBackRounded fontSize="small" color="action" aria-hidden="true" />
-      </CardActionArea>
-    </Card>
-  );
-}
-
-/** Home of the Citizen and the Employee: requests arrive in the next sprints, so no numbers here. */
+/** Home of the Citizen and the Employee: real counts read from the API, and the main shortcuts. */
 export default function MemberHomePage() {
   const { t } = useTranslation("ui");
   const { t: tc } = useTranslation();
@@ -52,35 +40,43 @@ export default function MemberHomePage() {
             : t("home.employeeBody", { department: user.department?.name ?? "" })
         }
       />
-      <Grid container spacing={3}>
+      {citizen ? <CitizenStats /> : <EmployeeStats />}
+      <Grid container spacing={3} sx={{ mt: 0.5 }}>
         <Grid size={{ xs: 12, md: 7 }}>
-          <Card sx={{ height: "100%", borderStyle: "dashed" }}>
-            <CardContent sx={{ p: 3, display: "flex", gap: 2.5, alignItems: "flex-start" }}>
-              <Box
-                sx={{
-                  width: 56,
-                  height: 56,
-                  borderRadius: 1,
-                  bgcolor: "gold.soft",
-                  color: "gold.text",
-                  display: "grid",
-                  placeItems: "center",
-                  flexShrink: 0,
-                }}
-                aria-hidden="true"
-              >
-                <AssignmentRounded />
-              </Box>
-              <Box>
-                <Typography variant="h5" component="h2" sx={{ mb: 0.75 }}>
-                  {t("home.requestsSoonTitle")}
-                </Typography>
-                <Typography color="text.secondary">
-                  {citizen ? t("home.requestsSoonCitizen") : t("home.requestsSoonEmployee")}
-                </Typography>
-              </Box>
-            </CardContent>
-          </Card>
+          <Typography variant="h6" component="h2" sx={{ mb: 1.5 }}>
+            {t("home.quickActions")}
+          </Typography>
+          <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
+            {citizen ? (
+              <>
+                <LinkCard to="/services" icon={<StorefrontRounded />} title={t("home.links.catalog")} />
+                <LinkCard
+                  to="/citizen/requests"
+                  icon={<ReceiptLongRounded />}
+                  title={t("home.links.myRequests")}
+                />
+                <LinkCard to="/citizen/track" icon={<TravelExploreRounded />} title={t("home.links.track")} />
+                <LinkCard
+                  to="/citizen/complaints"
+                  icon={<ReportProblemRounded />}
+                  title={t("home.links.complaints")}
+                />
+              </>
+            ) : (
+              <>
+                <LinkCard
+                  to="/employee/requests"
+                  icon={<AssignmentRounded />}
+                  title={t("home.links.departmentRequests")}
+                />
+                <LinkCard
+                  to="/employee/archive"
+                  icon={<InventoryRounded />}
+                  title={t("home.links.archive")}
+                />
+              </>
+            )}
+          </Box>
         </Grid>
         <Grid size={{ xs: 12, md: 5 }}>
           <Typography variant="h6" component="h2" sx={{ mb: 1.5 }}>
@@ -93,5 +89,88 @@ export default function MemberHomePage() {
         </Grid>
       </Grid>
     </>
+  );
+}
+
+function CitizenStats() {
+  const { t } = useTranslation("ui");
+  const all = useMyRequests({ page_size: 1 });
+  const inProgress = useMyRequests({ status: "IN_PROGRESS", page_size: 1 });
+  const completed = useMyRequests({ status: "COMPLETED", page_size: 1 });
+  const complaints = useMyComplaints({ page_size: 1 });
+  return (
+    <Grid container spacing={3}>
+      <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+        <StatCard
+          label={t("home.stats.myRequests")}
+          value={all.data?.pagination.total_items}
+          icon={<ReceiptLongRounded />}
+          to="/citizen/requests"
+        />
+      </Grid>
+      <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+        <StatCard
+          label={t("home.stats.myOpenRequests")}
+          value={inProgress.data?.pagination.total_items}
+          icon={<AssignmentRounded />}
+          tone="gold"
+          to="/citizen/requests?status=IN_PROGRESS"
+        />
+      </Grid>
+      <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+        <StatCard
+          label={t("home.stats.myCompleted")}
+          value={completed.data?.pagination.total_items}
+          icon={<TaskAltRounded />}
+          to="/citizen/requests?status=COMPLETED"
+        />
+      </Grid>
+      <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+        <StatCard
+          label={t("home.stats.myComplaints")}
+          value={complaints.data?.pagination.total_items}
+          icon={<ReportProblemRounded />}
+          tone="error"
+          to="/citizen/complaints"
+        />
+      </Grid>
+    </Grid>
+  );
+}
+
+function EmployeeStats() {
+  const { t } = useTranslation("ui");
+  const held = useRequests({ assigned_to_me: true, status: "IN_PROGRESS", page_size: 1 });
+  const awaiting = useRequests({ assigned_to_me: true, status: "AWAITING_DOCUMENTS", page_size: 1 });
+  const unassigned = useRequests({ unassigned: true, status: "NEW", page_size: 1 });
+  return (
+    <Grid container spacing={3}>
+      <Grid size={{ xs: 12, sm: 4 }}>
+        <StatCard
+          label={t("home.stats.heldByMe")}
+          value={held.data?.pagination.total_items}
+          icon={<AssignmentIndRounded />}
+          to="/employee/requests?mine=1&status=IN_PROGRESS"
+        />
+      </Grid>
+      <Grid size={{ xs: 12, sm: 4 }}>
+        <StatCard
+          label={t("home.stats.awaitingDocuments")}
+          value={awaiting.data?.pagination.total_items}
+          icon={<UploadFileRounded />}
+          tone="gold"
+          to="/employee/requests?mine=1&status=AWAITING_DOCUMENTS"
+        />
+      </Grid>
+      <Grid size={{ xs: 12, sm: 4 }}>
+        <StatCard
+          label={t("home.stats.unassigned")}
+          value={unassigned.data?.pagination.total_items}
+          icon={<MoveToInboxRounded />}
+          tone="error"
+          to="/employee/requests?unassigned=1&status=NEW"
+        />
+      </Grid>
+    </Grid>
   );
 }

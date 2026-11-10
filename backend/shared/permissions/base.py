@@ -1,6 +1,6 @@
 from rest_framework.permissions import BasePermission
 
-from shared.constants import ROLE_CITIZEN, ROLE_DEPT_MANAGER, ROLE_SYSTEM_ADMIN
+from shared.constants import ROLE_CITIZEN, ROLE_DEPT_MANAGER, ROLE_EMPLOYEE, ROLE_SYSTEM_ADMIN
 
 
 class _HasRole(BasePermission):
@@ -22,6 +22,16 @@ class IsAccountManager(_HasRole):
     """Department Manager or System Administrator: the roles that manage other accounts."""
 
     roles = {ROLE_DEPT_MANAGER, ROLE_SYSTEM_ADMIN}
+
+
+class IsEmployee(_HasRole):
+    roles = {ROLE_EMPLOYEE}
+
+
+class IsStaffOrAdmin(_HasRole):
+    """Employee or Department Manager (own department) and the System Administrator."""
+
+    roles = {ROLE_EMPLOYEE, ROLE_DEPT_MANAGER, ROLE_SYSTEM_ADMIN}
 
 
 class IsCitizen(_HasRole):

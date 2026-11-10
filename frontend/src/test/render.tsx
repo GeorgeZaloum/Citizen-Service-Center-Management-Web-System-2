@@ -33,6 +33,7 @@ export function makeUser(role: Role, overrides: Partial<CurrentUser> = {}): Curr
     job_title: null,
     department:
       role === "EMPLOYEE" || role === "DEPT_MANAGER" ? { id: 1, name: "البلدية", status: "ACTIVE" } : null,
+    has_photo: false,
     created_at: "2026-10-01T10:00:00Z",
     national_id: role === "CITIZEN" ? "01234567891" : null,
     capabilities: [],

@@ -45,14 +45,19 @@ def get_active_manager(department_id: int, user_id: int):
     ).first()
 
 
-# Services and requests are built in Sprints 2 and 3; until then their counts are zero.
 def count_services(department_id: int) -> int:
-    return 0
+    from apps.services.selectors import count_department_services
+
+    return count_department_services(department_id)
 
 
 def count_requests(department_id: int) -> int:
-    return 0
+    from apps.requests.selectors import count_department_requests
+
+    return count_department_requests(department_id)
 
 
 def count_open_requests(department_id: int) -> int:
-    return 0
+    from apps.requests.selectors import count_open_department_requests
+
+    return count_open_department_requests(department_id)

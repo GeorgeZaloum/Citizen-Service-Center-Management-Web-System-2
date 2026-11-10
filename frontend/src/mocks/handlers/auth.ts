@@ -208,7 +208,7 @@ function changePassword({ body }: MockRequest): MockResponse {
   return ok(null, "Password changed");
 }
 
-function placeholderCard(user: MockUser, side: string): Blob {
+export function placeholderCard(user: MockUser, side: string): Blob {
   const label = side === "front" ? "الوجه الأمامي" : "الوجه الخلفي";
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
 <rect width="640" height="400" rx="24" fill="#E3EDE6"/><rect x="16" y="16" width="608" height="368" rx="16" fill="none" stroke="#0B5D3B" stroke-width="3" stroke-dasharray="10 8"/>
@@ -230,6 +230,21 @@ function identityDocument(_request: MockRequest, params: string[]): MockResponse
   return { status: 200, body: blob, contentType: blob.type };
 }
 
+/** The citizen replaces one side of their own ID card image (no review). */
+function replaceIdentityDocument({ files }: MockRequest, params: string[]): MockResponse {
+  const actor = requireAuth();
+  const side = params[0];
+  if (!["front", "back"].includes(side)) errors.notFound("Document not found.");
+  if (actor.role !== "CITIZEN") errors.conflict("photo_not_allowed", "Only citizens have ID card images.");
+  const file = files.image;
+  if (!file) errors.validation({ image: ["No file was submitted."] });
+  if (!["image/jpeg", "image/png"].includes(file.type)) {
+    errors.validation({ image: ["Only JPG and PNG images are accepted."] });
+  }
+  uploadedImages.set(`${actor.id}:${side}`, file);
+  return ok(null, "ID card image replaced");
+}
+
 export const authRoutes: Route[] = [
   ["GET", /^\/auth\/csrf\/$/, csrf],
   ["POST", /^\/auth\/register\/$/, register],
@@ -239,4 +254,5 @@ export const authRoutes: Route[] = [
   ["PATCH", /^\/auth\/me\/$/, updateMe],
   ["POST", /^\/auth\/me\/password\/$/, changePassword],
   ["GET", /^\/auth\/users\/(\d+)\/identity-documents\/(\w+)\/$/, identityDocument],
+  ["PUT", /^\/auth\/me\/identity-documents\/(\w+)\/$/, replaceIdentityDocument],
 ];

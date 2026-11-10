@@ -5,13 +5,13 @@ import Container from "@mui/material/Container";
 import Link from "@mui/material/Link";
 import { alpha, useTheme } from "@mui/material/styles";
 import Toolbar from "@mui/material/Toolbar";
-import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
 import { Link as RouterLink, Outlet, useLocation } from "react-router-dom";
 
 import { Logo } from "@/components/common/Logo";
 import { homeFor, useAuthStore } from "@/features/auth";
 
+import { SiteFooter } from "./SiteFooter";
 import { SkipLink } from "./SkipLink";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -47,6 +47,13 @@ export function PublicLayout() {
               <Logo size={36} />
             </Link>
             <Box sx={{ flex: 1 }} />
+            <Button
+              component={RouterLink}
+              to="/services"
+              color={pathname.startsWith("/services") ? "primary" : "inherit"}
+            >
+              {t("nav.catalog", { ns: "services" })}
+            </Button>
             <ThemeToggle />
             {user ? (
               <Button variant="contained" component={RouterLink} to={homeFor(user)}>
@@ -92,22 +99,7 @@ export function PublicLayout() {
         <Outlet />
       </Box>
 
-      <Box
-        component="footer"
-        sx={{ borderTop: `1px solid ${theme.palette.divider}`, py: 3, bgcolor: "background.paper" }}
-      >
-        <Container
-          maxWidth="lg"
-          sx={{ display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "space-between" }}
-        >
-          <Typography variant="body2" color="text.secondary">
-            © {new Date().getFullYear()} {t("app.name")}
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            {t("app.academicNote")}
-          </Typography>
-        </Container>
-      </Box>
+      <SiteFooter />
     </Box>
   );
 }

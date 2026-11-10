@@ -1,3 +1,6 @@
+import uuid
+from pathlib import PurePath
+
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.db import models
 from django.db.models import Q
@@ -12,6 +15,11 @@ from shared.constants import (
     ROLE_SYSTEM_ADMIN,
     STAFF_ROLES,
 )
+
+
+def user_photo_path(user, filename):
+    """Random file name under the account's folder; the original name is never kept."""
+    return f"user_photos/{user.id}/{uuid.uuid4().hex}{PurePath(filename).suffix.lower()}"
 
 
 class UserManager(BaseUserManager):
@@ -33,8 +41,8 @@ class UserManager(BaseUserManager):
 class User(AbstractBaseUser):
     """One `users` table for every role (Single Table Inheritance with the `role` column).
 
-    Role-specific columns: `national_id` for citizens; `department` and `job_title` for
-    employees and department managers.
+    Role-specific columns: `national_id` for citizens; `department`, `job_title` and the
+    optional `photo` for employees and department managers.
     """
 
     password = models.CharField(max_length=255, db_column="password_hash")
@@ -50,6 +58,7 @@ class User(AbstractBaseUser):
     department = models.ForeignKey(
         "departments.Department", on_delete=models.PROTECT, null=True, blank=True, related_name="members"
     )
+    photo = models.FileField(upload_to=user_photo_path, max_length=255, null=True, blank=True)
     failed_attempts = models.PositiveIntegerField(default=0)
     locked_until = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

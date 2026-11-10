@@ -1,10 +1,7 @@
 import AddRounded from "@mui/icons-material/AddRounded";
-import SearchRounded from "@mui/icons-material/SearchRounded";
 import WarningAmberRounded from "@mui/icons-material/WarningAmberRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import InputAdornment from "@mui/material/InputAdornment";
-import TextField from "@mui/material/TextField";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
@@ -14,6 +11,7 @@ import { Link as RouterLink, useNavigate, useSearchParams } from "react-router-d
 
 import type { Department, DepartmentStatus } from "@/api/contracts";
 import { DataTable, type Column } from "@/components/common/DataTable";
+import { SearchField } from "@/components/common/SearchField";
 import { EmptyState } from "@/components/common/EmptyState";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusChip } from "@/components/common/StatusChip";
@@ -156,24 +154,13 @@ export default function DepartmentsListPage() {
               gap: 1.5,
               flexDirection: { xs: "column", md: "row" },
               alignItems: { md: "center" },
+              flexWrap: "wrap",
             }}
           >
-            <TextField
-              size="small"
+            <SearchField
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={setSearch}
               placeholder={t("placeholders.searchDepartments")}
-              sx={{ flex: 1 }}
-              slotProps={{
-                htmlInput: { "aria-label": tc("actions.search") },
-                input: {
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <SearchRounded fontSize="small" />
-                    </InputAdornment>
-                  ),
-                },
-              }}
             />
             <ToggleButtonGroup
               size="small"

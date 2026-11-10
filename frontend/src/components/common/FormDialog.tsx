@@ -62,7 +62,7 @@ export function FormDialog({
           onClick={close}
           disabled={loading}
           aria-label={t("actions.close")}
-          sx={{ position: "absolute", top: 12, right: 12 }}
+          sx={{ position: "absolute", top: 12, right: 12, zIndex: 1 }}
         >
           <CloseRounded />
         </IconButton>

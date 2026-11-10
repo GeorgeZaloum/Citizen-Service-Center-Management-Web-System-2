@@ -22,6 +22,7 @@ from .custom_exceptions import (
     AuthenticationFailedDomain,
     BusinessRuleViolation,
     DomainException,
+    ExternalServiceError,
     PermissionDeniedDomain,
     ResourceNotFound,
     ValidationFailed,
@@ -36,6 +37,7 @@ DOMAIN_ERRORS = [
     (PermissionDeniedDomain, "permission_error", status.HTTP_403_FORBIDDEN),
     (ResourceNotFound, "not_found", status.HTTP_404_NOT_FOUND),
     (BusinessRuleViolation, "business_rule_violation", status.HTTP_409_CONFLICT),
+    (ExternalServiceError, "external_service_error", status.HTTP_502_BAD_GATEWAY),
 ]
 
 

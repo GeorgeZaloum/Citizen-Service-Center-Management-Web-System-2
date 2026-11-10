@@ -171,12 +171,21 @@ export function toUser(user: MockUser): User {
     status: user.status,
     job_title: user.job_title,
     department: departmentRef(user.department_id),
+    has_photo: !!user.has_photo,
     created_at: user.created_at,
   };
 }
 
 export function toUserDetail(user: MockUser): UserDetail {
-  return { ...toUser(user), national_id: user.national_id, locked_until: user.locked_until };
+  return {
+    ...toUser(user),
+    national_id: user.national_id,
+    locked_until: user.locked_until,
+    open_requests: db.state.requests.filter(
+      (item) =>
+        item.assigned_to === user.id && ["NEW", "IN_PROGRESS", "AWAITING_DOCUMENTS"].includes(item.status),
+    ).length,
+  };
 }
 
 const CAPABILITIES: Record<Role, string[]> = {
@@ -239,8 +248,18 @@ export function toDepartment(department: MockDepartment): Department {
     managers: managers.map(toMember),
     has_managers: managers.length > 0,
     employee_count: departmentEmployees(department.id).filter((user) => user.status === "ACTIVE").length,
-    service_count: 0,
+    service_count: db.state.services.filter((service) => service.department_id === department.id).length,
   };
+}
+
+/** count_requests: the demo department 5 keeps its Sprint 1 placeholder count (archive path). */
+export function departmentRequestCount(department: MockDepartment): number {
+  return (
+    department.request_count +
+    db.state.requests.filter(
+      (request) => request.department_id === department.id && request.status !== "DRAFT",
+    ).length
+  );
 }
 
 /** DepartmentService.allowed_actions */
@@ -248,7 +267,7 @@ export function allowedActions(department: MockDepartment): DepartmentAction[] {
   if (department.status === "ARCHIVED") return [];
   const actions: DepartmentAction[] = ["EDIT"];
   if (department.status === "ACTIVE") actions.push("SUSPEND", "ADD_MANAGER");
-  else actions.push("ACTIVATE", department.request_count ? "ARCHIVE" : "DELETE");
+  else actions.push("ACTIVATE", departmentRequestCount(department) ? "ARCHIVE" : "DELETE");
   if (activeManagers(department.id).length) actions.push("REMOVE_MANAGER");
   return actions;
 }
@@ -257,7 +276,11 @@ export function toDepartmentDetail(department: MockDepartment): DepartmentDetail
   return {
     ...toDepartment(department),
     employees: departmentEmployees(department.id).map(toMember),
-    open_request_count: department.request_count,
+    open_request_count: db.state.requests.filter(
+      (request) =>
+        request.department_id === department.id &&
+        ["NEW", "IN_PROGRESS", "AWAITING_DOCUMENTS"].includes(request.status),
+    ).length,
     actions: allowedActions(department),
   };
 }

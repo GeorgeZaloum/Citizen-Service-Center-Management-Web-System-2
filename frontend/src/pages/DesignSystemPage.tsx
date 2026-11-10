@@ -178,7 +178,7 @@ export default function DesignSystemPage() {
 
           <Grid container spacing={3}>
             <Grid size={{ xs: 12, md: 4 }}>
-              <Alert severity="info">تنبيه معلومات: الطلبات تتوفر في السبرنت القادم.</Alert>
+              <Alert severity="info">تنبيه معلومات: يمكنك متابعة طلبك برقمه المرجعي.</Alert>
             </Grid>
             <Grid size={{ xs: 12, md: 4 }}>
               <Alert severity="warning">القسم بلا مدير. أضف مديراً.</Alert>

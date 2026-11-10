@@ -74,6 +74,11 @@ export function createAppTheme(mode: ColorMode = "light"): Theme {
         MuiCssBaseline: {
           styleOverrides: {
             body: { backgroundColor: colors.background.default },
+            // Replace the browser's blues: the text selection (system accent color), the caret and the
+            // checkbox accent. The background of autofilled fields is set on MuiOutlinedInput below.
+            html: { accentColor: colors.primary.main },
+            "::selection": { backgroundColor: colors.selection.background, color: colors.selection.text },
+            "input, textarea": { caretColor: colors.primary.main },
             "@media (prefers-reduced-motion: reduce)": {
               "*, *::before, *::after": {
                 animationDuration: "0.01ms !important",
@@ -106,6 +111,15 @@ export function createAppTheme(mode: ColorMode = "light"): Theme {
           styleOverrides: {
             root: { borderRadius: shape.radius, backgroundColor: colors.background.paper },
             notchedOutline: { borderColor: colors.inputBorder },
+            // MUI paints an autofilled field #266798 in dark mode: keep the field's own colors.
+            input: {
+              "&:-webkit-autofill": {
+                WebkitBoxShadow: `0 0 0 100px ${colors.background.paper} inset`,
+                WebkitTextFillColor: colors.text.primary,
+                caretColor: colors.primary.main,
+                borderRadius: "inherit",
+              },
+            },
           },
         },
         MuiChip: {

@@ -1,7 +1,6 @@
 import KeyRounded from "@mui/icons-material/KeyRounded";
 import LogoutRounded from "@mui/icons-material/LogoutRounded";
 import PersonRounded from "@mui/icons-material/PersonRounded";
-import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Divider from "@mui/material/Divider";
@@ -13,8 +12,8 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
+import { UserAvatar } from "@/components/common/UserAvatar";
 import { useCurrentUser, useLogout } from "@/features/auth";
-import { initials } from "@/lib/format";
 
 /** UC-06 "Log out" lives here, with the profile (UC-08) and password (UC-07) pages. */
 export function AccountMenu() {
@@ -41,9 +40,7 @@ export function AccountMenu() {
         aria-label={t("nav.account")}
         sx={{ borderRadius: 1, p: 0.5, gap: 1, display: "flex", alignItems: "center" }}
       >
-        <Avatar sx={{ width: 36, height: 36, bgcolor: "primary.main", fontSize: "0.9rem" }}>
-          {initials(user.full_name)}
-        </Avatar>
+        <UserAvatar user={user} isSelf size={36} />
         <Box sx={{ display: { xs: "none", sm: "block" }, textAlign: "start", maxWidth: 180 }}>
           <Typography variant="body2" fontWeight={600} noWrap>
             {user.full_name}

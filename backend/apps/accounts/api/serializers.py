@@ -30,15 +30,39 @@ class DepartmentRefSerializer(serializers.Serializer):
 
 class UserSerializer(serializers.ModelSerializer):
     department = DepartmentRefSerializer(allow_null=True)
+    has_photo = serializers.SerializerMethodField(help_text="Download it from auth/users/{id}/photo/.")
 
     class Meta:
         model = User
-        fields = ["id", "full_name", "email", "phone", "role", "status", "job_title", "department", "created_at"]
+        fields = [
+            "id",
+            "full_name",
+            "email",
+            "phone",
+            "role",
+            "status",
+            "job_title",
+            "department",
+            "has_photo",
+            "created_at",
+        ]
+
+    def get_has_photo(self, obj) -> bool:
+        return bool(obj.photo)
 
 
 class UserDetailSerializer(UserSerializer):
+    open_requests = serializers.SerializerMethodField(
+        help_text="UC-16 step 2: the open requests the employee holds, which return to the unassigned list."
+    )
+
     class Meta(UserSerializer.Meta):
-        fields = [*UserSerializer.Meta.fields, "national_id", "locked_until"]
+        fields = [*UserSerializer.Meta.fields, "national_id", "locked_until", "open_requests"]
+
+    def get_open_requests(self, obj) -> int:
+        from apps.requests.selectors import open_requests_of  # the requests module depends on accounts
+
+        return open_requests_of(obj, obj.department_id).count() if obj.department_id else 0
 
 
 class IdentityDocumentLinkSerializer(serializers.Serializer):
@@ -156,6 +180,14 @@ class ResetPasswordSerializer(serializers.Serializer):
 class UserStatusSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=ACCOUNT_STATUS_CHOICES)
     reason = serializers.CharField(required=False, allow_blank=True, max_length=500, default="")
+
+
+class PhotoSerializer(serializers.Serializer):
+    photo = serializers.FileField(help_text="JPG or PNG image, up to 5 MB.")
+
+
+class IdentityImageSerializer(serializers.Serializer):
+    image = serializers.FileField(help_text="JPG or PNG image of this side of the ID card, up to 5 MB.")
 
 
 class TransferSerializer(serializers.Serializer):

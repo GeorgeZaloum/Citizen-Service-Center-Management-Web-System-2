@@ -4,7 +4,7 @@ import { makeUser } from "@/test/render";
 import { allowedUserActions } from "./scope";
 
 function target(role: Role, id = 50): UserDetail {
-  return { ...makeUser(role), id, locked_until: null };
+  return { ...makeUser(role), id, locked_until: null, open_requests: 0 };
 }
 
 describe("account actions per role (permission matrix)", () => {

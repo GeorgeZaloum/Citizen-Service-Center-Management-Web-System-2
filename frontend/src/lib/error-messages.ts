@@ -25,6 +25,14 @@ export function translateServerMessage(message: string): string {
   if (maxLength) return interpolate(serverPatterns.maxLength, { max: maxLength[1] });
   const imageSize = /^The image must not exceed (\d+) MB\.$/.exec(message);
   if (imageSize) return interpolate(serverPatterns.imageTooLarge, { max: imageSize[1] });
+  const documentSize = /^The document must not exceed (\d+) MB\.$/.exec(message);
+  if (documentSize) return interpolate(serverPatterns.documentTooLarge, { max: documentSize[1] });
+  const documentTypes = /^Only ([A-Z, ]+) documents are accepted\.$/.exec(message);
+  if (documentTypes) return interpolate(serverPatterns.documentTypes, { types: documentTypes[1] });
+  const testKeys = /^Only Stripe Test Mode keys are accepted \(starting with (.+)\)\.$/.exec(message);
+  if (testKeys) {
+    return interpolate(serverPatterns.testKeysOnly, { prefixes: testKeys[1].replace(" or ", " أو ") });
+  }
   return field.invalid;
 }
 

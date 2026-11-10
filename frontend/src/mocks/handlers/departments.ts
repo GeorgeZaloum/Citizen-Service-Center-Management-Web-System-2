@@ -5,6 +5,7 @@ import {
   FieldErrors,
   activeDepartmentAccounts,
   activeManagers,
+  departmentRequestCount,
   errors,
   findDepartment,
   ok,
@@ -129,7 +130,7 @@ function remove({ body }: MockRequest, params: string[]): MockResponse {
   const department = departmentOr404(params[0]);
   new FieldErrors().required(body, "confirm_name").throwIfAny();
   ensureRemovable(department);
-  if (department.request_count) {
+  if (departmentRequestCount(department)) {
     errors.conflict(
       "department_has_requests",
       "The department is linked to requests. Archive it instead of deleting it.",
@@ -174,7 +175,7 @@ function archive(_request: MockRequest, params: string[]): MockResponse {
   requireRole("SYSTEM_ADMIN");
   const department = departmentOr404(params[0]);
   ensureRemovable(department);
-  if (!department.request_count) {
+  if (!departmentRequestCount(department)) {
     errors.conflict(
       "department_has_no_requests",
       "The department has no requests. Delete it instead of archiving it.",

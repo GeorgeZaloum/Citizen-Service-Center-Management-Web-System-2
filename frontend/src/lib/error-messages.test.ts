@@ -50,6 +50,17 @@ describe("field messages", () => {
     );
   });
 
+  it("translates the Sprint 3 document and key messages that carry values", () => {
+    expect(translateServerMessage("The document must not exceed 2 MB.")).toBe(
+      "يجب ألا يزيد حجم المستند عن 2 MB.",
+    );
+    expect(translateServerMessage("Only PDF, JPG documents are accepted.")).toBe("يُقبل PDF, JPG فقط.");
+    expect(
+      translateServerMessage("Only Stripe Test Mode keys are accepted (starting with sk_test_ or rk_test_)."),
+    ).toBe("تُقبل مفاتيح الاختبار فقط (تبدأ بـ sk_test_ أو rk_test_).");
+    expect(translateServerMessage("Choose one of the listed options.")).toBe("اختر أحد الخيارات.");
+  });
+
   it("never shows an untranslated English message", () => {
     expect(translateServerMessage("Something new from the server.")).toBe("القيمة غير صحيحة.");
   });

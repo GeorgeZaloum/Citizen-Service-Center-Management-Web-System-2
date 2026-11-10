@@ -4,6 +4,13 @@ drf-spectacular>=0.28,<0.29
 django-cors-headers>=4.7,<5
 psycopg[binary]>=3.2,<4
 Pillow>=11,<12
+stripe>=14.4,<15
+cryptography>=45,<47
+# Report files (FR-RPT-02): Excel, and PDF with Arabic letters joined and ordered
+openpyxl>=3.1,<4
+reportlab>=4.2,<5
+arabic-reshaper>=3.0,<4
+python-bidi>=0.6,<1
 
 # Development
 pytest>=8.3,<9

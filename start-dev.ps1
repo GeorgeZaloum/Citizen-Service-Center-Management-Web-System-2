@@ -1,6 +1,7 @@
 # Starts the development servers of the project, each in its own window:
 #   backend   Django on http://localhost:8000   (Swagger UI: /api/docs/)
 #   frontend  Vite   on http://localhost:5173   (forwards /api to the backend)
+#   payments  Stripe CLI forwarding Test Mode payment notifications to the backend (when installed)
 #
 # Usage (from this folder):
 #   .\start-dev.ps1            backend + frontend connected to the real backend
@@ -117,6 +118,19 @@ if (-not $Mock) {
     }
     Write-Host ""
     if (-not (Test-Port 8000)) { Stop-WithError "The backend did not start. Read the error in the backend window." }
+
+    # Stripe Test Mode notifications reach localhost only through the Stripe CLI (README, "Payments").
+    $StripeCli = (Get-Command stripe -ErrorAction SilentlyContinue) -or
+        (Test-Path "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\Stripe.StripeCli_Microsoft.Winget.Source_8wekyb3d8bbwe\stripe.exe")
+    if ($StripeCli) {
+        Write-Step "Forwarding Stripe payment notifications to the backend"
+        Start-Process powershell -WorkingDirectory $Backend -ArgumentList @(
+            "-NoExit", "-NoProfile", "-Command",
+            "`$Host.UI.RawUI.WindowTitle = 'CSC payments (Stripe)'; & '.\venv\Scripts\python.exe' manage.py stripe_listen --port 8000"
+        )
+    } else {
+        Write-Host "    Stripe CLI not installed: payments cannot be confirmed locally (winget install Stripe.StripeCli)" -ForegroundColor Yellow
+    }
 }
 
 $UseMocks = if ($Mock) { "true" } else { "false" }

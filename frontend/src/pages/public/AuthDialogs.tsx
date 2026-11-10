@@ -58,7 +58,8 @@ export function AuthDialogHeader({
       <IconButton
         onClick={onClose}
         aria-label={t("actions.close")}
-        sx={{ position: "absolute", top: 10, right: 10 }}
+        // Above the logo row that follows it, which otherwise covers most of the button.
+        sx={{ position: "absolute", top: 10, right: 10, zIndex: 1 }}
       >
         <CloseRounded />
       </IconButton>

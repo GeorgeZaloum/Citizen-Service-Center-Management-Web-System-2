@@ -16,6 +16,8 @@ export const palette = {
     text: { primary: "#1F2421", secondary: "#5B635E", disabled: "#9AA09C" },
     divider: "#E4E0D5",
     inputBorder: "#CFCABD",
+    // Selected text and the caret, instead of the browser's blue (the system accent color).
+    selection: { background: "#0D210A", text: "#FFFFFF" },
   },
   dark: {
     primary: { main: "#4FB286", light: "#7CCBA6", dark: "#2E8A62", contrastText: "#0B1A12" },
@@ -29,6 +31,8 @@ export const palette = {
     text: { primary: "#ECE9E1", secondary: "#A9B0AB", disabled: "#6B726D" },
     divider: "#2A322D",
     inputBorder: "#3A433D",
+    // #0D210A would vanish on the dark background: a lighter green of the same family.
+    selection: { background: "#2F6A27", text: "#FFFFFF" },
   },
 } as const;
 

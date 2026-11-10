@@ -1,8 +1,6 @@
 import PersonAddRounded from "@mui/icons-material/PersonAddRounded";
-import SearchRounded from "@mui/icons-material/SearchRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import InputAdornment from "@mui/material/InputAdornment";
 import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
@@ -12,6 +10,7 @@ import { Link as RouterLink, useNavigate, useSearchParams } from "react-router-d
 
 import type { AccountStatus, Role, User, UserListParams } from "@/api/contracts";
 import { DataTable, type Column } from "@/components/common/DataTable";
+import { SearchField } from "@/components/common/SearchField";
 import { EmptyState } from "@/components/common/EmptyState";
 import { LtrText } from "@/components/common/LtrText";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -186,22 +185,7 @@ export default function UsersListPage({ scope }: { scope: ManagerScope }) {
               gridTemplateColumns: { xs: "1fr", md: admin ? "2fr 1fr 1fr 1fr" : "3fr 1fr" },
             }}
           >
-            <TextField
-              size="small"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder={t("placeholders.search")}
-              slotProps={{
-                htmlInput: { "aria-label": tc("actions.search") },
-                input: {
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <SearchRounded fontSize="small" />
-                    </InputAdornment>
-                  ),
-                },
-              }}
-            />
+            <SearchField value={search} onChange={setSearch} placeholder={t("placeholders.search")} />
             {admin && (
               <TextField
                 select

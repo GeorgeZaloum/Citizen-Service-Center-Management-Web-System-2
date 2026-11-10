@@ -2,8 +2,20 @@ export const common = {
   app: {
     name: "مركز خدمات المواطنين",
     shortName: "مركز الخدمات",
-    academicNote: "مشروع تخرج أكاديمي للعرض، وليس منصة حكومية رسمية.",
     skipToContent: "انتقل إلى المحتوى",
+  },
+  footer: {
+    about:
+      "منصة واحدة لمعاملات المواطنين: تصفّح الخدمات ومتطلباتها، وقدّم طلبك إلكترونياً، وتابع حالته حتى الإنجاز.",
+    browse: "تصفّح دليل الخدمات",
+    quickLinks: "روابط سريعة",
+    myAccount: "لوحتي",
+    departments: "الأقسام",
+    allDepartments: "كل الأقسام",
+    contact: "تواصل معنا",
+    hours: "من {{start}} إلى {{end}}، أيام الدوام الرسمي",
+    copyright: "© {{year}} {{name}}. جميع الحقوق محفوظة.",
+    motto: "خدمة أسرع، وإجراءات أوضح، ومتابعة شفافة.",
   },
   actions: {
     login: "تسجيل الدخول",
@@ -48,7 +60,6 @@ export const common = {
     emptyTitle: "لا توجد نتائج",
     notFoundTitle: "الصفحة غير موجودة",
     notFoundBody: "ربما نُقلت الصفحة أو أن الرابط غير صحيح.",
-    comingNext: "قريباً",
   },
   password: {
     strengthLabel: "قوة كلمة المرور",

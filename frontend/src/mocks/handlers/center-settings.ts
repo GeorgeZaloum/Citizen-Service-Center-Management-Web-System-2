@@ -1,5 +1,16 @@
-import { db } from "../db";
-import { FieldErrors, errors, ok, requireRole, str, type MockRequest, type MockResponse } from "../core";
+import type { IntegrationSettings } from "@/api/contracts";
+
+import { db, type MockIntegrationSettings } from "../db";
+import {
+  EMAIL_PATTERN,
+  FieldErrors,
+  errors,
+  ok,
+  requireRole,
+  str,
+  type MockRequest,
+  type MockResponse,
+} from "../core";
 import type { Route } from "../router";
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
@@ -43,7 +54,88 @@ function update({ body }: MockRequest): MockResponse {
   return ok({ center_settings: db.state.centerSettings }, "Center settings updated");
 }
 
+// ---------------------------------------------------------------------- FR-SET-03
+const SECRETS = ["stripe_secret_key", "stripe_webhook_secret", "smtp_password"] as const;
+const KEY_PREFIXES: Record<string, string[]> = {
+  stripe_publishable_key: ["pk_test_"],
+  stripe_secret_key: ["sk_test_", "rk_test_"],
+  stripe_webhook_secret: ["whsec_"],
+};
+
+/** Secrets never leave the server: only whether each one is set and its last four characters. */
+function toIntegrations(row: MockIntegrationSettings): IntegrationSettings {
+  const hint = (secret: string) => (secret ? `…${secret.slice(-4)}` : "");
+  return {
+    stripe_publishable_key: row.stripe_publishable_key,
+    stripe_secret_key_set: !!row.stripe_secret_key,
+    stripe_secret_key_hint: hint(row.stripe_secret_key),
+    stripe_webhook_secret_set: !!row.stripe_webhook_secret,
+    stripe_webhook_secret_hint: hint(row.stripe_webhook_secret),
+    smtp_host: row.smtp_host,
+    smtp_port: row.smtp_port,
+    smtp_username: row.smtp_username,
+    smtp_password_set: !!row.smtp_password,
+    smtp_use_tls: row.smtp_use_tls,
+    smtp_from_email: row.smtp_from_email,
+  };
+}
+
+function getIntegrations(): MockResponse {
+  requireRole("SYSTEM_ADMIN");
+  return ok({ integration_settings: toIntegrations(db.state.integrationSettings) }, "Integration settings");
+}
+
+/** A secret left out keeps its stored value; an empty string clears it. */
+function updateIntegrations({ body }: MockRequest): MockResponse {
+  requireRole("SYSTEM_ADMIN");
+  const fieldErrors = new FieldErrors();
+  for (const field of [
+    "stripe_publishable_key",
+    "smtp_host",
+    "smtp_port",
+    "smtp_username",
+    "smtp_use_tls",
+    "smtp_from_email",
+  ]) {
+    if (!(field in body)) fieldErrors.add(field, "This field is required.");
+  }
+  const port = Number(body.smtp_port);
+  if ("smtp_port" in body && (!Number.isInteger(port) || port < 1)) {
+    fieldErrors.add("smtp_port", "Ensure this value is greater than or equal to 1.");
+  } else if (port > 65535) fieldErrors.add("smtp_port", "Ensure this value is less than or equal to 65535.");
+  fieldErrors.pattern(body, "smtp_from_email", EMAIL_PATTERN, "Enter a valid email address.").throwIfAny();
+
+  const keyProblems: Record<string, string[]> = {};
+  for (const [field, prefixes] of Object.entries(KEY_PREFIXES)) {
+    const value = str(body, field);
+    if (value && !prefixes.some((prefix) => value.startsWith(prefix))) {
+      keyProblems[field] = [
+        `Only Stripe Test Mode keys are accepted (starting with ${prefixes.join(" or ")}).`,
+      ];
+    }
+  }
+  if (Object.keys(keyProblems).length) {
+    errors.validation(keyProblems, "Only Stripe Test Mode keys are accepted.", "invalid_gateway_key");
+  }
+
+  const row = db.state.integrationSettings;
+  Object.assign(row, {
+    stripe_publishable_key: str(body, "stripe_publishable_key"),
+    smtp_host: str(body, "smtp_host"),
+    smtp_port: port,
+    smtp_username: str(body, "smtp_username"),
+    smtp_use_tls: body.smtp_use_tls === true || body.smtp_use_tls === "true",
+    smtp_from_email: str(body, "smtp_from_email"),
+  });
+  for (const secret of SECRETS) {
+    if (secret in body) row[secret] = str(body, secret);
+  }
+  return ok({ integration_settings: toIntegrations(row) }, "Integration settings updated");
+}
+
 export const centerSettingsRoutes: Route[] = [
   ["GET", /^\/center-settings\/$/, get],
   ["PUT", /^\/center-settings\/$/, update],
+  ["GET", /^\/center-settings\/integrations\/$/, getIntegrations],
+  ["PUT", /^\/center-settings\/integrations\/$/, updateIntegrations],
 ];

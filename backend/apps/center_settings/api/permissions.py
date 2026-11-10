@@ -11,3 +11,7 @@ class CenterSettingsPermission(permissions.BasePermission):
         if request.method in permissions.SAFE_METHODS:
             return True
         return IsSystemAdmin().has_permission(request, view)
+
+
+class CanManageIntegrations(IsSystemAdmin):
+    """Gateway keys and the mail server are read and changed by the System Administrator only (FR-SET-03)."""

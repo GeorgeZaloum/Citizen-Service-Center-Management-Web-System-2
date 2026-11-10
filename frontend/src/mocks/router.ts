@@ -1,8 +1,16 @@
 import { persist } from "./db";
 import { MockError, checkCsrf, type MockRequest, type MockResponse } from "./core";
+import { archiveRoutes } from "./handlers/archive";
 import { authRoutes } from "./handlers/auth";
 import { centerSettingsRoutes } from "./handlers/center-settings";
 import { departmentRoutes } from "./handlers/departments";
+import { feedbackRoutes } from "./handlers/feedback";
+import { myRequestRoutes } from "./handlers/my-requests";
+import { notificationRoutes } from "./handlers/notifications";
+import { paymentRoutes } from "./handlers/payments";
+import { reportRoutes } from "./handlers/reports";
+import { requestRoutes } from "./handlers/requests";
+import { serviceRoutes } from "./handlers/services";
 import { userRoutes } from "./handlers/users";
 
 export type Route = [
@@ -11,7 +19,20 @@ export type Route = [
   handler: (request: MockRequest, params: string[]) => MockResponse,
 ];
 
-const routes: Route[] = [...authRoutes, ...userRoutes, ...departmentRoutes, ...centerSettingsRoutes];
+const routes: Route[] = [
+  ...authRoutes,
+  ...userRoutes,
+  ...departmentRoutes,
+  ...centerSettingsRoutes,
+  ...serviceRoutes,
+  ...requestRoutes,
+  ...myRequestRoutes,
+  ...paymentRoutes,
+  ...archiveRoutes,
+  ...notificationRoutes,
+  ...feedbackRoutes,
+  ...reportRoutes,
+];
 
 function errorResponse(
   status: number,

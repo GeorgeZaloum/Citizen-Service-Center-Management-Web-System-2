@@ -10,13 +10,14 @@ import { alpha, useTheme } from "@mui/material/styles";
 import Toolbar from "@mui/material/Toolbar";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { NavLink, Outlet, matchPath, useLocation } from "react-router-dom";
+import { NavLink, Outlet, ScrollRestoration, matchPath, useLocation } from "react-router-dom";
 
 import { Logo } from "@/components/common/Logo";
 import { isManager, useCurrentUser } from "@/features/auth";
 
 import { AccountMenu } from "./AccountMenu";
 import { NAVIGATION } from "./navigation";
+import { NotificationBell } from "./NotificationBell";
 import { Sidebar } from "./Sidebar";
 import { SkipLink } from "./SkipLink";
 import { ThemeToggle } from "./ThemeToggle";
@@ -115,6 +116,7 @@ export function AppShell() {
               </Box>
             )}
             <Box sx={{ flex: 1 }} />
+            <NotificationBell />
             <ThemeToggle />
             <AccountMenu />
           </Toolbar>
@@ -143,6 +145,9 @@ export function AppShell() {
         >
           <Outlet />
         </Box>
+        {/* A new page opens at its top; back/forward restore the position. Keyed by path, so filters
+            and `?payment=` in the query never move the page. */}
+        <ScrollRestoration getKey={(location) => location.pathname} />
       </Box>
 
       {!manager && (

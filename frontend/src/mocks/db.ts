@@ -1,6 +1,27 @@
 // In-memory data of the mock server, kept in sessionStorage so a page reload keeps the
 // session and the changes. It mirrors the backend seeds (seed_data, seed_local_data).
-import type { AccountStatus, CenterSettings, DepartmentStatus, Role } from "@/api/contracts";
+import type {
+  AccountStatus,
+  ArchiveRecord,
+  CenterSettings,
+  CostLine,
+  DepartmentStatus,
+  DocumentRequest,
+  FinalStatus,
+  FormAnswer,
+  PaymentStatus,
+  RequestStatus,
+  RequiredAttachment,
+  Role,
+  ServiceField,
+  ServiceStatus,
+  StampChoice,
+  StampType,
+} from "@/api/contracts";
+
+import { createRequestsSeed, createServicesSeed, createStampTypesSeed } from "./seed-sprint2";
+import { createPaymentsSeed } from "./seed-sprint3";
+import { applySprint5Seed } from "./seed-sprint5";
 
 export const DEMO_PASSWORD = "Demo-Pass1";
 
@@ -18,6 +39,8 @@ export interface MockUser {
   failed_attempts: number;
   locked_until: string | null;
   created_at: string;
+  /** Employees and department managers may have a photo (kept in `uploadedImages`). */
+  has_photo?: boolean;
 }
 
 export interface MockDepartment {
@@ -31,6 +54,180 @@ export interface MockDepartment {
   request_count: number;
 }
 
+/** A service with its definition and its frozen versions (FR-SRV-05). */
+export interface MockService {
+  id: number;
+  department_id: number;
+  name: string;
+  description: string;
+  completion_days: number;
+  fee: number;
+  /** The chosen stamps; the stamp value is computed from the unit prices. */
+  stamps: StampChoice[];
+  status: ServiceStatus;
+  suspended_by_admin: boolean;
+  suspension_reason: string;
+  current_version: number;
+  created_at: string;
+  updated_at: string;
+  fields: ServiceField[];
+  attachments: RequiredAttachment[];
+  versions: MockVersion[];
+}
+
+/** ServiceVersionService.definition: what a request is read against (FR-SRV-05). */
+export interface MockVersion {
+  number: number;
+  fields: ServiceField[];
+  attachments: RequiredAttachment[];
+  fee: number;
+  stamps: CostLine[];
+}
+
+export interface MockStatusChange {
+  from_status: RequestStatus | null;
+  to_status: RequestStatus;
+  changed_by: number | null;
+  note: string;
+  created_at: string;
+}
+
+export interface MockAttachment {
+  id: number;
+  name: string;
+  uploaded_at: string;
+  /** The required attachment it answers (FR-REQ-02), or the document asked for by the employee (FR-REQ-08). */
+  requirement_id: number | null;
+  document_request_id: number | null;
+  item_index: number | null;
+}
+
+/** A DRAFT has no reference number and no submission date (FR-REQ-06). */
+export interface MockServiceRequest {
+  id: number;
+  reference_number: string | null;
+  citizen_id: number;
+  service_id: number;
+  version: number;
+  department_id: number;
+  status: RequestStatus;
+  assigned_to: number | null;
+  form_data: Record<string, FormAnswer["value"]>;
+  rejection_reason: string;
+  has_result_document: boolean;
+  appointment_at: string | null;
+  appointment_notes: string;
+  created_at: string;
+  submitted_at: string | null;
+  closed_at: string | null;
+  due_at: string | null;
+  overdue_alerted_at: string | null;
+  attachments: MockAttachment[];
+  history: MockStatusChange[];
+  document_requests: DocumentRequest[];
+  notes: { id: number; author_id: number; text: string; created_at: string }[];
+}
+
+/** One payment page and what the gateway said about it (FR-PAY-01 – 06). */
+export interface MockPayment {
+  id: number;
+  request_id: number;
+  citizen_id: number;
+  amount: number;
+  currency: string;
+  status: PaymentStatus;
+  gateway: string;
+  receipt_number: string | null;
+  failure_reason: string;
+  created_at: string;
+  paid_at: string | null;
+  refunded_at: string | null;
+  checkout_expires_at: string | null;
+  /** The mock server's stand-in for Stripe's signed notification: the payment succeeds at this time. */
+  confirm_at: string | null;
+}
+
+/** ArchivedRequest: frozen when the request closes (FR-ARC-01). */
+export interface MockArchiveEntry {
+  id: number;
+  request_id: number;
+  department_id: number;
+  reference_number: string;
+  citizen_name: string;
+  citizen_national_id: string;
+  service_name: string;
+  final_status: FinalStatus;
+  record: ArchiveRecord;
+  submitted_at: string;
+  closed_at: string;
+  archived_at: string;
+}
+
+/** IntegrationSettings; the mock keeps the secrets in clear, the backend encrypts them. */
+export interface MockIntegrationSettings {
+  stripe_publishable_key: string;
+  stripe_secret_key: string;
+  stripe_webhook_secret: string;
+  smtp_host: string;
+  smtp_port: number;
+  smtp_username: string;
+  smtp_password: string;
+  smtp_use_tls: boolean;
+  smtp_from_email: string;
+}
+
+/** A notification inside the account (FR-NTF-03); the mock has no mail server. */
+export interface MockNotification {
+  id: number;
+  user_id: number;
+  request_id: number | null;
+  event:
+    | "REQUEST_SUBMITTED"
+    | "REQUEST_TAKEN"
+    | "DOCUMENTS_REQUESTED"
+    | "REQUEST_COMPLETED"
+    | "REQUEST_REJECTED"
+    | "REQUEST_CANCELLED"
+    | "REQUEST_REASSIGNED"
+    | "REQUEST_OVERDUE"
+    | "COMPLAINT_RECEIVED"
+    | "COMPLAINT_CLOSED";
+  title: string;
+  body: string;
+  read_at: string | null;
+  created_at: string;
+}
+
+/** Ratings and complaints (Sprint 5, FR-FBK-01, FR-CMP-01 – 06). */
+export interface MockRating {
+  id: number;
+  request_id: number;
+  citizen_id: number;
+  employee_id: number;
+  service_id: number;
+  service_score: number;
+  employee_score: number;
+  comment: string;
+  created_at: string;
+}
+
+export interface MockComplaint {
+  id: number;
+  number: string;
+  request_id: number;
+  citizen_id: number;
+  department_id: number;
+  subject_type: "EMPLOYEE" | "DEPT_MANAGER";
+  subject_user_id: number | null;
+  routed_to: "DEPT_MANAGER" | "SYSTEM_ADMIN";
+  text: string;
+  status: "OPEN" | "IN_REVIEW" | "CLOSED";
+  action_taken: string;
+  handled_by: number | null;
+  created_at: string;
+  closed_at: string | null;
+}
+
 export interface MockState {
   users: MockUser[];
   departments: MockDepartment[];
@@ -39,11 +236,22 @@ export interface MockState {
   csrfToken: string | null;
   nextUserId: number;
   nextDepartmentId: number;
+  stampTypes: StampType[];
+  services: MockService[];
+  requests: MockServiceRequest[];
+  nextId: number;
+  payments: MockPayment[];
+  archive: MockArchiveEntry[];
+  integrationSettings: MockIntegrationSettings;
+  notifications: MockNotification[];
+  notificationTemplates: Record<string, { subject: string; body: string; updated_at: string }>;
+  ratings: MockRating[];
+  complaints: MockComplaint[];
 }
 
-const STORAGE_KEY = "csc.mock-db.v1";
+const STORAGE_KEY = "csc.mock-db.v6";
 
-function daysAgo(days: number): string {
+export function daysAgo(days: number): string {
   return new Date(Date.now() - days * 86_400_000).toISOString();
 }
 
@@ -208,7 +416,8 @@ export function createSeedState(): MockState {
     }),
   ];
 
-  return {
+  const sprint2 = seedSprint2();
+  const state: MockState = {
     users,
     departments,
     centerSettings: {
@@ -222,6 +431,49 @@ export function createSeedState(): MockState {
     csrfToken: null,
     nextUserId: id + 1,
     nextDepartmentId: departments.length + 1,
+    ...sprint2,
+    ...seedSprint3(sprint2.requests, sprint2.services),
+    ratings: [],
+    complaints: [],
+  };
+  applySprint5Seed(state);
+  return state;
+}
+
+/** Sprint 2 demo data (seed_demo_services, seed_demo_requests): services of the basic departments and sample requests. */
+function seedSprint2(): Pick<MockState, "stampTypes" | "services" | "requests" | "nextId"> {
+  const services = createServicesSeed();
+  const requests = createRequestsSeed(services);
+  return { stampTypes: createStampTypesSeed(), services, requests, nextId: 1000 };
+}
+
+/**
+ * Sprint 3 demo data: the demo payment of every IN_PROGRESS request (seed_demo_requests), and
+ * Stripe configured with test keys, so the payment page opens on the mock server too.
+ */
+function seedSprint3(
+  requests: MockServiceRequest[],
+  services: MockService[],
+): Pick<
+  MockState,
+  "payments" | "archive" | "integrationSettings" | "notifications" | "notificationTemplates"
+> {
+  return {
+    payments: createPaymentsSeed(requests, services),
+    archive: [],
+    integrationSettings: {
+      stripe_publishable_key: "pk_test_mock",
+      stripe_secret_key: "sk_test_mock0000",
+      stripe_webhook_secret: "whsec_mock1234",
+      smtp_host: "",
+      smtp_port: 587,
+      smtp_username: "",
+      smtp_password: "",
+      smtp_use_tls: true,
+      smtp_from_email: "",
+    },
+    notifications: [],
+    notificationTemplates: {},
   };
 }
 

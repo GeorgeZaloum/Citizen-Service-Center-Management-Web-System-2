@@ -1,6 +1,6 @@
 import type { Role } from "@/api/contracts";
 
-import { db, type MockUser } from "../db";
+import { db, uploadedImages, type MockUser } from "../db";
 import {
   EMAIL_PATTERN,
   FieldErrors,
@@ -10,6 +10,7 @@ import {
   errors,
   findDepartment,
   ok,
+  requireAuth,
   paginate,
   rejectFixedFields,
   requireRole,
@@ -233,7 +234,53 @@ function transfer({ body }: MockRequest, params: string[]): MockResponse {
 
 export { managedUser };
 
+// ---------------------------------------------------------------------- staff photo (ProfilePhotoService)
+const IMAGE_TYPES = ["image/jpeg", "image/png"];
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+/** The account itself, or one the manager may edit; only employees and department managers. */
+function photoTarget(actor: MockUser, id: number | null): MockUser {
+  const target = id === null || id === actor.id ? actor : managedUser(actor, id, "edit");
+  if (!STAFF.includes(target.role)) {
+    errors.conflict("photo_not_allowed", "Only employees and department managers have a photo.");
+  }
+  return target;
+}
+
+function photoView(id: number | null): MockResponse {
+  const actor = requireAuth();
+  const target = id === null || id === actor.id ? actor : visibleUsers(actor).find((user) => user.id === id);
+  const blob = target?.has_photo ? uploadedImages.get(`photo:${target.id}`) : undefined;
+  if (!target || !blob) errors.notFound("Photo not found.");
+  return { status: 200, body: blob, contentType: blob.type };
+}
+
+function photoSave({ files }: MockRequest, id: number | null): MockResponse {
+  const target = photoTarget(requireAuth(), id);
+  const file = files.photo;
+  if (!file) errors.validation({ photo: ["No file was submitted."] });
+  if (!IMAGE_TYPES.includes(file.type))
+    errors.validation({ photo: ["Only JPG and PNG images are accepted."] });
+  if (file.size > MAX_IMAGE_BYTES) errors.validation({ photo: ["The image must not exceed 5 MB."] });
+  uploadedImages.set(`photo:${target.id}`, file);
+  target.has_photo = true;
+  return ok({ has_photo: true }, "Photo saved");
+}
+
+function photoRemove(id: number | null): MockResponse {
+  const target = photoTarget(requireAuth(), id);
+  uploadedImages.delete(`photo:${target.id}`);
+  target.has_photo = false;
+  return ok({ has_photo: false }, "Photo removed");
+}
+
 export const userRoutes: Route[] = [
+  ["GET", /^\/auth\/me\/photo\/$/, () => photoView(null)],
+  ["PUT", /^\/auth\/me\/photo\/$/, (request) => photoSave(request, null)],
+  ["DELETE", /^\/auth\/me\/photo\/$/, () => photoRemove(null)],
+  ["GET", /^\/auth\/users\/(\d+)\/photo\/$/, (_request, params) => photoView(Number(params[0]))],
+  ["PUT", /^\/auth\/users\/(\d+)\/photo\/$/, (request, params) => photoSave(request, Number(params[0]))],
+  ["DELETE", /^\/auth\/users\/(\d+)\/photo\/$/, (_request, params) => photoRemove(Number(params[0]))],
   ["GET", /^\/auth\/users\/$/, list],
   ["POST", /^\/auth\/users\/$/, create],
   ["GET", /^\/auth\/users\/(\d+)\/$/, detail],

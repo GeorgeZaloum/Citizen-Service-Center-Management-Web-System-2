@@ -10,7 +10,7 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.views import APIView
 
 from apps.accounts.selectors import filter_users, users_visible_to
-from apps.accounts.services import AuthService, IdentityDocumentService, UserService
+from apps.accounts.services import AuthService, IdentityDocumentService, ProfilePhotoService, UserService
 from shared.exceptions import ResourceNotFound
 from shared.pagination import paginate
 from shared.responses import envelope, success_response
@@ -20,7 +20,9 @@ from .permissions import CanManageUsers, CanRegister, CanTransferUsers
 from .serializers import (
     ChangePasswordSerializer,
     CurrentUserSerializer,
+    IdentityImageSerializer,
     LoginSerializer,
+    PhotoSerializer,
     ProfileUpdateSerializer,
     RegisterSerializer,
     ResetPasswordSerializer,
@@ -304,3 +306,113 @@ class IdentityDocumentView(APIView):
         )
         response["Cache-Control"] = "private, no-store"
         return response
+
+
+def _image_response(file_field, name):
+    extension = PurePath(file_field.name).suffix.lower()
+    response = FileResponse(
+        file_field.open("rb"),
+        content_type=IMAGE_TYPES.get(extension, "application/octet-stream"),
+        filename=f"{name}{extension}",
+    )
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+PHOTO_RESPONSE = {(200, "image/*"): OpenApiResponse(OpenApiTypes.BINARY)}
+PHOTO_REQUEST = {"multipart/form-data": PhotoSerializer}
+
+
+class _PhotoView(APIView):
+    """The optional photo of an employee or a department manager: the owner, or the manager who
+    manages the account, sets, changes or removes it; it is downloaded with the session."""
+
+    permission_classes = [permissions.IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def _user_id(self, request, user_id):
+        return request.user.id if user_id is None else user_id
+
+    def _get(self, request, user_id=None):
+        target = ProfilePhotoService.target_for_view(actor=request.user, user_id=self._user_id(request, user_id))
+        return _image_response(target.photo, f"photo-{target.id}")
+
+    def _put(self, request, user_id=None):
+        serializer = PhotoSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        target = ProfilePhotoService.target_for_change(actor=request.user, user_id=user_id, ip=client_ip(request))
+        ProfilePhotoService.set_photo(
+            actor=request.user, target=target, file=serializer.validated_data["photo"], ip=client_ip(request)
+        )
+        return success_response(data={"has_photo": True}, message="Photo saved")
+
+    def _delete(self, request, user_id=None):
+        target = ProfilePhotoService.target_for_change(actor=request.user, user_id=user_id, ip=client_ip(request))
+        ProfilePhotoService.remove_photo(actor=request.user, target=target, ip=client_ip(request))
+        return success_response(data={"has_photo": False}, message="Photo removed")
+
+
+PHOTO_SAVED = envelope("PhotoResponse", {"has_photo": serializers.BooleanField()})
+
+
+class MyPhotoView(_PhotoView):
+    @extend_schema(
+        tags=["profile"], summary="Download my photo (employees and department managers)", responses=PHOTO_RESPONSE
+    )
+    def get(self, request):
+        return self._get(request)
+
+    @extend_schema(
+        tags=["profile"],
+        summary="Set or change my photo (optional)",
+        request=PHOTO_REQUEST,
+        responses={200: PHOTO_SAVED},
+    )
+    def put(self, request):
+        return self._put(request)
+
+    @extend_schema(tags=["profile"], summary="Remove my photo", responses={200: PHOTO_SAVED})
+    def delete(self, request):
+        return self._delete(request)
+
+
+class UserPhotoView(_PhotoView):
+    @extend_schema(tags=["users"], summary="Download the photo of an account in my scope", responses=PHOTO_RESPONSE)
+    def get(self, request, user_id: int):
+        return self._get(request, user_id)
+
+    @extend_schema(
+        tags=["users"],
+        summary="Set or change the photo of an employee (DM) or a staff account (SA)",
+        request=PHOTO_REQUEST,
+        responses={200: PHOTO_SAVED},
+    )
+    def put(self, request, user_id: int):
+        return self._put(request, user_id)
+
+    @extend_schema(tags=["users"], summary="Remove the photo of an account I manage", responses={200: PHOTO_SAVED})
+    def delete(self, request, user_id: int):
+        return self._delete(request, user_id)
+
+
+class MyIdentityDocumentView(APIView):
+    """The citizen replaces one side of their own ID card image (no review, FR-VER-01)."""
+
+    permission_classes = [permissions.IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser]
+
+    @extend_schema(
+        tags=["profile"],
+        summary="Replace one side of my ID card image (citizens)",
+        request={"multipart/form-data": IdentityImageSerializer},
+        responses={200: envelope("IdentityImageResponse")},
+    )
+    def put(self, request, side: str):
+        if side.upper() not in {"FRONT", "BACK"}:
+            raise ResourceNotFound("Document not found.")
+        serializer = IdentityImageSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        ProfilePhotoService.replace_identity_document(
+            citizen=request.user, side=side.upper(), file=serializer.validated_data["image"], ip=client_ip(request)
+        )
+        return success_response(message="ID card image replaced")

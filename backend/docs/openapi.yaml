@@ -7,6 +7,139 @@ info:
     Success bodies are {success, message, data, meta}; error bodies are {success:
     false, error: {type, code, details}}.'
 paths:
+  /api/v1/activity-logs/:
+    get:
+      operationId: activity_logs_list
+      description: 'There is no write method here: entries are never changed or deleted
+        (FR-LOG-05).'
+      summary: UC-66, UC-67 Activity log entries within my scope, newest first, page
+        by page
+      parameters:
+      - in: query
+        name: action
+        schema:
+          type: string
+          maxLength: 100
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: department
+        schema:
+          type: integer
+          minimum: 1
+        description: System Administrator only.
+      - in: query
+        name: user
+        schema:
+          type: integer
+          minimum: 1
+      tags:
+      - activity-log
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityLogListResponse'
+          description: ''
+  /api/v1/activity-logs/filters/:
+    get:
+      operationId: api_v1_activity_logs_filters_retrieve
+      summary: 'UC-66, UC-67 The values of the log filters: action types, users and
+        departments in my scope'
+      tags:
+      - activity-log
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityLogFiltersResponse'
+          description: ''
+  /api/v1/archive/:
+    get:
+      operationId: archive_list
+      summary: FR-ARC-02 Search the archive of completed and rejected requests, within
+        the caller's scope
+      parameters:
+      - in: query
+        name: closed_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: closed_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: department_id
+        schema:
+          type: integer
+        description: System Administrator only.
+      - in: query
+        name: search
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 150
+        description: Reference number, citizen name or national ID, service name.
+      - in: query
+        name: status
+        schema:
+          enum:
+          - COMPLETED
+          - REJECTED
+          type: string
+          minLength: 1
+        description: |-
+          * `COMPLETED` - Completed
+          * `REJECTED` - Rejected
+      tags:
+      - archive
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArchiveListResponse'
+          description: ''
+  /api/v1/archive/{entry_id}/:
+    get:
+      operationId: api_v1_archive_retrieve
+      summary: 'FR-ARC-01 An archived request: answers, documents, decision and payment
+        as they were when it closed'
+      parameters:
+      - in: path
+        name: entry_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - archive
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArchivedRequestResponse'
+          description: ''
   /api/v1/auth/csrf/:
     get:
       operationId: api_v1_auth_csrf_retrieve
@@ -106,6 +239,35 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProfileUpdateResponse'
           description: ''
+  /api/v1/auth/me/identity-documents/{side}/:
+    put:
+      operationId: api_v1_auth_me_identity_documents_update
+      description: The citizen replaces one side of their own ID card image (no review,
+        FR-VER-01).
+      summary: Replace one side of my ID card image (citizens)
+      parameters:
+      - in: path
+        name: side
+        schema:
+          type: string
+        required: true
+      tags:
+      - profile
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IdentityImageRequest'
+        required: true
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityImageResponse'
+          description: ''
   /api/v1/auth/me/password/:
     post:
       operationId: api_v1_auth_me_password_create
@@ -132,6 +294,65 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ChangePasswordResponse'
+          description: ''
+  /api/v1/auth/me/photo/:
+    get:
+      operationId: api_v1_auth_me_photo_retrieve
+      description: |-
+        The optional photo of an employee or a department manager: the owner, or the manager who
+        manages the account, sets, changes or removes it; it is downloaded with the session.
+      summary: Download my photo (employees and department managers)
+      tags:
+      - profile
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+          description: ''
+    put:
+      operationId: api_v1_auth_me_photo_update
+      description: |-
+        The optional photo of an employee or a department manager: the owner, or the manager who
+        manages the account, sets, changes or removes it; it is downloaded with the session.
+      summary: Set or change my photo (optional)
+      tags:
+      - profile
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PhotoRequest'
+        required: true
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoResponse'
+          description: ''
+    delete:
+      operationId: api_v1_auth_me_photo_destroy
+      description: |-
+        The optional photo of an employee or a department manager: the owner, or the manager who
+        manages the account, sets, changes or removes it; it is downloaded with the session.
+      summary: Remove my photo
+      tags:
+      - profile
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoResponse'
           description: ''
   /api/v1/auth/register/:
     post:
@@ -317,6 +538,83 @@ paths:
                 type: string
                 format: binary
           description: ''
+  /api/v1/auth/users/{user_id}/photo/:
+    get:
+      operationId: api_v1_auth_users_photo_retrieve
+      description: |-
+        The optional photo of an employee or a department manager: the owner, or the manager who
+        manages the account, sets, changes or removes it; it is downloaded with the session.
+      summary: Download the photo of an account in my scope
+      parameters:
+      - in: path
+        name: user_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - users
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+          description: ''
+    put:
+      operationId: api_v1_auth_users_photo_update
+      description: |-
+        The optional photo of an employee or a department manager: the owner, or the manager who
+        manages the account, sets, changes or removes it; it is downloaded with the session.
+      summary: Set or change the photo of an employee (DM) or a staff account (SA)
+      parameters:
+      - in: path
+        name: user_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - users
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PhotoRequest'
+        required: true
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoResponse'
+          description: ''
+    delete:
+      operationId: api_v1_auth_users_photo_destroy
+      description: |-
+        The optional photo of an employee or a department manager: the owner, or the manager who
+        manages the account, sets, changes or removes it; it is downloaded with the session.
+      summary: Remove the photo of an account I manage
+      parameters:
+      - in: path
+        name: user_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - users
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoResponse'
+          description: ''
   /api/v1/auth/users/{user_id}/reset-password/:
     post:
       operationId: api_v1_auth_users_reset_password_create
@@ -456,6 +754,48 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CenterSettingsResponse'
+          description: ''
+  /api/v1/center-settings/integrations/:
+    get:
+      operationId: api_v1_center_settings_integrations_retrieve
+      summary: FR-SET-03 Payment gateway and mail server settings (secrets are never
+        returned)
+      tags:
+      - center-settings
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationSettingsResponse'
+          description: ''
+    put:
+      operationId: api_v1_center_settings_integrations_update
+      summary: FR-SET-03 Configure the Stripe Test Mode keys and the mail server
+      tags:
+      - center-settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntegrationSettingsWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IntegrationSettingsWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IntegrationSettingsWriteRequest'
+        required: true
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationSettingsResponse'
           description: ''
   /api/v1/departments/:
     get:
@@ -682,6 +1022,2092 @@ paths:
               schema:
                 $ref: '#/components/schemas/DepartmentResponse'
           description: ''
+  /api/v1/feedback/complaints/:
+    get:
+      operationId: complaints_list
+      summary: UC-58, UC-59 The complaints routed to me (manager) or of the whole
+        center (System Administrator)
+      parameters:
+      - in: query
+        name: department
+        schema:
+          type: integer
+          minimum: 1
+        description: System Administrator only.
+      - in: query
+        name: routed_to
+        schema:
+          enum:
+          - DEPT_MANAGER
+          - SYSTEM_ADMIN
+          type: string
+          minLength: 1
+        description: |-
+          * `DEPT_MANAGER` - Department Manager
+          * `SYSTEM_ADMIN` - System Administrator
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 100
+      - in: query
+        name: status
+        schema:
+          enum:
+          - OPEN
+          - IN_REVIEW
+          - CLOSED
+          type: string
+          minLength: 1
+        description: |-
+          * `OPEN` - Open
+          * `IN_REVIEW` - In Review
+          * `CLOSED` - Closed
+      - in: query
+        name: subject_type
+        schema:
+          enum:
+          - EMPLOYEE
+          - DEPT_MANAGER
+          type: string
+          minLength: 1
+        description: |-
+          * `EMPLOYEE` - The employee who handled the request
+          * `DEPT_MANAGER` - The department's manager
+      tags:
+      - complaints
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComplaintListResponse'
+          description: ''
+  /api/v1/feedback/complaints/{complaint_id}/:
+    get:
+      operationId: api_v1_feedback_complaints_retrieve
+      summary: UC-58, UC-59 A complaint, without changing it
+      parameters:
+      - in: path
+        name: complaint_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - complaints
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComplaintDetailResponse'
+          description: ''
+  /api/v1/feedback/complaints/{complaint_id}/close/:
+    post:
+      operationId: api_v1_feedback_complaints_close_create
+      summary: UC-58 Record the action taken and close the complaint; the citizen
+        is notified
+      parameters:
+      - in: path
+        name: complaint_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - complaints
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CloseComplaintRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CloseComplaintRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CloseComplaintRequest'
+        required: true
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComplaintDetailResponse'
+          description: ''
+  /api/v1/feedback/complaints/{complaint_id}/open/:
+    post:
+      operationId: api_v1_feedback_complaints_open_create
+      summary: 'UC-58 step 2 Open a complaint: an OPEN complaint routed to me moves
+        to IN_REVIEW'
+      parameters:
+      - in: path
+        name: complaint_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - complaints
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComplaintDetailResponse'
+          description: ''
+  /api/v1/feedback/complaints/my/:
+    get:
+      operationId: my_complaints_list
+      summary: UC-57 My complaints, newest first
+      parameters:
+      - in: query
+        name: status
+        schema:
+          enum:
+          - OPEN
+          - IN_REVIEW
+          - CLOSED
+          type: string
+          minLength: 1
+        description: |-
+          * `OPEN` - Open
+          * `IN_REVIEW` - In Review
+          * `CLOSED` - Closed
+      tags:
+      - feedback
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyComplaintListResponse'
+          description: ''
+    post:
+      operationId: api_v1_feedback_complaints_my_create
+      summary: UC-56 Submit a complaint about one of my requests
+      tags:
+      - feedback
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComplaintCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ComplaintCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ComplaintCreateRequest'
+        required: true
+      security:
+      - sessionAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyComplaintResponse'
+          description: ''
+  /api/v1/feedback/complaints/my/{complaint_id}/:
+    get:
+      operationId: api_v1_feedback_complaints_my_retrieve
+      summary: UC-57 One of my complaints
+      parameters:
+      - in: path
+        name: complaint_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - feedback
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyComplaintResponse'
+          description: ''
+  /api/v1/feedback/complaints/my/options/{request_id}/:
+    get:
+      operationId: api_v1_feedback_complaints_my_options_retrieve
+      summary: UC-56 step 2 The subjects I may complain about for this request
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - feedback
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComplaintOptionsResponse'
+          description: ''
+  /api/v1/feedback/ratings/my/{request_id}/:
+    get:
+      operationId: api_v1_feedback_ratings_my_retrieve
+      summary: 'UC-55 The rating of my request: the form when available, or the saved
+        rating read-only'
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - feedback
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RatingStateResponse'
+          description: ''
+    post:
+      operationId: api_v1_feedback_ratings_my_create
+      summary: UC-55 Rate the service and the employee of my completed request (once)
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - feedback
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RatingCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RatingCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RatingCreateRequest'
+        required: true
+      security:
+      - sessionAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RatingStateResponse'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RatingStateResponse'
+          description: ''
+  /api/v1/notifications/:
+    get:
+      operationId: notifications_list
+      summary: UC-52 My notifications, newest first, with the unread count
+      parameters:
+      - in: query
+        name: unread
+        schema:
+          type: boolean
+      tags:
+      - notifications
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationListResponse'
+          description: ''
+  /api/v1/notifications/{notification_id}/open/:
+    post:
+      operationId: api_v1_notifications_open_create
+      summary: 'UC-52, UC-53 Open a notification: marks it as read and gives its request
+        if within the user''s scope'
+      parameters:
+      - in: path
+        name: notification_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - notifications
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenNotificationResponse'
+          description: ''
+  /api/v1/notifications/read-all/:
+    post:
+      operationId: api_v1_notifications_read_all_create
+      summary: UC-52 3a Mark all my notifications as read
+      tags:
+      - notifications
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnreadCountResponse'
+          description: ''
+  /api/v1/notifications/templates/:
+    get:
+      operationId: notification_templates_list
+      summary: UC-54 The email texts of every event
+      tags:
+      - notifications
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationTemplateListResponse'
+          description: ''
+  /api/v1/notifications/templates/{event}/:
+    get:
+      operationId: api_v1_notifications_templates_retrieve
+      summary: UC-54 The email text of one event
+      parameters:
+      - in: path
+        name: event
+        schema:
+          type: string
+        required: true
+      tags:
+      - notifications
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationTemplateResponse'
+          description: ''
+    put:
+      operationId: api_v1_notifications_templates_update
+      summary: UC-54 Edit the email text of an event (allowed placeholders only)
+      parameters:
+      - in: path
+        name: event
+        schema:
+          type: string
+        required: true
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemplateUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TemplateUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TemplateUpdateRequest'
+        required: true
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationTemplateResponse'
+          description: ''
+  /api/v1/notifications/templates/{event}/restore/:
+    post:
+      operationId: api_v1_notifications_templates_restore_create
+      summary: UC-54 3a Restore the default text of an event
+      parameters:
+      - in: path
+        name: event
+        schema:
+          type: string
+        required: true
+      tags:
+      - notifications
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationTemplateResponse'
+          description: ''
+  /api/v1/notifications/unread-count/:
+    get:
+      operationId: api_v1_notifications_unread_count_retrieve
+      summary: UC-52 The number on the notifications icon
+      tags:
+      - notifications
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnreadCountResponse'
+          description: ''
+  /api/v1/payments/{payment_id}/receipt/:
+    get:
+      operationId: api_v1_payments_receipt_retrieve
+      summary: FR-PAY-05 The electronic receipt of my confirmed payment
+      parameters:
+      - in: path
+        name: payment_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - payments
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceiptResponse'
+          description: ''
+  /api/v1/payments/checkout/:
+    post:
+      operationId: api_v1_payments_checkout_create
+      summary: FR-PAY-01 Open the Stripe Test Mode payment page for my request (reused
+        while it is open)
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequestRequest'
+        required: true
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutResponse'
+          description: ''
+  /api/v1/payments/webhooks/stripe/:
+    post:
+      operationId: api_v1_payments_webhooks_stripe_create
+      description: 'Called by Stripe, not by a user: no session, no CSRF; the signature
+        proves the sender (FR-PAY-02).'
+      summary: FR-PAY-02 Stripe notification (signed with the webhook secret)
+      parameters:
+      - in: header
+        name: Stripe-Signature
+        schema:
+          type: string
+        required: true
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookResponse'
+          description: ''
+  /api/v1/reports/dashboard/:
+    get:
+      operationId: api_v1_reports_dashboard_retrieve
+      summary: UC-60, UC-62 The dashboard of my department, or of the center with
+        the comparison of departments
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: department
+        schema:
+          type: integer
+          minimum: 1
+        description: System Administrator only.
+      - in: query
+        name: employee
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: service
+        schema:
+          type: integer
+          minimum: 1
+      tags:
+      - reports
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardResponse'
+          description: ''
+  /api/v1/reports/export/:
+    get:
+      operationId: api_v1_reports_export_retrieve
+      summary: UC-65 Export a report as PDF or Excel (the report runs again on the
+        server)
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: department
+        schema:
+          type: integer
+          minimum: 1
+        description: System Administrator only.
+      - in: query
+        name: employee
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: file_format
+        schema:
+          enum:
+          - pdf
+          - xlsx
+          type: string
+          minLength: 1
+        description: |-
+          * `pdf` - pdf
+          * `xlsx` - xlsx
+        required: true
+      - in: query
+        name: service
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: type
+        schema:
+          enum:
+          - REQUESTS
+          - PROCESSING_TIME
+          - PRODUCTIVITY
+          - SATISFACTION
+          - REVENUE
+          type: string
+          minLength: 1
+        description: |-
+          * `REQUESTS` - REQUESTS
+          * `PROCESSING_TIME` - PROCESSING_TIME
+          * `PRODUCTIVITY` - PRODUCTIVITY
+          * `SATISFACTION` - SATISFACTION
+          * `REVENUE` - REVENUE
+        required: true
+      tags:
+      - reports
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+          description: The PDF or Excel file.
+  /api/v1/reports/filters/:
+    get:
+      operationId: api_v1_reports_filters_retrieve
+      summary: UC-64 step 2 The filters allowed for my role (departments for the administrator
+        only)
+      tags:
+      - reports
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportFilterOptionsResponse'
+          description: ''
+  /api/v1/reports/revenue/:
+    get:
+      operationId: api_v1_reports_revenue_retrieve
+      summary: UC-63 Paid, refunded and net amounts (test amounts in Syrian pounds)
+        by service, department and day
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: department
+        schema:
+          type: integer
+          minimum: 1
+        description: System Administrator only.
+      - in: query
+        name: employee
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: service
+        schema:
+          type: integer
+          minimum: 1
+      tags:
+      - reports
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RevenueResponse'
+          description: ''
+  /api/v1/reports/run/:
+    get:
+      operationId: api_v1_reports_run_retrieve
+      summary: UC-64 Run a report with its filters within my scope
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: department
+        schema:
+          type: integer
+          minimum: 1
+        description: System Administrator only.
+      - in: query
+        name: employee
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: service
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: type
+        schema:
+          enum:
+          - REQUESTS
+          - PROCESSING_TIME
+          - PRODUCTIVITY
+          - SATISFACTION
+          - REVENUE
+          type: string
+          minLength: 1
+        description: |-
+          * `REQUESTS` - REQUESTS
+          * `PROCESSING_TIME` - PROCESSING_TIME
+          * `PRODUCTIVITY` - PRODUCTIVITY
+          * `SATISFACTION` - SATISFACTION
+          * `REVENUE` - REVENUE
+        required: true
+      tags:
+      - reports
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportResponse'
+          description: ''
+  /api/v1/reports/stalled/:
+    get:
+      operationId: api_v1_reports_stalled_retrieve
+      summary: UC-61 Open requests past their due date or too long in one status,
+        longest delay first
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: department
+        schema:
+          type: integer
+          minimum: 1
+        description: System Administrator only.
+      - in: query
+        name: employee
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: service
+        schema:
+          type: integer
+          minimum: 1
+      tags:
+      - reports
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StalledRequestsResponse'
+          description: ''
+  /api/v1/requests/:
+    get:
+      operationId: requests_list
+      summary: 'Requests of the caller''s department, oldest first (administrator:
+        all departments)'
+      parameters:
+      - in: query
+        name: assigned_to
+        schema:
+          type: integer
+        description: An employee, for following the department.
+      - in: query
+        name: assigned_to_me
+        schema:
+          type: boolean
+      - in: query
+        name: department
+        schema:
+          type: integer
+        description: 'System Administrator: one department.'
+      - in: query
+        name: search
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 150
+        description: Reference number, applicant name or service name.
+      - in: query
+        name: status
+        schema:
+          enum:
+          - DRAFT
+          - NEW
+          - IN_PROGRESS
+          - AWAITING_DOCUMENTS
+          - COMPLETED
+          - REJECTED
+          - CANCELLED
+          type: string
+          minLength: 1
+        description: |-
+          * `DRAFT` - Draft
+          * `NEW` - New
+          * `IN_PROGRESS` - In Progress
+          * `AWAITING_DOCUMENTS` - Awaiting Documents
+          * `COMPLETED` - Completed
+          * `REJECTED` - Rejected
+          * `CANCELLED` - Cancelled
+      - in: query
+        name: unassigned
+        schema:
+          type: boolean
+      tags:
+      - requests
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestListResponse'
+          description: ''
+  /api/v1/requests/{request_id}/:
+    get:
+      operationId: api_v1_requests_retrieve
+      summary: 'UC-29 Review a request: form answers, attachments, applicant, history,
+        notes, decisions'
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - requests
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestResponse'
+          description: ''
+  /api/v1/requests/{request_id}/assignable-employees/:
+    get:
+      operationId: api_v1_requests_assignable_employees_retrieve
+      summary: UC-47 Active employees of the department a request can move to, with
+        their open requests
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - requests
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignableEmployeesResponse'
+          description: ''
+  /api/v1/requests/{request_id}/attachments/{attachment_id}/:
+    get:
+      operationId: api_v1_requests_attachments_retrieve
+      description: Returns the file itself (not the JSON envelope), after the scope
+        check; every access is recorded.
+      summary: UC-29 Open an attachment of the request
+      parameters:
+      - in: path
+        name: attachment_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - requests
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/requests/{request_id}/complete/:
+    post:
+      operationId: api_v1_requests_complete_create
+      summary: UC-32 Complete a request with the resulting PDF or a collection appointment
+        (final)
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - requests
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CompleteRequest'
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestResponse'
+          description: ''
+  /api/v1/requests/{request_id}/identity-documents/{side}/:
+    get:
+      operationId: api_v1_requests_identity_documents_retrieve
+      description: Returns the file itself (not the JSON envelope), after the scope
+        check; every access is recorded.
+      summary: UC-29 Open one side of the applicant's ID card (FR-VER-02)
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: side
+        schema:
+          type: string
+        required: true
+      tags:
+      - requests
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/requests/{request_id}/notes/:
+    post:
+      operationId: api_v1_requests_notes_create
+      summary: UC-33 Add an internal note (never shown to the citizen, cannot be edited)
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/NoteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NoteRequest'
+        required: true
+      security:
+      - sessionAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestResponse'
+          description: ''
+  /api/v1/requests/{request_id}/reassign/:
+    post:
+      operationId: api_v1_requests_reassign_create
+      summary: UC-47 Move a request to another employee of the department, with a
+        reason
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReassignRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReassignRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReassignRequest'
+        required: true
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestResponse'
+          description: ''
+  /api/v1/requests/{request_id}/reject/:
+    post:
+      operationId: api_v1_requests_reject_create
+      summary: UC-31 Reject a request with a mandatory reason (final)
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RejectRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RejectRequest'
+        required: true
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestResponse'
+          description: ''
+  /api/v1/requests/{request_id}/request-documents/:
+    post:
+      operationId: api_v1_requests_request_documents_create
+      summary: UC-30 Request additional documents (IN_PROGRESS -> AWAITING_DOCUMENTS)
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestDocumentsRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RequestDocumentsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RequestDocumentsRequest'
+        required: true
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestResponse'
+          description: ''
+  /api/v1/requests/{request_id}/result-document/:
+    get:
+      operationId: api_v1_requests_result_document_retrieve
+      description: Returns the file itself (not the JSON envelope), after the scope
+        check; every access is recorded.
+      summary: Download the resulting document of a completed request
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - requests
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/requests/{request_id}/take/:
+    post:
+      operationId: api_v1_requests_take_create
+      summary: 'UC-45 Take an unassigned request (locked: only one employee can hold
+        it)'
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - requests
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestResponse'
+          description: ''
+  /api/v1/requests/my/:
+    get:
+      operationId: my_requests_list
+      summary: FR-REQ-07 My requests and drafts with their status, newest first
+      parameters:
+      - in: query
+        name: status
+        schema:
+          enum:
+          - DRAFT
+          - NEW
+          - IN_PROGRESS
+          - AWAITING_DOCUMENTS
+          - COMPLETED
+          - REJECTED
+          - CANCELLED
+          type: string
+          minLength: 1
+        description: |-
+          * `DRAFT` - Draft
+          * `NEW` - New
+          * `IN_PROGRESS` - In Progress
+          * `AWAITING_DOCUMENTS` - Awaiting Documents
+          * `COMPLETED` - Completed
+          * `REJECTED` - Rejected
+          * `CANCELLED` - Cancelled
+      tags:
+      - my-requests
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CitizenRequestListResponse'
+          description: ''
+    post:
+      operationId: my_requests_create
+      summary: FR-REQ-01, FR-REQ-06 Start a request as a draft, with the answers given
+        so far
+      tags:
+      - my-requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DraftCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DraftCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DraftCreateRequest'
+        required: true
+      security:
+      - sessionAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CitizenRequestResponse'
+          description: ''
+  /api/v1/requests/my/{request_id}/:
+    get:
+      operationId: api_v1_requests_my_retrieve
+      summary: 'FR-REQ-03 Review my request: answers, documents, cost, what is missing,
+        outcome'
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - my-requests
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CitizenRequestResponse'
+          description: ''
+    patch:
+      operationId: api_v1_requests_my_partial_update
+      summary: FR-REQ-01, FR-REQ-06 Save answers in a draft
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - my-requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDraftUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDraftUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDraftUpdateRequest'
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CitizenRequestResponse'
+          description: ''
+    delete:
+      operationId: api_v1_requests_my_destroy
+      summary: FR-REQ-06 Delete a draft and its documents
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - my-requests
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Empty'
+          description: ''
+  /api/v1/requests/my/{request_id}/attachments/:
+    post:
+      operationId: api_v1_requests_my_attachments_create
+      summary: FR-REQ-02 Upload the document for one required attachment of a draft
+        (replaces the previous one)
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - my-requests
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AttachmentUploadRequest'
+        required: true
+      security:
+      - sessionAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CitizenRequestResponse'
+          description: ''
+  /api/v1/requests/my/{request_id}/attachments/{attachment_id}/:
+    get:
+      operationId: api_v1_requests_my_attachments_retrieve
+      summary: FR-ARC-03 Open one of my documents
+      parameters:
+      - in: path
+        name: attachment_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - my-requests
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+    delete:
+      operationId: api_v1_requests_my_attachments_destroy
+      summary: FR-REQ-02 Remove a document from a draft
+      parameters:
+      - in: path
+        name: attachment_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - my-requests
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CitizenRequestResponse'
+          description: ''
+  /api/v1/requests/my/{request_id}/cancel/:
+    post:
+      operationId: api_v1_requests_my_cancel_create
+      summary: FR-REQ-09 Cancel my request before its processing starts (a paid fee
+        is refunded)
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - my-requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CitizenRequestResponse'
+          description: ''
+  /api/v1/requests/my/{request_id}/document-requests/{document_request_id}/files/:
+    post:
+      operationId: api_v1_requests_my_document_requests_files_create
+      summary: FR-REQ-08 Upload one of the documents the employee asked for (replaces
+        the previous one)
+      parameters:
+      - in: path
+        name: document_request_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - my-requests
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RequestedDocumentUploadRequest'
+        required: true
+      security:
+      - sessionAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CitizenRequestResponse'
+          description: ''
+  /api/v1/requests/my/{request_id}/document-requests/{document_request_id}/provide/:
+    post:
+      operationId: api_v1_requests_my_document_requests_provide_create
+      summary: FR-REQ-08 Send the requested documents back to the employee (AWAITING_DOCUMENTS
+        -> IN_PROGRESS)
+      parameters:
+      - in: path
+        name: document_request_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - my-requests
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CitizenRequestResponse'
+          description: ''
+  /api/v1/requests/my/{request_id}/result-document/:
+    get:
+      operationId: api_v1_requests_my_result_document_retrieve
+      summary: Download the resulting document of my completed request
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - my-requests
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/requests/my/{request_id}/submit/:
+    post:
+      operationId: api_v1_requests_my_submit_create
+      summary: 'FR-REQ-04, FR-REQ-05 Submit a draft: reference number, routed to the
+        service''s department'
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - my-requests
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CitizenRequestResponse'
+          description: ''
+  /api/v1/requests/my/{request_id}/timeline/:
+    get:
+      operationId: api_v1_requests_my_timeline_retrieve
+      summary: UC-50 The stages of my request and their dates
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - my-requests
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimelineResponse'
+          description: ''
+  /api/v1/requests/my/track/:
+    get:
+      operationId: api_v1_requests_my_track_retrieve
+      summary: UC-49 Track my request by its reference number
+      parameters:
+      - in: query
+        name: reference_number
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 30
+          pattern: ^REQ-\d{4}-\d{6,}$
+        description: REQ-year-six digits.
+        required: true
+      tags:
+      - my-requests
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackingResponse'
+          description: ''
+  /api/v1/services/:
+    get:
+      operationId: services_list
+      summary: Department services (manager) or UC-26 services of every department
+        (administrator)
+      parameters:
+      - in: query
+        name: department_id
+        schema:
+          type: integer
+          minimum: 1
+        description: System Administrator only.
+      - in: query
+        name: search
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 150
+      - in: query
+        name: status
+        schema:
+          enum:
+          - DRAFT
+          - ACTIVE
+          - SUSPENDED
+          type: string
+          minLength: 1
+        description: |-
+          * `DRAFT` - Draft
+          * `ACTIVE` - Active
+          * `SUSPENDED` - Suspended
+      tags:
+      - services
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceListResponse'
+          description: ''
+    post:
+      operationId: api_v1_services_create
+      summary: UC-20 Create a service (a draft of the manager's department)
+      tags:
+      - services
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ServiceWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ServiceWriteRequest'
+        required: true
+      security:
+      - sessionAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceResponse'
+          description: ''
+  /api/v1/services/{service_id}/:
+    get:
+      operationId: api_v1_services_retrieve
+      summary: 'Service page: definition, counts and available actions'
+      parameters:
+      - in: path
+        name: service_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - services
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceResponse'
+          description: ''
+    patch:
+      operationId: api_v1_services_partial_update
+      summary: UC-24 Edit a service (a published one gets a new version)
+      parameters:
+      - in: path
+        name: service_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - services
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedServiceUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedServiceUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedServiceUpdateRequest'
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceResponse'
+          description: ''
+  /api/v1/services/{service_id}/attachments/:
+    post:
+      operationId: api_v1_services_attachments_create
+      summary: UC-22 Add a required attachment
+      parameters:
+      - in: path
+        name: service_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - services
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequiredAttachmentWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RequiredAttachmentWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RequiredAttachmentWriteRequest'
+        required: true
+      security:
+      - sessionAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceResponse'
+          description: ''
+  /api/v1/services/{service_id}/attachments/{attachment_id}/:
+    patch:
+      operationId: api_v1_services_attachments_partial_update
+      summary: UC-22 Edit a required attachment
+      parameters:
+      - in: path
+        name: attachment_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: service_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - services
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRequiredAttachmentUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedRequiredAttachmentUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedRequiredAttachmentUpdateRequest'
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceResponse'
+          description: ''
+    delete:
+      operationId: api_v1_services_attachments_destroy
+      summary: UC-22 Delete a required attachment
+      parameters:
+      - in: path
+        name: attachment_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: service_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - services
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceResponse'
+          description: ''
+  /api/v1/services/{service_id}/fields/:
+    post:
+      operationId: api_v1_services_fields_create
+      summary: UC-21 Add a form field (to the end of the form)
+      parameters:
+      - in: path
+        name: service_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - services
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceFieldWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ServiceFieldWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ServiceFieldWriteRequest'
+        required: true
+      security:
+      - sessionAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceResponse'
+          description: ''
+  /api/v1/services/{service_id}/fields/{field_id}/:
+    patch:
+      operationId: api_v1_services_fields_partial_update
+      summary: UC-21 Edit a form field
+      parameters:
+      - in: path
+        name: field_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: service_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - services
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedServiceFieldUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedServiceFieldUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedServiceFieldUpdateRequest'
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceResponse'
+          description: ''
+    delete:
+      operationId: api_v1_services_fields_destroy
+      summary: UC-21 Delete a form field
+      parameters:
+      - in: path
+        name: field_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: service_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - services
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceResponse'
+          description: ''
+  /api/v1/services/{service_id}/fields/order/:
+    put:
+      operationId: api_v1_services_fields_order_update
+      summary: UC-21 Reorder the form fields
+      parameters:
+      - in: path
+        name: service_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - services
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FieldOrderRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FieldOrderRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FieldOrderRequest'
+        required: true
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceResponse'
+          description: ''
+  /api/v1/services/{service_id}/preview/:
+    get:
+      operationId: api_v1_services_preview_retrieve
+      summary: UC-23 Preview the service exactly as the citizen will see it
+      parameters:
+      - in: path
+        name: service_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - services
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServicePreviewResponse'
+          description: ''
+  /api/v1/services/{service_id}/publish/:
+    post:
+      operationId: api_v1_services_publish_create
+      summary: UC-23 Publish a draft service (saves version 1, shows it in the catalog)
+      parameters:
+      - in: path
+        name: service_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - services
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceResponse'
+          description: ''
+  /api/v1/services/{service_id}/status/:
+    patch:
+      operationId: api_v1_services_status_partial_update
+      summary: 'UC-25 / UC-26 Suspend or activate a service (administrator: reason
+        required)'
+      parameters:
+      - in: path
+        name: service_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - services
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedServiceStatusRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedServiceStatusRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedServiceStatusRequest'
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceResponse'
+          description: ''
+  /api/v1/services/catalog/:
+    get:
+      operationId: catalog_list
+      summary: UC-27 Browse the service catalog (public)
+      parameters:
+      - in: query
+        name: department_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: search
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 150
+      tags:
+      - catalog
+      security:
+      - sessionAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogListResponse'
+          description: ''
+  /api/v1/services/catalog/{service_id}/:
+    get:
+      operationId: api_v1_services_catalog_retrieve
+      summary: UC-28 Service details before applying (public)
+      parameters:
+      - in: path
+        name: service_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - catalog
+      security:
+      - sessionAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogDetailResponse'
+          description: ''
+  /api/v1/services/catalog/departments/:
+    get:
+      operationId: api_v1_services_catalog_departments_retrieve
+      summary: 'The active departments with their number of services (public: landing
+        page, UC-27 filter)'
+      tags:
+      - catalog
+      security:
+      - sessionAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogDepartmentsResponse'
+          description: ''
+  /api/v1/services/stamp-types/:
+    get:
+      operationId: api_v1_services_stamp_types_retrieve
+      summary: FR-SRV-04 The stamp kinds and their unit prices (new Syrian pounds)
+      tags:
+      - services
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StampTypeListResponse'
+          description: ''
 components:
   schemas:
     AccountStatusEnum:
@@ -692,6 +3118,683 @@ components:
       description: |-
         * `ACTIVE` - Active
         * `DISABLED` - Disabled
+    ActiveComplaint:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        number:
+          type: string
+          nullable: true
+          maxLength: 30
+        status:
+          $ref: '#/components/schemas/ComplaintStatusEnum'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+    ActivityLog:
+      type: object
+      description: An entry, read-only. The IP address is shown to the System Administrator
+        only (UC-67).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        user_id:
+          type: integer
+          nullable: true
+          readOnly: true
+        user_name:
+          type: string
+          nullable: true
+          readOnly: true
+        user_role:
+          type: string
+          nullable: true
+          readOnly: true
+        department_id:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
+          nullable: true
+        department_name:
+          type: string
+          nullable: true
+          readOnly: true
+        action:
+          type: string
+          maxLength: 100
+        entity_type:
+          type: string
+          maxLength: 50
+        entity_id:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
+          nullable: true
+        old_value:
+          nullable: true
+        new_value:
+          nullable: true
+        ip_address:
+          type: string
+          nullable: true
+          readOnly: true
+      required:
+      - action
+      - created_at
+      - department_name
+      - entity_type
+      - id
+      - ip_address
+      - user_id
+      - user_name
+      - user_role
+    ActivityLogFilters:
+      type: object
+      properties:
+        actions:
+          type: array
+          items:
+            type: string
+        users:
+          type: array
+          items:
+            $ref: '#/components/schemas/LogFilterOption'
+        departments:
+          type: array
+          items:
+            $ref: '#/components/schemas/LogFilterOption'
+          nullable: true
+      required:
+      - actions
+      - departments
+      - users
+    ActivityLogFiltersResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/ActivityLogFiltersResponseData'
+      required:
+      - data
+      - message
+    ActivityLogFiltersResponseData:
+      type: object
+      properties:
+        filters:
+          $ref: '#/components/schemas/ActivityLogFilters'
+      required:
+      - filters
+    ActivityLogListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/ActivityLogListResponseData'
+        meta:
+          $ref: '#/components/schemas/ActivityLogListResponseMeta'
+      required:
+      - data
+      - message
+      - meta
+    ActivityLogListResponseData:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActivityLog'
+      required:
+      - entries
+    ActivityLogListResponseMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/ActivityLogListResponsePagination'
+      required:
+      - pagination
+    ActivityLogListResponsePagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total_items:
+          type: integer
+        total_pages:
+          type: integer
+      required:
+      - page
+      - page_size
+      - total_items
+      - total_pages
+    AllowedTypesEnum:
+      enum:
+      - PDF
+      - JPG
+      - PNG
+      type: string
+      description: |-
+        * `PDF` - PDF
+        * `JPG` - JPG
+        * `PNG` - PNG
+    Applicant:
+      type: object
+      properties:
+        id:
+          type: integer
+        full_name:
+          type: string
+        national_id:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+          format: email
+      required:
+      - email
+      - full_name
+      - id
+      - national_id
+      - phone
+    ApplyEnum:
+      enum:
+      - AVAILABLE
+      - LOGIN_REQUIRED
+      - CITIZENS_ONLY
+      type: string
+      description: |-
+        * `AVAILABLE` - AVAILABLE
+        * `LOGIN_REQUIRED` - LOGIN_REQUIRED
+        * `CITIZENS_ONLY` - CITIZENS_ONLY
+    ArchiveListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/ArchiveListResponseData'
+        meta:
+          $ref: '#/components/schemas/ArchiveListResponseMeta'
+      required:
+      - data
+      - message
+      - meta
+    ArchiveListResponseData:
+      type: object
+      properties:
+        requests:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArchivedRequest'
+      required:
+      - requests
+    ArchiveListResponseMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/ArchiveListResponsePagination'
+      required:
+      - pagination
+    ArchiveListResponsePagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total_items:
+          type: integer
+        total_pages:
+          type: integer
+      required:
+      - page
+      - page_size
+      - total_items
+      - total_pages
+    ArchivedRequest:
+      type: object
+      description: A row of the archive search.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        request_id:
+          type: integer
+          readOnly: true
+        reference_number:
+          type: string
+          maxLength: 30
+        citizen_name:
+          type: string
+          maxLength: 150
+        service_name:
+          type: string
+          maxLength: 150
+        department_name:
+          type: string
+          readOnly: true
+        final_status:
+          allOf:
+          - $ref: '#/components/schemas/FinalStatusEnum'
+          readOnly: true
+        submitted_at:
+          type: string
+          format: date-time
+        closed_at:
+          type: string
+          format: date-time
+      required:
+      - citizen_name
+      - closed_at
+      - department_name
+      - final_status
+      - id
+      - reference_number
+      - request_id
+      - service_name
+      - submitted_at
+    ArchivedRequestDetail:
+      type: object
+      description: |-
+        The frozen record; its files open through `requests/{request_id}/attachments/{id}/` and
+        `requests/{request_id}/result-document/`, which check the scope and record each access (FR-ARC-03).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        request_id:
+          type: integer
+          readOnly: true
+        reference_number:
+          type: string
+          maxLength: 30
+        citizen_name:
+          type: string
+          maxLength: 150
+        service_name:
+          type: string
+          maxLength: 150
+        department_name:
+          type: string
+          readOnly: true
+        final_status:
+          allOf:
+          - $ref: '#/components/schemas/FinalStatusEnum'
+          readOnly: true
+        submitted_at:
+          type: string
+          format: date-time
+        closed_at:
+          type: string
+          format: date-time
+        citizen_national_id:
+          type: string
+          maxLength: 20
+        record:
+          readOnly: true
+        archived_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - archived_at
+      - citizen_name
+      - closed_at
+      - department_name
+      - final_status
+      - id
+      - record
+      - reference_number
+      - request_id
+      - service_name
+      - submitted_at
+    ArchivedRequestResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/ArchivedRequestResponseData'
+      required:
+      - data
+      - message
+    ArchivedRequestResponseData:
+      type: object
+      properties:
+        request:
+          $ref: '#/components/schemas/ArchivedRequestDetail'
+      required:
+      - request
+    AssignableEmployee:
+      type: object
+      properties:
+        id:
+          type: integer
+        full_name:
+          type: string
+        open_requests:
+          type: integer
+          description: Open requests the employee holds now.
+      required:
+      - full_name
+      - id
+      - open_requests
+    AssignableEmployeesResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/AssignableEmployeesResponseData'
+      required:
+      - data
+      - message
+    AssignableEmployeesResponseData:
+      type: object
+      properties:
+        employees:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssignableEmployee'
+      required:
+      - employees
+    AttachmentUploadRequest:
+      type: object
+      properties:
+        requirement_id:
+          type: integer
+          description: Id of the required attachment in the service version.
+        file:
+          type: string
+          format: binary
+      required:
+      - file
+      - requirement_id
+    CancelRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          default: ''
+          maxLength: 500
+    CatalogDepartment:
+      type: object
+      description: 'A department as visitors see it: what it offers and how many active
+        services it has.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        authority:
+          type: string
+          readOnly: true
+        service_count:
+          type: integer
+          readOnly: true
+      required:
+      - authority
+      - description
+      - id
+      - name
+      - service_count
+    CatalogDepartmentsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/CatalogDepartmentsResponseData'
+      required:
+      - data
+      - message
+    CatalogDepartmentsResponseData:
+      type: object
+      properties:
+        departments:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogDepartment'
+      required:
+      - departments
+    CatalogDetailResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/CatalogDetailResponseData'
+      required:
+      - data
+      - message
+    CatalogDetailResponseData:
+      type: object
+      properties:
+        service:
+          $ref: '#/components/schemas/CatalogServiceDetail'
+        apply:
+          allOf:
+          - $ref: '#/components/schemas/ApplyEnum'
+          description: |-
+            What the Apply button leads to (UC-28 step 4, 4a, 4b).
+
+            * `AVAILABLE` - AVAILABLE
+            * `LOGIN_REQUIRED` - LOGIN_REQUIRED
+            * `CITIZENS_ONLY` - CITIZENS_ONLY
+      required:
+      - apply
+      - service
+    CatalogListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/CatalogListResponseData'
+        meta:
+          $ref: '#/components/schemas/CatalogListResponseMeta'
+      required:
+      - data
+      - message
+      - meta
+    CatalogListResponseData:
+      type: object
+      properties:
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogService'
+      required:
+      - services
+    CatalogListResponseMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/CatalogListResponsePagination'
+      required:
+      - pagination
+    CatalogListResponsePagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total_items:
+          type: integer
+        total_pages:
+          type: integer
+      required:
+      - page
+      - page_size
+      - total_items
+      - total_pages
+    CatalogService:
+      type: object
+      description: A service as the citizen sees it (UC-27 list, UC-23 preview, UC-28
+        details).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 150
+        description:
+          type: string
+        department_id:
+          type: integer
+          readOnly: true
+        department_name:
+          type: string
+          readOnly: true
+        completion_days:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        fee:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: New Syrian pounds; 0 only for a free service.
+        stamp_value:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: New Syrian pounds.
+        total_cost:
+          type: integer
+          readOnly: true
+          description: Fee + stamps, new Syrian pounds.
+        is_free:
+          type: boolean
+          readOnly: true
+      required:
+      - completion_days
+      - department_id
+      - department_name
+      - description
+      - id
+      - is_free
+      - name
+      - total_cost
+    CatalogServiceDetail:
+      type: object
+      description: A service as the citizen sees it (UC-27 list, UC-23 preview, UC-28
+        details).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 150
+        description:
+          type: string
+        department_id:
+          type: integer
+          readOnly: true
+        department_name:
+          type: string
+          readOnly: true
+        completion_days:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        fee:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: New Syrian pounds; 0 only for a free service.
+        stamp_value:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: New Syrian pounds.
+        total_cost:
+          type: integer
+          readOnly: true
+          description: Fee + stamps, new Syrian pounds.
+        is_free:
+          type: boolean
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        stamps:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceStamp'
+          readOnly: true
+        form_fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceField'
+          readOnly: true
+        required_attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequiredAttachment'
+          readOnly: true
+      required:
+      - completion_days
+      - department_id
+      - department_name
+      - description
+      - form_fields
+      - id
+      - is_free
+      - name
+      - required_attachments
+      - stamps
+      - total_cost
+      - version
     CenterSettings:
       type: object
       properties:
@@ -800,6 +3903,729 @@ components:
       required:
       - data
       - message
+    Checkout:
+      type: object
+      description: The gateway's payment page the citizen is sent to; the card data
+        never reaches the system.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/PaymentStatusEnum'
+        amount:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: New Syrian pounds.
+        currency:
+          type: string
+          maxLength: 3
+        checkout_url:
+          type: string
+          format: uri
+          maxLength: 1000
+        checkout_expires_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - amount
+      - id
+    CheckoutRequestRequest:
+      type: object
+      properties:
+        request_id:
+          type: integer
+      required:
+      - request_id
+    CheckoutResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/CheckoutResponseData'
+      required:
+      - data
+      - message
+    CheckoutResponseData:
+      type: object
+      properties:
+        payment:
+          $ref: '#/components/schemas/Checkout'
+      required:
+      - payment
+    CitizenDocumentRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        items: {}
+        reason:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        fulfilled_at:
+          type: string
+          format: date-time
+          nullable: true
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequestAttachment'
+          readOnly: true
+      required:
+      - created_at
+      - files
+      - id
+      - items
+      - reason
+    CitizenPayment:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        amount:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: New Syrian pounds.
+        currency:
+          type: string
+          maxLength: 3
+        status:
+          $ref: '#/components/schemas/PaymentStatusEnum'
+        receipt_number:
+          type: string
+          nullable: true
+          maxLength: 30
+        failure_reason:
+          type: string
+          maxLength: 300
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        paid_at:
+          type: string
+          format: date-time
+          nullable: true
+        refunded_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - amount
+      - created_at
+      - id
+    CitizenRequest:
+      type: object
+      description: 'FR-REQ-07: a row of the citizen''s own requests and drafts.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        reference_number:
+          type: string
+          nullable: true
+          maxLength: 30
+        status:
+          $ref: '#/components/schemas/RequestStatusEnum'
+        service_id:
+          type: integer
+          readOnly: true
+        service_name:
+          type: string
+          readOnly: true
+        department_name:
+          type: string
+          readOnly: true
+        amount_due:
+          type: integer
+          readOnly: true
+          description: Fee + stamps of the request's version, new SYP.
+        payment_state:
+          allOf:
+          - $ref: '#/components/schemas/PaymentStateEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        submitted_at:
+          type: string
+          format: date-time
+          nullable: true
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - amount_due
+      - created_at
+      - department_name
+      - id
+      - payment_state
+      - service_id
+      - service_name
+    CitizenRequestDetail:
+      type: object
+      description: |-
+        The citizen's own request: the review before submission (FR-REQ-03), then its outcome.
+
+        Never the internal notes, the assigned employee or the status history, which has its own view (FR-TRK-02).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        reference_number:
+          type: string
+          nullable: true
+          maxLength: 30
+        status:
+          $ref: '#/components/schemas/RequestStatusEnum'
+        service_id:
+          type: integer
+          readOnly: true
+        service_name:
+          type: string
+          readOnly: true
+        department_name:
+          type: string
+          readOnly: true
+        amount_due:
+          type: integer
+          readOnly: true
+          description: Fee + stamps of the request's version, new SYP.
+        payment_state:
+          allOf:
+          - $ref: '#/components/schemas/PaymentStateEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        submitted_at:
+          type: string
+          format: date-time
+          nullable: true
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+        service_version:
+          type: integer
+          readOnly: true
+        form_answers:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        required_attachments:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequestAttachment'
+          readOnly: true
+        cost:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        missing:
+          allOf:
+          - $ref: '#/components/schemas/MissingItems'
+          nullable: true
+          readOnly: true
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/CitizenPayment'
+          readOnly: true
+        document_requests:
+          type: array
+          items:
+            $ref: '#/components/schemas/CitizenDocumentRequest'
+          readOnly: true
+        rejection_reason:
+          type: string
+        appointment_at:
+          type: string
+          format: date-time
+          nullable: true
+        appointment_notes:
+          type: string
+          maxLength: 300
+        has_result_document:
+          type: boolean
+          readOnly: true
+        actions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - actions
+      - amount_due
+      - attachments
+      - cost
+      - created_at
+      - department_name
+      - document_requests
+      - form_answers
+      - has_result_document
+      - id
+      - missing
+      - payment_state
+      - payments
+      - required_attachments
+      - service_id
+      - service_name
+      - service_version
+    CitizenRequestListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/CitizenRequestListResponseData'
+        meta:
+          $ref: '#/components/schemas/CitizenRequestListResponseMeta'
+      required:
+      - data
+      - message
+      - meta
+    CitizenRequestListResponseData:
+      type: object
+      properties:
+        requests:
+          type: array
+          items:
+            $ref: '#/components/schemas/CitizenRequest'
+      required:
+      - requests
+    CitizenRequestListResponseMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/CitizenRequestListResponsePagination'
+      required:
+      - pagination
+    CitizenRequestListResponsePagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total_items:
+          type: integer
+        total_pages:
+          type: integer
+      required:
+      - page
+      - page_size
+      - total_items
+      - total_pages
+    CitizenRequestResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/CitizenRequestResponseData'
+      required:
+      - data
+      - message
+    CitizenRequestResponseData:
+      type: object
+      properties:
+        request:
+          $ref: '#/components/schemas/CitizenRequestDetail'
+      required:
+      - request
+    CloseComplaintRequest:
+      type: object
+      properties:
+        action:
+          type: string
+      required:
+      - action
+    Column:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        kind:
+          type: string
+      required:
+      - key
+      - kind
+      - label
+    ComplaintCreateRequest:
+      type: object
+      properties:
+        request_id:
+          type: integer
+        subject_type:
+          type: string
+        text:
+          type: string
+      required:
+      - request_id
+      - subject_type
+      - text
+    ComplaintDetail:
+      type: object
+      description: 'UC-58 step 2: the complaint, the citizen, the request with its
+        history and its rating.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        number:
+          type: string
+          nullable: true
+          maxLength: 30
+        request_id:
+          type: integer
+          readOnly: true
+        reference_number:
+          type: string
+          readOnly: true
+        service_name:
+          type: string
+          readOnly: true
+        department_id:
+          type: integer
+          readOnly: true
+        department_name:
+          type: string
+          readOnly: true
+        citizen_name:
+          type: string
+          readOnly: true
+        subject_type:
+          $ref: '#/components/schemas/ComplaintSubjectEnum'
+        subject_name:
+          type: string
+          nullable: true
+          readOnly: true
+        routed_to:
+          $ref: '#/components/schemas/ComplaintLevelEnum'
+        status:
+          $ref: '#/components/schemas/ComplaintStatusEnum'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+        text:
+          type: string
+        action_taken:
+          type: string
+        citizen_phone:
+          type: string
+          readOnly: true
+        handled_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        can_handle:
+          type: boolean
+          readOnly: true
+        request:
+          allOf:
+          - $ref: '#/components/schemas/ComplaintRequest'
+          readOnly: true
+      required:
+      - can_handle
+      - citizen_name
+      - citizen_phone
+      - created_at
+      - department_id
+      - department_name
+      - handled_by_name
+      - id
+      - reference_number
+      - request
+      - request_id
+      - routed_to
+      - service_name
+      - subject_name
+      - subject_type
+      - text
+    ComplaintDetailResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/ComplaintDetailResponseData'
+      required:
+      - data
+      - message
+    ComplaintDetailResponseData:
+      type: object
+      properties:
+        complaint:
+          $ref: '#/components/schemas/ComplaintDetail'
+      required:
+      - complaint
+    ComplaintLevelEnum:
+      enum:
+      - DEPT_MANAGER
+      - SYSTEM_ADMIN
+      type: string
+      description: |-
+        * `DEPT_MANAGER` - Department Manager
+        * `SYSTEM_ADMIN` - System Administrator
+    ComplaintListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/ComplaintListResponseData'
+        meta:
+          $ref: '#/components/schemas/ComplaintListResponseMeta'
+      required:
+      - data
+      - message
+      - meta
+    ComplaintListResponseData:
+      type: object
+      properties:
+        complaints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ComplaintRow'
+        open_by_department:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpenByDepartment'
+          nullable: true
+      required:
+      - complaints
+      - open_by_department
+    ComplaintListResponseMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/ComplaintListResponsePagination'
+      required:
+      - pagination
+    ComplaintListResponsePagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total_items:
+          type: integer
+        total_pages:
+          type: integer
+      required:
+      - page
+      - page_size
+      - total_items
+      - total_pages
+    ComplaintOptions:
+      type: object
+      properties:
+        request_id:
+          type: integer
+        reference_number:
+          type: string
+        subjects:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubjectOption'
+      required:
+      - reference_number
+      - request_id
+      - subjects
+    ComplaintOptionsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/ComplaintOptionsResponseData'
+      required:
+      - data
+      - message
+    ComplaintOptionsResponseData:
+      type: object
+      properties:
+        options:
+          $ref: '#/components/schemas/ComplaintOptions'
+      required:
+      - options
+    ComplaintRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+        reference_number:
+          type: string
+        service_name:
+          type: string
+        status:
+          type: string
+        submitted_at:
+          type: string
+          format: date-time
+          nullable: true
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+        assigned_to_name:
+          type: string
+          nullable: true
+        timeline:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimelineStep'
+        rating:
+          allOf:
+          - $ref: '#/components/schemas/Rating'
+          nullable: true
+      required:
+      - assigned_to_name
+      - closed_at
+      - id
+      - rating
+      - reference_number
+      - service_name
+      - status
+      - submitted_at
+      - timeline
+    ComplaintRow:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        number:
+          type: string
+          nullable: true
+          maxLength: 30
+        request_id:
+          type: integer
+          readOnly: true
+        reference_number:
+          type: string
+          readOnly: true
+        service_name:
+          type: string
+          readOnly: true
+        department_id:
+          type: integer
+          readOnly: true
+        department_name:
+          type: string
+          readOnly: true
+        citizen_name:
+          type: string
+          readOnly: true
+        subject_type:
+          $ref: '#/components/schemas/ComplaintSubjectEnum'
+        subject_name:
+          type: string
+          nullable: true
+          readOnly: true
+        routed_to:
+          $ref: '#/components/schemas/ComplaintLevelEnum'
+        status:
+          $ref: '#/components/schemas/ComplaintStatusEnum'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - citizen_name
+      - created_at
+      - department_id
+      - department_name
+      - id
+      - reference_number
+      - request_id
+      - routed_to
+      - service_name
+      - subject_name
+      - subject_type
+    ComplaintStatusEnum:
+      enum:
+      - OPEN
+      - IN_REVIEW
+      - CLOSED
+      type: string
+      description: |-
+        * `OPEN` - Open
+        * `IN_REVIEW` - In Review
+        * `CLOSED` - Closed
+    ComplaintSubjectEnum:
+      enum:
+      - EMPLOYEE
+      - DEPT_MANAGER
+      type: string
+      description: |-
+        * `EMPLOYEE` - The employee who handled the request
+        * `DEPT_MANAGER` - The department's manager
+    CompleteRequest:
+      type: object
+      description: 'multipart/form-data: either `result_document` (PDF) or `appointment_at`.'
+      properties:
+        result_document:
+          type: string
+          format: binary
+        appointment_at:
+          type: string
+          format: date-time
+        appointment_notes:
+          type: string
+          default: ''
+          maxLength: 300
     CsrfResponse:
       type: object
       properties:
@@ -850,6 +4676,10 @@ components:
           allOf:
           - $ref: '#/components/schemas/DepartmentRef'
           nullable: true
+        has_photo:
+          type: boolean
+          readOnly: true
+          description: Download it from auth/users/{id}/photo/.
         created_at:
           type: string
           format: date-time
@@ -875,10 +4705,32 @@ components:
       - department
       - email
       - full_name
+      - has_photo
       - id
       - identity_documents
       - phone
       - role
+    DashboardResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/DashboardResponseData'
+      required:
+      - data
+      - message
+    DashboardResponseData:
+      type: object
+      properties:
+        dashboard:
+          type: object
+          additionalProperties: {}
+      required:
+      - dashboard
     Department:
       type: object
       description: A row of the departments list (UC-14 step 2).
@@ -1116,6 +4968,282 @@ components:
         * `ACTIVE` - Active
         * `SUSPENDED` - Suspended
         * `ARCHIVED` - Archived
+    DocumentRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        items: {}
+        reason:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        fulfilled_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - created_at
+      - id
+      - items
+      - reason
+    DraftCreateRequest:
+      type: object
+      properties:
+        service_id:
+          type: integer
+        form_data:
+          type: object
+          additionalProperties:
+            nullable: true
+          description: Answers by field id.
+      required:
+      - service_id
+    Empty:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          nullable: true
+      required:
+      - data
+      - message
+    FieldOrderRequest:
+      type: object
+      properties:
+        field_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+      required:
+      - field_ids
+    FieldTypeEnum:
+      enum:
+      - TEXT
+      - NUMBER
+      - DATE
+      - LIST
+      type: string
+      description: |-
+        * `TEXT` - Text
+        * `NUMBER` - Number
+        * `DATE` - Date
+        * `LIST` - Drop-down list
+    FilterOptions:
+      type: object
+      properties:
+        report_types:
+          type: array
+          items:
+            type: string
+        formats:
+          type: array
+          items:
+            type: string
+        default_period_days:
+          type: integer
+        stalled_after_days:
+          type: integer
+        departments:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportOption'
+          nullable: true
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportOption'
+        employees:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportOption'
+      required:
+      - default_period_days
+      - departments
+      - employees
+      - formats
+      - report_types
+      - services
+      - stalled_after_days
+    FinalStatusEnum:
+      enum:
+      - COMPLETED
+      - REJECTED
+      type: string
+      description: |-
+        * `COMPLETED` - Completed
+        * `REJECTED` - Rejected
+    IdentityImageRequest:
+      type: object
+      properties:
+        image:
+          type: string
+          format: binary
+          description: JPG or PNG image of this side of the ID card, up to 5 MB.
+      required:
+      - image
+    IdentityImageResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          nullable: true
+      required:
+      - data
+      - message
+    IntegrationSettings:
+      type: object
+      description: 'Secrets never leave the server: only whether each one is set and
+        its last four characters.'
+      properties:
+        stripe_publishable_key:
+          type: string
+          maxLength: 255
+        stripe_secret_key_set:
+          type: boolean
+          readOnly: true
+        stripe_secret_key_hint:
+          type: string
+          readOnly: true
+        stripe_webhook_secret_set:
+          type: boolean
+          readOnly: true
+        stripe_webhook_secret_hint:
+          type: string
+          readOnly: true
+        smtp_host:
+          type: string
+          maxLength: 255
+        smtp_port:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        smtp_username:
+          type: string
+          maxLength: 255
+        smtp_password_set:
+          type: boolean
+          readOnly: true
+        smtp_use_tls:
+          type: boolean
+        smtp_from_email:
+          type: string
+          format: email
+          maxLength: 150
+      required:
+      - smtp_password_set
+      - stripe_secret_key_hint
+      - stripe_secret_key_set
+      - stripe_webhook_secret_hint
+      - stripe_webhook_secret_set
+    IntegrationSettingsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/IntegrationSettingsResponseData'
+      required:
+      - data
+      - message
+    IntegrationSettingsResponseData:
+      type: object
+      properties:
+        integration_settings:
+          $ref: '#/components/schemas/IntegrationSettings'
+      required:
+      - integration_settings
+    IntegrationSettingsWriteRequest:
+      type: object
+      description: A secret left out keeps its stored value; an empty string clears
+        it.
+      properties:
+        stripe_publishable_key:
+          type: string
+          maxLength: 255
+        stripe_secret_key:
+          type: string
+          writeOnly: true
+          maxLength: 255
+        stripe_webhook_secret:
+          type: string
+          writeOnly: true
+          maxLength: 255
+        smtp_host:
+          type: string
+          maxLength: 255
+        smtp_port:
+          type: integer
+          maximum: 65535
+          minimum: 1
+        smtp_username:
+          type: string
+          maxLength: 255
+        smtp_password:
+          type: string
+          writeOnly: true
+          maxLength: 255
+        smtp_use_tls:
+          type: boolean
+        smtp_from_email:
+          type: string
+          format: email
+          maxLength: 150
+      required:
+      - smtp_from_email
+      - smtp_host
+      - smtp_port
+      - smtp_use_tls
+      - smtp_username
+      - stripe_publishable_key
+    InternalNote:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        author:
+          allOf:
+          - $ref: '#/components/schemas/Person'
+          readOnly: true
+        text:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author
+      - created_at
+      - id
+      - text
+    LogFilterOption:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        role:
+          type: string
+      required:
+      - id
+      - name
     LoginRequest:
       type: object
       properties:
@@ -1201,6 +5329,22 @@ components:
       - full_name
       - id
       - status
+    MissingItems:
+      type: object
+      properties:
+        fields:
+          type: array
+          items:
+            type: integer
+          description: Required field ids not answered.
+        attachments:
+          type: array
+          items:
+            type: integer
+          description: Required documents missing.
+      required:
+      - attachments
+      - fields
     ModeEnum:
       enum:
       - DEACTIVATE
@@ -1209,6 +5353,327 @@ components:
       description: |-
         * `DEACTIVATE` - DEACTIVATE
         * `TRANSFER` - TRANSFER
+    MyComplaint:
+      type: object
+      description: 'What the citizen sees: never the name of a member of staff (UC-57).'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        number:
+          type: string
+          nullable: true
+          maxLength: 30
+        request_id:
+          type: integer
+          readOnly: true
+        reference_number:
+          type: string
+          readOnly: true
+        service_name:
+          type: string
+          readOnly: true
+        subject_type:
+          $ref: '#/components/schemas/ComplaintSubjectEnum'
+        status:
+          $ref: '#/components/schemas/ComplaintStatusEnum'
+        text:
+          type: string
+        action_taken:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - created_at
+      - id
+      - reference_number
+      - request_id
+      - service_name
+      - subject_type
+      - text
+    MyComplaintListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/MyComplaintListResponseData'
+        meta:
+          $ref: '#/components/schemas/MyComplaintListResponseMeta'
+      required:
+      - data
+      - message
+      - meta
+    MyComplaintListResponseData:
+      type: object
+      properties:
+        complaints:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyComplaint'
+      required:
+      - complaints
+    MyComplaintListResponseMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/MyComplaintListResponsePagination'
+      required:
+      - pagination
+    MyComplaintListResponsePagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total_items:
+          type: integer
+        total_pages:
+          type: integer
+      required:
+      - page
+      - page_size
+      - total_items
+      - total_pages
+    MyComplaintResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/MyComplaintResponseData'
+      required:
+      - data
+      - message
+    MyComplaintResponseData:
+      type: object
+      properties:
+        complaint:
+          $ref: '#/components/schemas/MyComplaint'
+      required:
+      - complaint
+    NoteRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          maxLength: 5000
+      required:
+      - text
+    Notification:
+      type: object
+      description: The result of the email stays in the activity log; the user sees
+        the notification.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        event:
+          $ref: '#/components/schemas/NotificationEventEnum'
+        title:
+          type: string
+          maxLength: 200
+        body:
+          type: string
+        is_read:
+          type: boolean
+          readOnly: true
+        read_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        request_id:
+          type: integer
+          nullable: true
+          readOnly: true
+      required:
+      - body
+      - created_at
+      - event
+      - id
+      - is_read
+      - request_id
+      - title
+    NotificationEventEnum:
+      enum:
+      - REQUEST_SUBMITTED
+      - REQUEST_TAKEN
+      - DOCUMENTS_REQUESTED
+      - REQUEST_COMPLETED
+      - REQUEST_REJECTED
+      - REQUEST_CANCELLED
+      - REQUEST_REASSIGNED
+      - REQUEST_OVERDUE
+      - COMPLAINT_RECEIVED
+      - COMPLAINT_CLOSED
+      type: string
+      description: |-
+        * `REQUEST_SUBMITTED` - Request submitted
+        * `REQUEST_TAKEN` - Request taken
+        * `DOCUMENTS_REQUESTED` - Documents requested
+        * `REQUEST_COMPLETED` - Request completed
+        * `REQUEST_REJECTED` - Request rejected
+        * `REQUEST_CANCELLED` - Request cancelled
+        * `REQUEST_REASSIGNED` - Request reassigned
+        * `REQUEST_OVERDUE` - Request overdue
+        * `COMPLAINT_RECEIVED` - Complaint received
+        * `COMPLAINT_CLOSED` - Complaint closed
+    NotificationListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/NotificationListResponseData'
+        meta:
+          $ref: '#/components/schemas/NotificationListResponseMeta'
+      required:
+      - data
+      - message
+      - meta
+    NotificationListResponseData:
+      type: object
+      properties:
+        notifications:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+      required:
+      - notifications
+    NotificationListResponseMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/NotificationListResponsePagination'
+      required:
+      - pagination
+    NotificationListResponsePagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total_items:
+          type: integer
+        total_pages:
+          type: integer
+      required:
+      - page
+      - page_size
+      - total_items
+      - total_pages
+    NotificationTemplateListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/NotificationTemplateListResponseData'
+      required:
+      - data
+      - message
+    NotificationTemplateListResponseData:
+      type: object
+      properties:
+        templates:
+          type: array
+          items:
+            $ref: '#/components/schemas/Template'
+      required:
+      - templates
+    NotificationTemplateResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/NotificationTemplateResponseData'
+      required:
+      - data
+      - message
+    NotificationTemplateResponseData:
+      type: object
+      properties:
+        template:
+          $ref: '#/components/schemas/Template'
+      required:
+      - template
+    OpenByDepartment:
+      type: object
+      properties:
+        department_id:
+          type: integer
+        department_name:
+          type: string
+        open:
+          type: integer
+      required:
+      - department_id
+      - department_name
+      - open
+    OpenNotification:
+      type: object
+      properties:
+        notification:
+          $ref: '#/components/schemas/Notification'
+        request:
+          allOf:
+          - $ref: '#/components/schemas/RelatedRequest'
+          nullable: true
+          description: Null when it is no longer within the user's scope.
+        unread_count:
+          type: integer
+      required:
+      - notification
+      - request
+      - unread_count
+    OpenNotificationResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/OpenNotificationResponseData'
+      required:
+      - data
+      - message
+    OpenNotificationResponseData:
+      type: object
+      properties:
+        opened:
+          $ref: '#/components/schemas/OpenNotification'
+      required:
+      - opened
     PatchedDepartmentStatusRequest:
       type: object
       properties:
@@ -1227,6 +5692,14 @@ components:
           maxLength: 150
         description:
           type: string
+    PatchedDraftUpdateRequest:
+      type: object
+      properties:
+        form_data:
+          type: object
+          additionalProperties:
+            nullable: true
+          description: Answers by field id; null or empty removes one.
     PatchedProfileUpdateRequest:
       type: object
       description: Email and phone only; any other submitted key is refused by AuthService
@@ -1242,6 +5715,79 @@ components:
           minLength: 1
           pattern: ^09\d{8}$
           maxLength: 10
+    PatchedRequiredAttachmentUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        description:
+          type: string
+          maxLength: 300
+        allowed_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/AllowedTypesEnum'
+        max_size_mb:
+          type: integer
+          maximum: 10
+          minimum: 1
+        is_required:
+          type: boolean
+    PatchedServiceFieldUpdateRequest:
+      type: object
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 150
+        field_type:
+          $ref: '#/components/schemas/FieldTypeEnum'
+        is_required:
+          type: boolean
+        help_text:
+          type: string
+          maxLength: 300
+        options:
+          type: array
+          items:
+            type: string
+            maxLength: 100
+    PatchedServiceStatusRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/DepartmentStatusChangeEnum'
+        reason:
+          type: string
+          default: ''
+          description: Required when the System Administrator suspends.
+          maxLength: 500
+    PatchedServiceUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        description:
+          type: string
+          minLength: 1
+        completion_days:
+          type: integer
+          maximum: 365
+          minimum: 1
+        fee:
+          type: integer
+          maximum: 10000000
+          minimum: 0
+        stamps:
+          type: array
+          items:
+            $ref: '#/components/schemas/StampChoiceRequest'
+        is_free:
+          type: boolean
     PatchedStaffUpdateRequest:
       type: object
       properties:
@@ -1271,6 +5817,81 @@ components:
           type: string
           default: ''
           maxLength: 500
+    PaymentStateEnum:
+      enum:
+      - NOT_REQUIRED
+      - UNPAID
+      - PENDING
+      - PAID
+      - REFUNDED
+      type: string
+      description: |-
+        * `NOT_REQUIRED` - Free service
+        * `UNPAID` - Not paid
+        * `PENDING` - Payment page open
+        * `PAID` - Paid
+        * `REFUNDED` - Refunded
+    PaymentStatusEnum:
+      enum:
+      - PENDING
+      - SUCCEEDED
+      - FAILED
+      - REFUNDED
+      type: string
+      description: |-
+        * `PENDING` - Pending
+        * `SUCCEEDED` - Succeeded
+        * `FAILED` - Failed
+        * `REFUNDED` - Refunded
+    Person:
+      type: object
+      properties:
+        id:
+          type: integer
+        full_name:
+          type: string
+      required:
+      - full_name
+      - id
+    PhotoRequest:
+      type: object
+      properties:
+        photo:
+          type: string
+          format: binary
+          description: JPG or PNG image, up to 5 MB.
+      required:
+      - photo
+    PhotoResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/PhotoResponseData'
+      required:
+      - data
+      - message
+    PhotoResponseData:
+      type: object
+      properties:
+        has_photo:
+          type: boolean
+      required:
+      - has_photo
+    Preview:
+      type: object
+      properties:
+        subject:
+          type: string
+        body:
+          type: string
+      required:
+      - body
+      - subject
     ProfileUpdateResponse:
       type: object
       properties:
@@ -1291,6 +5912,180 @@ components:
           $ref: '#/components/schemas/CurrentUser'
       required:
       - user
+    Rating:
+      type: object
+      description: The saved rating, read-only. The employee's name is never part
+        of it (UC-55 step 2).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        request_id:
+          type: integer
+          readOnly: true
+        service_score:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        employee_score:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        comment:
+          type: string
+          maxLength: 500
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - employee_score
+      - id
+      - request_id
+      - service_score
+    RatingCreateRequest:
+      type: object
+      properties:
+        service_score:
+          type: integer
+          description: 1 – 5.
+        employee_score:
+          type: integer
+          description: 1 – 5.
+        comment:
+          type: string
+          default: ''
+      required:
+      - employee_score
+      - service_score
+    RatingState:
+      type: object
+      properties:
+        available:
+          type: boolean
+          description: True when the form may be shown (completed and not rated).
+        rating:
+          allOf:
+          - $ref: '#/components/schemas/Rating'
+          nullable: true
+      required:
+      - available
+      - rating
+    RatingStateResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/RatingStateResponseData'
+      required:
+      - data
+      - message
+    RatingStateResponseData:
+      type: object
+      properties:
+        rating_state:
+          $ref: '#/components/schemas/RatingState'
+      required:
+      - rating_state
+    ReassignRequest:
+      type: object
+      properties:
+        employee_id:
+          type: integer
+        reason:
+          type: string
+          maxLength: 500
+      required:
+      - employee_id
+      - reason
+    Receipt:
+      type: object
+      description: 'FR-PAY-05: itemized from the service version the request belongs
+        to.'
+      properties:
+        receipt_number:
+          type: string
+        reference_number:
+          type: string
+        service_name:
+          type: string
+        department_name:
+          type: string
+        fee:
+          type: integer
+        stamps:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReceiptStamp'
+        amount:
+          type: integer
+        currency:
+          type: string
+        gateway:
+          type: string
+        paid_at:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/PaymentStatusEnum'
+        refunded_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - amount
+      - currency
+      - department_name
+      - fee
+      - gateway
+      - paid_at
+      - receipt_number
+      - reference_number
+      - refunded_at
+      - service_name
+      - stamps
+      - status
+    ReceiptResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/ReceiptResponseData'
+      required:
+      - data
+      - message
+    ReceiptResponseData:
+      type: object
+      properties:
+        receipt:
+          $ref: '#/components/schemas/Receipt'
+      required:
+      - receipt
+    ReceiptStamp:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        price:
+          type: integer
+        quantity:
+          type: integer
+      required:
+      - code
+      - name
+      - price
+      - quantity
     RegisterRequest:
       type: object
       properties:
@@ -1360,6 +6155,51 @@ components:
           $ref: '#/components/schemas/User'
       required:
       - user
+    RejectRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 2000
+      required:
+      - reason
+    RelatedRequest:
+      type: object
+      description: 'UC-53: what an alert shows about its request. The employee''s
+        name goes to staff only.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        reference_number:
+          type: string
+          nullable: true
+          maxLength: 30
+        service_name:
+          type: string
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/RequestStatusEnum'
+        is_open:
+          type: boolean
+          readOnly: true
+        due_at:
+          type: string
+          format: date-time
+          nullable: true
+        days_overdue:
+          type: integer
+          readOnly: true
+        assigned_to_name:
+          type: string
+          nullable: true
+          readOnly: true
+      required:
+      - assigned_to_name
+      - days_overdue
+      - id
+      - is_open
+      - service_name
     RemoveManagerRequest:
       type: object
       properties:
@@ -1394,6 +6234,505 @@ components:
       required:
       - department
       - left_without_manager
+    Report:
+      type: object
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        filters:
+          type: object
+          additionalProperties: {}
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/Column'
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        totals:
+          type: array
+          items:
+            $ref: '#/components/schemas/Total'
+      required:
+      - columns
+      - filters
+      - rows
+      - title
+      - totals
+      - type
+    ReportFilterOptionsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/ReportFilterOptionsResponseData'
+      required:
+      - data
+      - message
+    ReportFilterOptionsResponseData:
+      type: object
+      properties:
+        options:
+          $ref: '#/components/schemas/FilterOptions'
+      required:
+      - options
+    ReportOption:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        department_id:
+          type: integer
+          nullable: true
+      required:
+      - id
+      - name
+    ReportResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/ReportResponseData'
+      required:
+      - data
+      - message
+    ReportResponseData:
+      type: object
+      properties:
+        report:
+          $ref: '#/components/schemas/Report'
+      required:
+      - report
+    Request:
+      type: object
+      description: A row of the department's requests list, oldest first (FR-PRC-01,
+        FR-PRC-09, FR-PRC-11).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        reference_number:
+          type: string
+          nullable: true
+          maxLength: 30
+        status:
+          $ref: '#/components/schemas/RequestStatusEnum'
+        service_name:
+          type: string
+          readOnly: true
+        department_name:
+          type: string
+          readOnly: true
+        citizen_name:
+          type: string
+          readOnly: true
+        assigned_to:
+          allOf:
+          - $ref: '#/components/schemas/Person'
+          readOnly: true
+          nullable: true
+        amount_due:
+          type: integer
+          readOnly: true
+          description: Fee + stamps of the request's version, new SYP.
+        payment_state:
+          allOf:
+          - $ref: '#/components/schemas/PaymentStateEnum'
+          readOnly: true
+        submitted_at:
+          type: string
+          format: date-time
+          nullable: true
+        due_at:
+          type: string
+          format: date-time
+          nullable: true
+        is_overdue:
+          type: boolean
+          readOnly: true
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+        actions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+          description: TAKE for an employee, REASSIGN for a Department Manager.
+      required:
+      - actions
+      - amount_due
+      - assigned_to
+      - citizen_name
+      - department_name
+      - id
+      - is_overdue
+      - payment_state
+      - service_name
+    RequestAttachment:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 150
+        requirement_id:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        document_request_id:
+          type: integer
+          nullable: true
+          readOnly: true
+        item_index:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+        uploaded_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - document_request_id
+      - id
+      - name
+      - uploaded_at
+    RequestDetail:
+      type: object
+      description: |-
+        UC-29: everything the employee needs to decide, read from the version the request was
+        submitted under, with the decisions allowed to the caller now.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        reference_number:
+          type: string
+          nullable: true
+          maxLength: 30
+        status:
+          $ref: '#/components/schemas/RequestStatusEnum'
+        service_name:
+          type: string
+          readOnly: true
+        department_name:
+          type: string
+          readOnly: true
+        citizen_name:
+          type: string
+          readOnly: true
+        assigned_to:
+          allOf:
+          - $ref: '#/components/schemas/Person'
+          readOnly: true
+          nullable: true
+        amount_due:
+          type: integer
+          readOnly: true
+          description: Fee + stamps of the request's version, new SYP.
+        payment_state:
+          allOf:
+          - $ref: '#/components/schemas/PaymentStateEnum'
+          readOnly: true
+        submitted_at:
+          type: string
+          format: date-time
+          nullable: true
+        due_at:
+          type: string
+          format: date-time
+          nullable: true
+        is_overdue:
+          type: boolean
+          readOnly: true
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+        actions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+          description: TAKE for an employee, REASSIGN for a Department Manager.
+        service_id:
+          type: integer
+          readOnly: true
+        service_version:
+          type: integer
+          readOnly: true
+        form_answers:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        applicant:
+          allOf:
+          - $ref: '#/components/schemas/Applicant'
+          readOnly: true
+        identity_document_sides:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequestAttachment'
+          readOnly: true
+        status_history:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusChange'
+          readOnly: true
+        document_requests:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentRequest'
+          readOnly: true
+        rejection_reason:
+          type: string
+        appointment_at:
+          type: string
+          format: date-time
+          nullable: true
+        appointment_notes:
+          type: string
+          maxLength: 300
+        has_result_document:
+          type: boolean
+          readOnly: true
+        internal_notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/InternalNote'
+          readOnly: true
+        decisions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - actions
+      - amount_due
+      - applicant
+      - assigned_to
+      - attachments
+      - citizen_name
+      - decisions
+      - department_name
+      - document_requests
+      - form_answers
+      - has_result_document
+      - id
+      - identity_document_sides
+      - internal_notes
+      - is_overdue
+      - payment_state
+      - service_id
+      - service_name
+      - service_version
+      - status_history
+    RequestDocumentsRequest:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequiredDocumentRequest'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - items
+      - reason
+    RequestListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/RequestListResponseData'
+        meta:
+          $ref: '#/components/schemas/RequestListResponseMeta'
+      required:
+      - data
+      - message
+      - meta
+    RequestListResponseData:
+      type: object
+      properties:
+        requests:
+          type: array
+          items:
+            $ref: '#/components/schemas/Request'
+      required:
+      - requests
+    RequestListResponseMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/RequestListResponsePagination'
+      required:
+      - pagination
+    RequestListResponsePagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total_items:
+          type: integer
+        total_pages:
+          type: integer
+      required:
+      - page
+      - page_size
+      - total_items
+      - total_pages
+    RequestResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/RequestResponseData'
+      required:
+      - data
+      - message
+    RequestResponseData:
+      type: object
+      properties:
+        request:
+          $ref: '#/components/schemas/RequestDetail'
+      required:
+      - request
+    RequestStatusEnum:
+      enum:
+      - DRAFT
+      - NEW
+      - IN_PROGRESS
+      - AWAITING_DOCUMENTS
+      - COMPLETED
+      - REJECTED
+      - CANCELLED
+      type: string
+      description: |-
+        * `DRAFT` - Draft
+        * `NEW` - New
+        * `IN_PROGRESS` - In Progress
+        * `AWAITING_DOCUMENTS` - Awaiting Documents
+        * `COMPLETED` - Completed
+        * `REJECTED` - Rejected
+        * `CANCELLED` - Cancelled
+    RequestedDocumentUploadRequest:
+      type: object
+      properties:
+        item_index:
+          type: integer
+          minimum: 0
+          description: Position of the document in the employee's list.
+        file:
+          type: string
+          format: binary
+      required:
+      - file
+      - item_index
+    RequiredAttachment:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 150
+        description:
+          type: string
+          maxLength: 300
+        allowed_types: {}
+        max_size_mb:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        is_required:
+          type: boolean
+        order:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+      required:
+      - id
+      - max_size_mb
+      - name
+    RequiredAttachmentWriteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        description:
+          type: string
+          default: ''
+          maxLength: 300
+        allowed_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/AllowedTypesEnum'
+        max_size_mb:
+          type: integer
+          maximum: 10
+          minimum: 1
+        is_required:
+          type: boolean
+          default: true
+      required:
+      - allowed_types
+      - max_size_mb
+      - name
+    RequiredDocumentRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        description:
+          type: string
+          default: ''
+          maxLength: 300
+      required:
+      - name
     ResetPasswordRequest:
       type: object
       properties:
@@ -1423,6 +6762,27 @@ components:
       required:
       - data
       - message
+    RevenueResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/RevenueResponseData'
+      required:
+      - data
+      - message
+    RevenueResponseData:
+      type: object
+      properties:
+        revenue:
+          type: object
+          additionalProperties: {}
+      required:
+      - revenue
     RoleEnum:
       enum:
       - CITIZEN
@@ -1435,6 +6795,403 @@ components:
         * `EMPLOYEE` - Employee
         * `DEPT_MANAGER` - Department Manager
         * `SYSTEM_ADMIN` - System Administrator
+    Service:
+      type: object
+      description: A row of the services list (UC-26 step 2 and the department's services
+        page).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 150
+        description:
+          type: string
+        department_id:
+          type: integer
+          readOnly: true
+        department_name:
+          type: string
+          readOnly: true
+        completion_days:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        fee:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: New Syrian pounds; 0 only for a free service.
+        stamp_value:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: New Syrian pounds.
+        total_cost:
+          type: integer
+          readOnly: true
+          description: Fee + stamps, new Syrian pounds.
+        is_free:
+          type: boolean
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/ServiceStatusEnum'
+        suspended_by_admin:
+          type: boolean
+        suspension_reason:
+          type: string
+          maxLength: 500
+        current_version:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        request_count:
+          type: integer
+          readOnly: true
+          default: 0
+        open_request_count:
+          type: integer
+          readOnly: true
+          default: 0
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - completion_days
+      - created_at
+      - department_id
+      - department_name
+      - description
+      - id
+      - is_free
+      - name
+      - open_request_count
+      - request_count
+      - total_cost
+      - updated_at
+    ServiceDetail:
+      type: object
+      description: 'The service page: its definition and the actions allowed to the
+        caller now.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 150
+        description:
+          type: string
+        department_id:
+          type: integer
+          readOnly: true
+        department_name:
+          type: string
+          readOnly: true
+        completion_days:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        fee:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: New Syrian pounds; 0 only for a free service.
+        stamp_value:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: New Syrian pounds.
+        total_cost:
+          type: integer
+          readOnly: true
+          description: Fee + stamps, new Syrian pounds.
+        is_free:
+          type: boolean
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/ServiceStatusEnum'
+        suspended_by_admin:
+          type: boolean
+        suspension_reason:
+          type: string
+          maxLength: 500
+        current_version:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        request_count:
+          type: integer
+          readOnly: true
+          default: 0
+        open_request_count:
+          type: integer
+          readOnly: true
+          default: 0
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        stamps:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceStamp'
+          readOnly: true
+        form_fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceField'
+          readOnly: true
+        required_attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequiredAttachment'
+          readOnly: true
+        actions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - actions
+      - completion_days
+      - created_at
+      - department_id
+      - department_name
+      - description
+      - form_fields
+      - id
+      - is_free
+      - name
+      - open_request_count
+      - request_count
+      - required_attachments
+      - stamps
+      - total_cost
+      - updated_at
+    ServiceField:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        label:
+          type: string
+          maxLength: 150
+        field_type:
+          $ref: '#/components/schemas/FieldTypeEnum'
+        is_required:
+          type: boolean
+        help_text:
+          type: string
+          maxLength: 300
+        options:
+          description: Choices of a drop-down list.
+        order:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+      required:
+      - field_type
+      - id
+      - label
+    ServiceFieldWriteRequest:
+      type: object
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 150
+        field_type:
+          $ref: '#/components/schemas/FieldTypeEnum'
+        is_required:
+          type: boolean
+          default: true
+        help_text:
+          type: string
+          default: ''
+          maxLength: 300
+        options:
+          type: array
+          items:
+            type: string
+            maxLength: 100
+          description: Drop-down list only.
+      required:
+      - field_type
+      - label
+    ServiceListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/ServiceListResponseData'
+        meta:
+          $ref: '#/components/schemas/ServiceListResponseMeta'
+      required:
+      - data
+      - message
+      - meta
+    ServiceListResponseData:
+      type: object
+      properties:
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/Service'
+      required:
+      - services
+    ServiceListResponseMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/ServiceListResponsePagination'
+      required:
+      - pagination
+    ServiceListResponsePagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total_items:
+          type: integer
+        total_pages:
+          type: integer
+      required:
+      - page
+      - page_size
+      - total_items
+      - total_pages
+    ServicePreviewResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/ServicePreviewResponseData'
+      required:
+      - data
+      - message
+    ServicePreviewResponseData:
+      type: object
+      properties:
+        service:
+          $ref: '#/components/schemas/CatalogServiceDetail'
+      required:
+      - service
+    ServiceResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/ServiceResponseData'
+      required:
+      - data
+      - message
+    ServiceResponseData:
+      type: object
+      properties:
+        service:
+          $ref: '#/components/schemas/ServiceDetail'
+      required:
+      - service
+    ServiceStamp:
+      type: object
+      description: One chosen stamp kind with its quantity; `total` = quantity × unit
+        price.
+      properties:
+        stamp_type_id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        unit_price:
+          type: integer
+          readOnly: true
+        quantity:
+          type: integer
+          maximum: 32767
+          minimum: 1
+        total:
+          type: integer
+          readOnly: true
+      required:
+      - code
+      - name
+      - quantity
+      - stamp_type_id
+      - total
+      - unit_price
+    ServiceStatusEnum:
+      enum:
+      - DRAFT
+      - ACTIVE
+      - SUSPENDED
+      type: string
+      description: |-
+        * `DRAFT` - Draft
+        * `ACTIVE` - Active
+        * `SUSPENDED` - Suspended
+    ServiceWriteRequest:
+      type: object
+      description: |-
+        UC-20 and UC-24. Amounts are in new Syrian pounds; the stamp value is the total of the
+        chosen stamps. "Free of charge" means no fee and no stamps.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        description:
+          type: string
+          minLength: 1
+        completion_days:
+          type: integer
+          maximum: 365
+          minimum: 1
+        fee:
+          type: integer
+          maximum: 10000000
+          minimum: 0
+          default: 0
+        stamps:
+          type: array
+          items:
+            $ref: '#/components/schemas/StampChoiceRequest'
+        is_free:
+          type: boolean
+          default: false
+      required:
+      - completion_days
+      - description
+      - name
     StaffCreateRequest:
       type: object
       properties:
@@ -1506,6 +7263,336 @@ components:
       description: |-
         * `EMPLOYEE` - Employee
         * `DEPT_MANAGER` - Department Manager
+    StalledRequestsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/StalledRequestsResponseData'
+      required:
+      - data
+      - message
+    StalledRequestsResponseData:
+      type: object
+      properties:
+        stalled:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        limit_days:
+          type: integer
+      required:
+      - limit_days
+      - stalled
+    StampChoiceRequest:
+      type: object
+      properties:
+        stamp_type_id:
+          type: integer
+          minimum: 1
+        quantity:
+          type: integer
+          maximum: 99
+          minimum: 1
+      required:
+      - quantity
+      - stamp_type_id
+    StampType:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          maxLength: 30
+        name:
+          type: string
+          maxLength: 100
+        price:
+          type: integer
+          maximum: 2147483647
+          minimum: 1
+          description: New Syrian pounds.
+        description:
+          type: string
+          maxLength: 300
+      required:
+      - code
+      - id
+      - name
+      - price
+    StampTypeListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/StampTypeListResponseData'
+      required:
+      - data
+      - message
+    StampTypeListResponseData:
+      type: object
+      properties:
+        stamp_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/StampType'
+      required:
+      - stamp_types
+    StatusChange:
+      type: object
+      properties:
+        from_status:
+          type: string
+          nullable: true
+          maxLength: 20
+        to_status:
+          type: string
+          maxLength: 20
+        changed_by:
+          allOf:
+          - $ref: '#/components/schemas/Person'
+          readOnly: true
+          nullable: true
+        note:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - changed_by
+      - created_at
+      - to_status
+    SubjectOption:
+      type: object
+      properties:
+        subject_type:
+          $ref: '#/components/schemas/ComplaintSubjectEnum'
+        available:
+          type: boolean
+        active_complaint:
+          allOf:
+          - $ref: '#/components/schemas/ActiveComplaint'
+          nullable: true
+      required:
+      - active_complaint
+      - available
+      - subject_type
+    Template:
+      type: object
+      properties:
+        event:
+          $ref: '#/components/schemas/NotificationEventEnum'
+        subject:
+          type: string
+        body:
+          type: string
+        allowed_placeholders:
+          type: array
+          items:
+            type: string
+        is_default:
+          type: boolean
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+        preview:
+          allOf:
+          - $ref: '#/components/schemas/Preview'
+          description: The text filled with sample data.
+      required:
+      - allowed_placeholders
+      - body
+      - event
+      - is_default
+      - preview
+      - subject
+      - updated_at
+    TemplateUpdateRequest:
+      type: object
+      properties:
+        subject:
+          type: string
+        body:
+          type: string
+      required:
+      - body
+      - subject
+    Timeline:
+      type: object
+      properties:
+        reference_number:
+          type: string
+        current_status:
+          $ref: '#/components/schemas/RequestStatusEnum'
+        has_result_document:
+          type: boolean
+        appointment_at:
+          type: string
+          format: date-time
+          nullable: true
+        appointment_notes:
+          type: string
+        stages:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimelineStage'
+      required:
+      - appointment_at
+      - appointment_notes
+      - current_status
+      - has_result_document
+      - reference_number
+      - stages
+    TimelineResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/TimelineResponseData'
+      required:
+      - data
+      - message
+    TimelineResponseData:
+      type: object
+      properties:
+        timeline:
+          $ref: '#/components/schemas/Timeline'
+      required:
+      - timeline
+    TimelineStage:
+      type: object
+      description: 'FR-TRK-02: never the staff member who performed the step.'
+      properties:
+        status:
+          $ref: '#/components/schemas/RequestStatusEnum'
+        at:
+          type: string
+          format: date-time
+        note:
+          type: string
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: Documents asked for at this stage.
+      required:
+      - at
+      - items
+      - note
+      - status
+    TimelineStep:
+      type: object
+      properties:
+        from_status:
+          type: string
+          nullable: true
+        to_status:
+          type: string
+        changed_by_name:
+          type: string
+          nullable: true
+        note:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - changed_by_name
+      - created_at
+      - from_status
+      - note
+      - to_status
+    Total:
+      type: object
+      properties:
+        label:
+          type: string
+        value: {}
+      required:
+      - label
+      - value
+    Tracking:
+      type: object
+      description: 'FR-TRK-01: the current state of the citizen''s request and what
+        is required of them now.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        reference_number:
+          type: string
+          nullable: true
+          maxLength: 30
+        service_name:
+          type: string
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/RequestStatusEnum'
+        submitted_at:
+          type: string
+          format: date-time
+          nullable: true
+        due_at:
+          type: string
+          format: date-time
+          nullable: true
+        amount_due:
+          type: integer
+          readOnly: true
+          description: Fee + stamps of the request's version, new SYP.
+        payment_state:
+          allOf:
+          - $ref: '#/components/schemas/PaymentStateEnum'
+          readOnly: true
+        actions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - actions
+      - amount_due
+      - id
+      - payment_state
+      - service_name
+    TrackingResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/TrackingResponseData'
+      required:
+      - data
+      - message
+    TrackingResponseData:
+      type: object
+      properties:
+        request:
+          $ref: '#/components/schemas/Tracking'
+      required:
+      - request
     TransferRequest:
       type: object
       properties:
@@ -1514,6 +7601,26 @@ components:
           minimum: 1
       required:
       - department_id
+    UnreadCountResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/UnreadCountResponseData'
+      required:
+      - data
+      - message
+    UnreadCountResponseData:
+      type: object
+      properties:
+        unread_count:
+          type: integer
+      required:
+      - unread_count
     User:
       type: object
       properties:
@@ -1542,6 +7649,10 @@ components:
           allOf:
           - $ref: '#/components/schemas/DepartmentRef'
           nullable: true
+        has_photo:
+          type: boolean
+          readOnly: true
+          description: Download it from auth/users/{id}/photo/.
         created_at:
           type: string
           format: date-time
@@ -1551,6 +7662,7 @@ components:
       - department
       - email
       - full_name
+      - has_photo
       - id
       - phone
       - role
@@ -1582,6 +7694,10 @@ components:
           allOf:
           - $ref: '#/components/schemas/DepartmentRef'
           nullable: true
+        has_photo:
+          type: boolean
+          readOnly: true
+          description: Download it from auth/users/{id}/photo/.
         created_at:
           type: string
           format: date-time
@@ -1594,12 +7710,19 @@ components:
           type: string
           format: date-time
           nullable: true
+        open_requests:
+          type: integer
+          readOnly: true
+          description: 'UC-16 step 2: the open requests the employee holds, which
+            return to the unassigned list.'
       required:
       - created_at
       - department
       - email
       - full_name
+      - has_photo
       - id
+      - open_requests
       - phone
       - role
     UserDetailResponse:
@@ -1730,6 +7853,19 @@ components:
           $ref: '#/components/schemas/UserDetail'
       required:
       - user
+    WebhookResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          nullable: true
+      required:
+      - data
+      - message
   securitySchemes:
     sessionAuth:
       type: apiKey
