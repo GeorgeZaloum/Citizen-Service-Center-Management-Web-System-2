@@ -1,5 +1,5 @@
-import AddRounded from "@mui/icons-material/AddRounded";
-import WarningAmberRounded from "@mui/icons-material/WarningAmberRounded";
+import AddRounded from "@mui/icons-material/AddOutlined";
+import WarningAmberRounded from "@mui/icons-material/WarningAmberOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ToggleButton from "@mui/material/ToggleButton";
@@ -17,7 +17,9 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { StatusChip } from "@/components/common/StatusChip";
 import { useDepartments } from "@/features/departments/hooks";
 import { useDebounce } from "@/hooks/use-debounce";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, joinList } from "@/lib/format";
+import { tx } from "@/lib/data-text";
+import { useColumnFilters, useRememberFilters } from "@/hooks/use-column-filters";
 
 const STATUSES: DepartmentStatus[] = ["ACTIVE", "SUSPENDED", "ARCHIVED"];
 
@@ -30,12 +32,15 @@ export default function DepartmentsListPage() {
   const [search, setSearch] = useState(params.get("search") ?? "");
   const debouncedSearch = useDebounce(search.trim());
   const status = (params.get("status") as DepartmentStatus) || undefined;
+  const columnFilters = useColumnFilters("departments");
   const departments = useDepartments({
+    ...columnFilters.params,
     status,
     search: debouncedSearch || undefined,
     page: Number(params.get("page")) || 1,
     page_size: Number(params.get("page_size")) || 20,
   });
+  useRememberFilters("departments", departments.data?.filters, columnFilters.remember);
 
   const update = (changes: Record<string, string | number | undefined>, resetPage = true) => {
     const next = new URLSearchParams(params);
@@ -55,18 +60,21 @@ export default function DepartmentsListPage() {
   const columns: Column<Department>[] = [
     {
       key: "name",
+      filterKey: "name",
       header: t("fields.name"),
       render: (row) => (
         <Box>
-          <Typography fontWeight={600}>{row.name}</Typography>
+          <Typography fontWeight={600}>{tx(row)}</Typography>
           <Typography variant="body2" color="text.secondary">
-            {row.authority}
+            {tx(row, "authority")}
           </Typography>
         </Box>
       ),
     },
     {
       key: "status",
+      filterKey: "status",
+      choiceLabel: (value: string) => tc(`departmentStatus.${value}`),
       header: t("fields.status"),
       render: (row) => <StatusChip kind="department" status={row.status ?? "ACTIVE"} />,
     },
@@ -75,7 +83,7 @@ export default function DepartmentsListPage() {
       header: t("departments.managers"),
       render: (row) =>
         row.has_managers ? (
-          row.managers.map((manager) => manager.full_name).join("، ")
+          joinList(row.managers.map((manager) => manager.full_name))
         ) : (
           // FR-DEP-07: the "no manager" alert.
           <StatusChip
@@ -88,6 +96,7 @@ export default function DepartmentsListPage() {
     },
     {
       key: "employees",
+      filterKey: "employee_count",
       header: t("departments.employeeCount"),
       hideOnMobile: true,
       render: (row) => formatNumber(row.employee_count),
@@ -120,6 +129,7 @@ export default function DepartmentsListPage() {
         caption={t("departments.listTitle")}
         columns={columns}
         rows={departments.data?.items}
+        {...columnFilters.tableProps(departments.data?.filters)}
         getRowId={(row) => row.id}
         loading={departments.isPending}
         error={departments.isError ? departments.error : undefined}

@@ -1,5 +1,5 @@
-import FileDownloadRounded from "@mui/icons-material/FileDownloadRounded";
-import PlayArrowRounded from "@mui/icons-material/PlayArrowRounded";
+import FileDownloadRounded from "@mui/icons-material/FileDownloadOutlined";
+import PlayArrowRounded from "@mui/icons-material/PlayArrowOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
@@ -23,6 +23,7 @@ import { toast } from "@/lib/toast";
 
 import { ScopeFilters, SimpleTable } from "./parts";
 import { AREA_BASE, useScopeParams, type ReportScopeName } from "./scope";
+import { EagleLoader } from "@/components/eagle/EagleLoader";
 
 const TYPES: ReportType[] = ["REQUESTS", "PROCESSING_TIME", "PRODUCTIVITY", "SATISFACTION", "REVENUE"];
 
@@ -92,8 +93,8 @@ export default function ReportsPage({ scope }: { scope: ReportScopeName }) {
       {!shown ? (
         <EmptyState title={t("reports.pickTitle")} description={t("reports.pickBody")} />
       ) : report.isPending ? (
-        <Box role="status" sx={{ py: 6, display: "grid", placeItems: "center" }}>
-          <CircularProgress size={32} />
+        <Box sx={{ py: 6, display: "grid", placeItems: "center" }}>
+          <EagleLoader size={88} />
         </Box>
       ) : report.isError ? (
         <ErrorState error={report.error} onRetry={() => void report.refetch()} />

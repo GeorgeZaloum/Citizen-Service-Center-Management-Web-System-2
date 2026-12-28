@@ -23,8 +23,10 @@ import { formatDateTime } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { PageLoader, Section } from "@/pages/my-requests/RequestParts";
 import { AREA_BASE, type ReportScopeName } from "@/pages/reports/scope";
+import { tx } from "@/lib/data-text";
 
 import { ComplaintStatusChip } from "./ComplaintStatusChip";
+import { DETAIL_COLUMNS, SIDE_STICKY } from "@/components/common/detail-layout";
 
 /** UC-58 Handle Complaint (and UC-59 view only): opening an OPEN complaint routed here starts its review. */
 export default function ComplaintDetailPage({ scope }: { scope: ReportScopeName }) {
@@ -52,7 +54,7 @@ export default function ComplaintDetailPage({ scope }: { scope: ReportScopeName 
           <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.5, flexWrap: "wrap" }}>
             <ComplaintStatusChip status={data.status ?? "OPEN"} />
             <Typography variant="body2" color="text.secondary">
-              {data.department_name} · {formatDateTime(data.created_at)}
+              {tx(data, "department_name")} · {formatDateTime(data.created_at)}
             </Typography>
           </Stack>
         }
@@ -62,7 +64,7 @@ export default function ComplaintDetailPage({ scope }: { scope: ReportScopeName 
         sx={{
           display: "grid",
           gap: 3,
-          gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 2fr) minmax(0, 1fr)" },
+          gridTemplateColumns: DETAIL_COLUMNS,
         }}
       >
         <Stack spacing={3}>
@@ -85,7 +87,7 @@ export default function ComplaintDetailPage({ scope }: { scope: ReportScopeName 
           </Section>
           <ActionSection complaint={data} />
         </Stack>
-        <Stack spacing={3}>
+        <Stack spacing={3} sx={SIDE_STICKY}>
           <RequestSection complaint={data} base={base} />
         </Stack>
       </Box>
@@ -172,7 +174,7 @@ function RequestSection({ complaint, base }: { complaint: ComplaintDetail; base:
                   </Link>
                 ),
               },
-              { label: t("period.service"), value: request.service_name },
+              { label: t("period.service"), value: tx(request, "service_name") },
               {
                 label: t("handle.requestStatus"),
                 value: <RequestStatusChip status={request.status as never} size="small" />,

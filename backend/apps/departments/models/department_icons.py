@@ -1,0 +1,56 @@
+# The signs a department can carry on the public pages (the landing page cards, the catalog). The
+# System Administrator picks one when creating or editing a department; the frontend draws each key
+# with its own icon (frontend/src/features/departments/department-icons.tsx, same keys, same order).
+
+DEFAULT_DEPARTMENT_ICON = "general"
+
+DEPARTMENT_ICONS = [
+    "general",
+    "civil_registry",
+    "family",
+    "identity",
+    "passports",
+    "traffic",
+    "transport",
+    "municipality",
+    "housing",
+    "construction",
+    "engineering",
+    "technical_services",
+    "real_estate",
+    "land_registry",
+    "finance",
+    "tax",
+    "stamps",
+    "justice",
+    "notary",
+    "health",
+    "insurance",
+    "pensions",
+    "social_affairs",
+    "childhood",
+    "education",
+    "labor",
+    "commerce",
+    "industry",
+    "agriculture",
+    "water",
+    "electricity",
+    "telecom",
+    "post",
+    "environment",
+    "tourism",
+    "culture",
+    "religious_affairs",
+    "youth_sports",
+    "security",
+    "military_service",
+    "documents",
+    "certificates",
+    "licenses",
+    "complaints",
+    "translation",
+    "statistics",
+]
+
+DEPARTMENT_ICON_CHOICES = [(key, key) for key in DEPARTMENT_ICONS]

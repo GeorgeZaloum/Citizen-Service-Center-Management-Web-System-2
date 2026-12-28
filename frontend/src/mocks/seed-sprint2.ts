@@ -2,47 +2,127 @@
 // transactions of backend/apps/services/demo_catalog.py (seed_demo_services, seed_demo_requests).
 // Amounts are in new Syrian pounds. IN_PROGRESS requests are assigned to the first employee of the
 // owning department.
-import type { FieldType, FileType, RequestStatus, StampType } from "@/api/contracts";
+import type { FieldType, FileType, RequestStatus, StampEmblem, StampType } from "@/api/contracts";
 
-import type { MockService, MockServiceRequest, MockVersion } from "./db";
+import type { MockService, MockServiceRequest, MockStampType, MockVersion } from "./db";
 
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
 
-export function createStampTypesSeed(): StampType[] {
-  return [
-    {
-      id: 1,
-      code: "FISCAL",
-      name: "طابع مالي",
-      price: 3,
-      description:
-        "رسم الطابع المالي (المرسوم التشريعي 44 لعام 2005)؛ 300 ل.س قديمة في جدول رسوم السجل المدني.",
-    },
-    {
-      id: 2,
-      code: "LOCAL",
-      name: "طابع الإدارة المحلية",
-      price: 1,
-      description: "رسم محلي لصالح الوحدة الإدارية؛ 100 ل.س قديمة في جدول رسوم السجل المدني.",
-    },
-    {
-      id: 3,
-      code: "RED_CRESCENT",
-      name: "طابع الهلال الأحمر",
-      price: 2,
-      description: "القانون 8 لعام 2004؛ 200 ل.س قديمة في جدول رسوم السجل المدني.",
-    },
-    {
-      id: 4,
-      code: "MARTYR",
-      name: "طابع الشهيد",
-      price: 2,
-      description: "المرسوم التشريعي 28 لعام 1982، وقيمته 200 ل.س قديمة بالقانون 8 لعام 2022.",
-    },
-  ];
+const STAMP_SEED: [string, string, string, number, string, string, string, string, boolean][] = [
+  [
+    "FISCAL",
+    "طابع مالي",
+    "Fiscal stamp",
+    3,
+    "رسم الطابع المالي (المرسوم التشريعي 44 لعام 2005)؛ 300 ل.س قديمة في جدول رسوم السجل المدني.",
+    "Fiscal stamp duty (Legislative Decree 44 of 2005); 300 old SYP in the civil-registry fee table.",
+    "#1A9FB0",
+    "column",
+    true,
+  ],
+  [
+    "LOCAL",
+    "طابع الإدارة المحلية",
+    "Local administration stamp",
+    1,
+    "رسم محلي لصالح الوحدة الإدارية؛ 100 ل.س قديمة في جدول رسوم السجل المدني.",
+    "Local fee for the administrative unit; 100 old SYP in the civil-registry fee table.",
+    "#2F8FD0",
+    "tower",
+    true,
+  ],
+  [
+    "RED_CRESCENT",
+    "طابع الهلال الأحمر",
+    "Red Crescent stamp",
+    2,
+    "القانون 8 لعام 2004؛ 200 ل.س قديمة في جدول رسوم السجل المدني.",
+    "Law 8 of 2004; 200 old SYP in the civil-registry fee table.",
+    "#B3261E",
+    "crescent",
+    true,
+  ],
+  [
+    "MILITARY_SUPPORT",
+    "طابع المساهمة العسكرية",
+    "Military support stamp",
+    5,
+    "طابع دعم المجهود الحربي على المعاملات الرسمية. قيمة تجريبية.",
+    "Military support stamp on official transactions. Demonstration value.",
+    "#C2185B",
+    "eagle",
+    true,
+  ],
+  [
+    "RECONSTRUCTION",
+    "طابع إعادة الإعمار",
+    "Reconstruction stamp",
+    5,
+    "رسم إعادة الإعمار على المعاملات. قيمة تجريبية.",
+    "Reconstruction levy on transactions. Demonstration value.",
+    "#AD1457",
+    "column",
+    true,
+  ],
+  [
+    "BAR_ASSOCIATION",
+    "طابع نقابة المحامين",
+    "Bar Association stamp",
+    5,
+    "طابع صندوق التقاعد والوفاة لنقابة المحامين على الوكالات والدعاوى. قيمة تجريبية.",
+    "Bar Association retirement and death fund stamp on powers of attorney and lawsuits. Demonstration value.",
+    "#33415C",
+    "scales",
+    true,
+  ],
+  [
+    "CONSULAR",
+    "طابع قنصلي",
+    "Consular stamp",
+    25,
+    "رسم تصديق الوثائق للاستعمال خارج سوريا. قيمة تجريبية.",
+    "Fee for certifying documents for use outside Syria. Demonstration value.",
+    "#D81B60",
+    "shield",
+    true,
+  ],
+  [
+    "GENERAL_SECURITY",
+    "طابع الأمن العام",
+    "General Security stamp",
+    10,
+    "رسم معاملات الهجرة والجوازات والإقامة. قيمة تجريبية.",
+    "Fee for immigration, passport and residence transactions. Demonstration value.",
+    "#2E7D32",
+    "shield",
+    true,
+  ],
+];
+
+/** The stamp kinds of seed_data; the photos are copies of backend/seed_assets/stamps in public/stamps. */
+export function createStampTypesSeed(): MockStampType[] {
+  return STAMP_SEED.map(
+    ([code, name, nameEn, price, description, descriptionEn, color, emblem, photo], index) => ({
+      id: index + 1,
+      code,
+      name,
+      name_en: nameEn,
+      price,
+      description,
+      description_en: descriptionEn,
+      image_url: photo ? `/stamps/${code.toLowerCase()}.jpg` : null,
+      color,
+      emblem: emblem as StampEmblem,
+      is_active: true,
+      order: index + 1,
+      service_count: 0,
+      active_service_count: 0,
+      updated_at: hoursAgo(24 * 30),
+    }),
+  );
 }
 
-const STAMP_ID: Record<string, number> = { FISCAL: 1, LOCAL: 2, RED_CRESCENT: 3, MARTYR: 4 };
+const STAMP_ID: Record<string, number> = { FISCAL: 1, LOCAL: 2, RED_CRESCENT: 3 };
 const ALL: FileType[] = ["PDF", "JPG", "PNG"];
 const PHOTO: FileType[] = ["JPG", "PNG"];
 const PURPOSES = ["معاملة رسمية", "سفر", "زواج", "تسجيل في مدرسة أو جامعة", "أخرى"];
@@ -80,7 +160,7 @@ const CATALOG: ServiceSeed[] = [
       "تسجيل عقد إيجار سكني أو تجاري أو مهني أو صناعي لدى الوحدة الإدارية، وفق قرار وزارة الداخلية 951 الذي يوجب تسجيل عقود الإيجار.",
     days: 3,
     fee: 15,
-    stamps: { FISCAL: 2, LOCAL: 1, RED_CRESCENT: 1, MARTYR: 1 },
+    stamps: { FISCAL: 2, LOCAL: 1, RED_CRESCENT: 1 },
     fields: [
       ["عنوان العقار", "TEXT", true, [], "دمشق - المزة - شارع الجلاء - بناء 12"],
       ["المنطقة العقارية ورقم العقار", "TEXT", true, [], "المزة - العقار 2154/3"],
@@ -105,7 +185,7 @@ const CATALOG: ServiceSeed[] = [
     description: "ترخيص مؤقت لممارسة نشاط تجاري في محل ضمن حدود المدينة إلى حين صدور الترخيص الدائم.",
     days: 10,
     fee: 100,
-    stamps: { FISCAL: 2, RED_CRESCENT: 1, MARTYR: 1 },
+    stamps: { FISCAL: 2, RED_CRESCENT: 1 },
     fields: [
       ["اسم المحل التجاري", "TEXT", true, [], "بقالية الياسمين"],
       ["نوع النشاط", "LIST", true, ["مواد غذائية", "ألبسة", "مطعم أو مقهى", "خدمات", "أخرى"], "مواد غذائية"],
@@ -144,7 +224,7 @@ const CATALOG: ServiceSeed[] = [
     description: "تجديد إجازة سوق منتهية أو قاربت على الانتهاء، بعد فحص طبي للنظر والسمع في مركز معتمد.",
     days: 7,
     fee: 2000,
-    stamps: { FISCAL: 2, RED_CRESCENT: 1, MARTYR: 1 },
+    stamps: { FISCAL: 2, RED_CRESCENT: 1 },
     fields: [
       ["رقم إجازة السوق", "TEXT", true, [], "1234567"],
       ["فئة الإجازة", "LIST", true, ["خاصة", "عامة", "دراجة نارية", "آليات ثقيلة"], "خاصة"],

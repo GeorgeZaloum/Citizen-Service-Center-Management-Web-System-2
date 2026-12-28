@@ -1,6 +1,6 @@
-import KeyRounded from "@mui/icons-material/KeyRounded";
-import LogoutRounded from "@mui/icons-material/LogoutRounded";
-import PersonRounded from "@mui/icons-material/PersonRounded";
+import KeyRounded from "@mui/icons-material/KeyOutlined";
+import LogoutRounded from "@mui/icons-material/LogoutOutlined";
+import PersonRounded from "@mui/icons-material/PersonOutlined";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Divider from "@mui/material/Divider";
@@ -14,6 +14,7 @@ import { useNavigate } from "react-router-dom";
 
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { useCurrentUser, useLogout } from "@/features/auth";
+import { tx } from "@/lib/data-text";
 
 /** UC-06 "Log out" lives here, with the profile (UC-08) and password (UC-07) pages. */
 export function AccountMenu() {
@@ -47,7 +48,7 @@ export function AccountMenu() {
           </Typography>
           <Typography variant="caption" color="text.secondary" noWrap component="div">
             {t(`roles.${user.role}`)}
-            {user.department ? ` · ${user.department.name}` : ""}
+            {user.department ? ` · ${tx(user.department)}` : ""}
           </Typography>
         </Box>
       </ButtonBase>

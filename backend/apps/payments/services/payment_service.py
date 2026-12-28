@@ -118,6 +118,11 @@ class PaymentService:
             return
         PaymentRepository.save(payment, status=Payment.STATUS_SUCCEEDED)
         PaymentService._log(ActivityLog.ACTION_PAYMENT_SUCCEEDED, payment)
+        # The due date starts counting now that the department may work on the request (FR-PAY-03).
+        # Imported here: requests already depends on payments.
+        from apps.requests.services import RequestDeadlineService
+
+        RequestDeadlineService.refresh_one(request.id)
 
     @staticmethod
     def _fail(payment, reason):

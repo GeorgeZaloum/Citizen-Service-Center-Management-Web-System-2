@@ -3,7 +3,7 @@
 // (documented in README.md, not in the schema) are written by hand.
 import type { components } from "./schema";
 
-type Schemas = components["schemas"];
+export type Schemas = components["schemas"];
 
 // ---------------------------------------------------------------------- entities
 export type Role = Schemas["RoleEnum"];
@@ -35,7 +35,14 @@ export type FileType = Schemas["AllowedTypesEnum"];
 export type RequestStatus = Schemas["RequestStatusEnum"];
 export type ApplyState = Schemas["ApplyEnum"];
 export type Person = Schemas["Person"];
-export type StampType = Schemas["StampType"];
+/** A stamp kind on the administrator's page (with its use) and, without the counts, in the picker. */
+export type StampTypeAdmin = Schemas["StampTypeAdmin"];
+export type StampType = Omit<StampTypeAdmin, "service_count" | "active_service_count" | "updated_at">;
+export type StampTypeWrite = Schemas["StampTypeWriteRequest"];
+export type StampTypeUpdate = Schemas["PatchedStampTypeUpdateRequest"];
+export type StampUsage = Schemas["StampUsage"];
+export type StampEmblem = Schemas["EmblemEnum"];
+export type TranslationStatus = NonNullable<Schemas["Service"]["translation_status"]>;
 export type ServiceStamp = Schemas["ServiceStamp"];
 /** One chosen stamp kind and how many (FR-SRV-04); the total is computed by the server. */
 export type StampChoice = Schemas["StampChoiceRequest"];
@@ -55,6 +62,14 @@ export type ServiceDetail = Omit<
 };
 export type CatalogService = Schemas["CatalogService"];
 export type CatalogDepartment = Schemas["CatalogDepartment"];
+/** A department chosen by the System Administrator for the landing page (at most three, in order). */
+export type FeaturedDepartment = CatalogDepartment & { featured_order: number };
+// Working calendar (the professor's notes): every day of a month and the expected completion date.
+export type CalendarMonth = Schemas["CalendarMonth"];
+export type CalendarEntry = Schemas["CalendarEntry"];
+export type CalendarEntryWrite = Schemas["CalendarEntryWriteRequest"];
+export type CalendarDay = CalendarMonth["days"][number];
+export type ExpectedDate = Schemas["ExpectedDate"];
 export type CatalogServiceDetail = Omit<
   Schemas["CatalogServiceDetail"],
   "form_fields" | "required_attachments"
@@ -183,7 +198,15 @@ export type ArchivedRequestDetail = Omit<Schemas["ArchivedRequestDetail"], "reco
 };
 export type IntegrationSettings = Schemas["IntegrationSettings"];
 /** A secret left out keeps its stored value; an empty string clears it. */
-export type IntegrationSettingsRequest = Schemas["IntegrationSettingsWriteRequest"];
+/** `smtp_from_name` is optional in the API (empty by default); the generator marks defaults as required. */
+export type IntegrationSettingsRequest = Omit<
+  Schemas["IntegrationSettingsWriteRequest"],
+  "smtp_from_name"
+> & {
+  smtp_from_name?: string;
+};
+/** FR-SET-03: one test email through the saved mail server. */
+export type TestEmailRequest = Schemas["TestEmailRequest"];
 
 // Sprint 5: ratings and complaints (UC-55 – UC-59), indicators and reports (UC-60 – UC-65), the
 // activity log (UC-66, UC-67). The indicator payloads are dictionaries in the schema; their shapes
@@ -372,6 +395,28 @@ export interface Revenue extends MoneyTotals {
   by_day: (MoneyTotals & { day: string })[];
 }
 
+export type TrendInterval = "day" | "week" | "month";
+export interface TrendCounts extends MoneyTotals {
+  submitted: number;
+  completed: number;
+  rejected: number;
+  ratings: number;
+  complaints: number;
+}
+/** One day, week or month of the period: the same definitions as the dashboard cards. */
+export interface TrendPoint extends TrendCounts {
+  start: string;
+  avg_service_score: number | null;
+  avg_hours: number | null;
+}
+export interface Trends {
+  filters: ScopeFilters;
+  interval: TrendInterval;
+  points: TrendPoint[];
+  totals: TrendCounts & { avg_service_score: number | null; avg_hours: number | null };
+}
+export type TrendParams = ScopeParams & { interval?: TrendInterval };
+
 /** ServiceService.allowed_actions */
 export type ServiceAction =
   "EDIT" | "ADD_FIELD" | "ADD_ATTACHMENT" | "PREVIEW" | "PUBLISH" | "SUSPEND" | "ACTIVATE";
@@ -387,7 +432,22 @@ export type IdentitySide = "FRONT" | "BACK";
 
 /** DepartmentService.allowed_actions: the screen offers only these (UC-14). */
 export type DepartmentAction =
-  "EDIT" | "SUSPEND" | "ACTIVATE" | "ADD_MANAGER" | "REMOVE_MANAGER" | "DELETE" | "ARCHIVE";
+  | "EDIT"
+  | "SUSPEND"
+  | "ACTIVATE"
+  | "ADD_MANAGER"
+  | "REMOVE_MANAGER"
+  | "DELETE"
+  | "ARCHIVE"
+  // Professor's note 3: closure with a deadline, and the guidance message for citizens.
+  | "SCHEDULE_CLOSURE"
+  | "EDIT_CLOSURE"
+  | "CANCEL_CLOSURE"
+  | "NOTICE";
+export type ClosurePreview = Schemas["ClosurePreview"];
+export type ScheduleClosureInput = Schemas["ScheduleClosureRequest"];
+export type NoticeInput = Schemas["NoticeWriteRequest"];
+export type NoticeKind = Schemas["DepartmentNoticeKindEnum"];
 
 /** Values of ROLE_CAPABILITIES (shared/constants/capabilities.py). */
 export type Capability =
@@ -511,6 +571,8 @@ export interface ApiSuccess<T> {
 export interface Paginated<T> {
   items: T[];
   pagination: Pagination;
+  /** The table's columns, their filters and what was applied (shared/filters on the server). */
+  filters?: import("@/components/common/ColumnFilter").FilterMeta;
 }
 
 export type ErrorType =
@@ -588,6 +650,7 @@ export const ERROR_CODES = [
   "payment_not_confirmed",
   "payment_gateway_not_configured",
   "payment_gateway_error",
+  "test_email_failed",
   "no_receipt",
   "invalid_webhook_signature",
   "invalid_gateway_key",

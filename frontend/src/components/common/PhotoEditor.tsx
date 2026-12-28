@@ -1,5 +1,5 @@
-import DeleteOutlineRounded from "@mui/icons-material/DeleteOutlineRounded";
-import PhotoCameraRounded from "@mui/icons-material/PhotoCameraRounded";
+import DeleteOutlineRounded from "@mui/icons-material/DeleteOutlineOutlined";
+import PhotoCameraRounded from "@mui/icons-material/PhotoCameraOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";

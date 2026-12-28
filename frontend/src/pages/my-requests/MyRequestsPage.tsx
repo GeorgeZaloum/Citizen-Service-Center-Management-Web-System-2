@@ -1,4 +1,4 @@
-import StorefrontRounded from "@mui/icons-material/StorefrontRounded";
+import StorefrontRounded from "@mui/icons-material/StorefrontOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import MenuItem from "@mui/material/MenuItem";
@@ -15,6 +15,8 @@ import { PaymentStateChip, RequestStatusChip } from "@/components/services/Statu
 import { useMoney } from "@/features/my-requests/format";
 import { useMyRequests } from "@/features/my-requests/hooks";
 import { formatDate } from "@/lib/format";
+import { tx } from "@/lib/data-text";
+import { useColumnFilters, useRememberFilters } from "@/hooks/use-column-filters";
 
 const STATUSES: RequestStatus[] = [
   "DRAFT",
@@ -34,11 +36,14 @@ export default function MyRequestsPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const status = (params.get("status") as RequestStatus) || undefined;
+  const columnFilters = useColumnFilters("my-requests");
   const requests = useMyRequests({
+    ...columnFilters.params,
     status,
     page: Number(params.get("page")) || 1,
     page_size: Number(params.get("page_size")) || 20,
   });
+  useRememberFilters("my-requests", requests.data?.filters, columnFilters.remember);
 
   const update = (changes: Record<string, string | number | undefined>, resetPage = true) => {
     const next = new URLSearchParams(params);
@@ -53,6 +58,7 @@ export default function MyRequestsPage() {
   const columns: Column<CitizenRequest>[] = [
     {
       key: "reference",
+      filterKey: "reference_number",
       header: t("list.reference"),
       render: (row) => (
         <Box>
@@ -64,13 +70,15 @@ export default function MyRequestsPage() {
             {row.reference_number ?? t("draft")}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {row.service_name}
+            {tx(row, "service_name")}
           </Typography>
         </Box>
       ),
     },
     {
       key: "status",
+      filterKey: "status",
+      choiceLabel: (value: string) => t(`requestStatus.${value}`),
       header: t("list.status"),
       render: (row) => <RequestStatusChip status={row.status ?? "DRAFT"} />,
     },
@@ -83,6 +91,7 @@ export default function MyRequestsPage() {
     { key: "amount", header: t("list.amount"), hideOnMobile: true, render: (row) => money(row.amount_due) },
     {
       key: "date",
+      filterKey: "created_at",
       header: t("list.date"),
       hideOnMobile: true,
       render: (row) => formatDate(row.submitted_at ?? row.created_at),
@@ -104,6 +113,7 @@ export default function MyRequestsPage() {
         caption={t("list.title")}
         columns={columns}
         rows={requests.data?.items}
+        {...columnFilters.tableProps(requests.data?.filters)}
         getRowId={(row) => row.id}
         loading={requests.isPending}
         error={requests.isError ? requests.error : undefined}

@@ -16,7 +16,8 @@ import type {
   ServiceField,
   ServiceStatus,
   StampChoice,
-  StampType,
+  StampTypeAdmin,
+  TranslationStatus,
 } from "@/api/contracts";
 
 import { createRequestsSeed, createServicesSeed, createStampTypesSeed } from "./seed-sprint2";
@@ -24,6 +25,14 @@ import { createPaymentsSeed } from "./seed-sprint3";
 import { applySprint5Seed } from "./seed-sprint5";
 
 export const DEMO_PASSWORD = "Demo-Pass1";
+
+/** A stamp kind as the mock stores it: every field present and editable. */
+export type MockStampType = Omit<
+  { -readonly [K in keyof StampTypeAdmin]-?: NonNullable<StampTypeAdmin[K]> },
+  "image_url"
+> & {
+  image_url: string | null;
+};
 
 export interface MockUser {
   id: number;
@@ -48,6 +57,8 @@ export interface MockDepartment {
   name: string;
   authority: string;
   description: string;
+  /** The sign on the public pages (the server's fixed set). */
+  icon: string;
   status: DepartmentStatus;
   created_at: string;
   /** Requests arrive in Sprint 3; one demo department has some, to show the archive path. */
@@ -60,6 +71,10 @@ export interface MockService {
   department_id: number;
   name: string;
   description: string;
+  /** English, machine-translated when written; missing in the seed (read from the translation memory). */
+  name_en?: string;
+  description_en?: string;
+  translation_status?: TranslationStatus;
   completion_days: number;
   fee: number;
   /** The chosen stamps; the stamp value is computed from the unit prices. */
@@ -174,6 +189,7 @@ export interface MockIntegrationSettings {
   smtp_password: string;
   smtp_use_tls: boolean;
   smtp_from_email: string;
+  smtp_from_name?: string;
 }
 
 /** A notification inside the account (FR-NTF-03); the mock has no mail server. */
@@ -236,7 +252,7 @@ export interface MockState {
   csrfToken: string | null;
   nextUserId: number;
   nextDepartmentId: number;
-  stampTypes: StampType[];
+  stampTypes: MockStampType[];
   services: MockService[];
   requests: MockServiceRequest[];
   nextId: number;
@@ -249,7 +265,7 @@ export interface MockState {
   complaints: MockComplaint[];
 }
 
-const STORAGE_KEY = "csc.mock-db.v6";
+const STORAGE_KEY = "csc.mock-db.v8";
 
 export function daysAgo(days: number): string {
   return new Date(Date.now() - days * 86_400_000).toISOString();
@@ -260,6 +276,7 @@ export function createSeedState(): MockState {
     {
       id: 1,
       name: "البلدية",
+      icon: "municipality",
       authority: "مديرية البلدية",
       description: "عقود الإيجار ورخص البناء والخدمات المحلية.",
       status: "ACTIVE",
@@ -269,6 +286,7 @@ export function createSeedState(): MockState {
     {
       id: 2,
       name: "المرور",
+      icon: "traffic",
       authority: "مديرية النقل والمرور",
       description: "تسجيل المركبات ورخص القيادة.",
       status: "ACTIVE",
@@ -278,6 +296,7 @@ export function createSeedState(): MockState {
     {
       id: 3,
       name: "السجل المدني",
+      icon: "civil_registry",
       authority: "مديرية الشؤون المدنية",
       description: "قيود الأحوال المدنية والبيانات العائلية.",
       status: "ACTIVE",
@@ -287,6 +306,7 @@ export function createSeedState(): MockState {
     {
       id: 4,
       name: "الشؤون الاجتماعية",
+      icon: "social_affairs",
       authority: "مديرية الشؤون الاجتماعية",
       description: "قسم تجريبي موقوف بلا حسابات، يمكن حذفه.",
       status: "SUSPENDED",
@@ -296,6 +316,7 @@ export function createSeedState(): MockState {
     {
       id: 5,
       name: "الأملاك العامة",
+      icon: "real_estate",
       authority: "مديرية الأملاك",
       description: "قسم تجريبي موقوف مرتبط بطلبات، يُؤرشف بدل حذفه.",
       status: "SUSPENDED",
@@ -305,6 +326,7 @@ export function createSeedState(): MockState {
     {
       id: 6,
       name: "الخدمات الفنية",
+      icon: "technical_services",
       authority: "مديرية الخدمات الفنية",
       description: "قسم جديد لم يُعيَّن له مدير بعد.",
       status: "ACTIVE",
@@ -426,6 +448,7 @@ export function createSeedState(): MockState {
       contact_phones: "011 2222222 - 011 3333333",
       work_start: "08:00:00",
       work_end: "15:00:00",
+      weekend_days: [4, 5],
     },
     sessionUserId: null,
     csrfToken: null,
@@ -471,6 +494,7 @@ function seedSprint3(
       smtp_password: "",
       smtp_use_tls: true,
       smtp_from_email: "",
+      smtp_from_name: "",
     },
     notifications: [],
     notificationTemplates: {},

@@ -1,4 +1,4 @@
-import AddPhotoAlternateRounded from "@mui/icons-material/AddPhotoAlternateRounded";
+import AddPhotoAlternateRounded from "@mui/icons-material/AddPhotoAlternateOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import FormHelperText from "@mui/material/FormHelperText";

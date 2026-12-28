@@ -2,6 +2,7 @@ import { create } from "zustand";
 
 import type { CurrentUser } from "@/api/contracts";
 import { ApiError } from "@/api/errors";
+import { appToken, IS_APP, serverUrl, setAppToken } from "@/app/native/app-target";
 
 import { fetchCsrfToken, fetchMe } from "./api";
 
@@ -29,12 +30,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   bootstrap: async () => {
     if (get().status === "loading") return;
     set({ status: "loading" });
+    // The Android app: no server chosen yet, or no token saved means nobody is signed in.
+    if (IS_APP && (!serverUrl() || !appToken())) {
+      set({ user: null, status: "anonymous" });
+      return;
+    }
     try {
       await fetchCsrfToken();
       const user = await fetchMe();
       set({ user, status: "authenticated" });
     } catch (error) {
       if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+        if (IS_APP) setAppToken(null);
         set({ user: null, status: "anonymous" });
       } else {
         set({ user: null, status: "error" });

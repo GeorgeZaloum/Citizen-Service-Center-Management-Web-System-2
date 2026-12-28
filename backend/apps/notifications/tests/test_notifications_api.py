@@ -1,8 +1,10 @@
-from datetime import timedelta
+from datetime import datetime, time, timedelta
+from email.header import decode_header, make_header
 from io import StringIO
 from unittest.mock import patch
 
 from django.core import mail
+from django.core.mail import get_connection
 from django.core.management import call_command
 from django.urls import reverse
 from django.utils import timezone
@@ -12,7 +14,8 @@ from rest_framework.test import APITestCase
 from apps.accounts.tests.helpers import error_code, logged_in_client, make_department, make_user
 from apps.audit.models import ActivityLog
 from apps.center_settings.models import IntegrationSettings
-from apps.notifications.models import Notification, NotificationTemplate
+from apps.center_settings.services import WorkingCalendarService
+from apps.notifications.models import DelayAlertPolicy, Notification, NotificationTemplate
 from apps.requests.models import Request
 from apps.requests.services import RequestAssignmentService, RequestDecisionService, RequestSubmissionService
 from apps.requests.tests.helpers import make_request, pdf_file
@@ -92,7 +95,8 @@ class SendEmailNotificationTests(NotificationTestCase):
 
     def test_completing_notifies_the_citizen(self):
         held = make_request(self.service, self.citizen, assigned_to=self.employee)
-        tomorrow = timezone.now() + timedelta(days=1)
+        day = WorkingCalendarService.next_working_day()
+        tomorrow = timezone.make_aware(datetime.combine(day, time(10, 0)))
         self.do(lambda: RequestDecisionService.complete(actor=self.employee, request=held, appointment_at=tomorrow))
         self.assert_sent(N.EVENT_REQUEST_COMPLETED, held.reference_number)
 
@@ -217,11 +221,13 @@ class InSystemNotificationTests(NotificationTestCase):
 
 
 class OverdueAlertTests(NotificationTestCase):
-    """UC-53 View Overdue Request Alert, and FR-NTF-04's scheduled check."""
+    """UC-53 View Overdue Request Alert, and FR-NTF-04's scheduled check: the "overdue" step of the
+    delay ladder (the escalation to the System Administrator is tested in test_delay_alerts)."""
 
     def setUp(self):
         super().setUp()
         configure_mail()
+        DelayAlertPolicy.objects.create(escalate_after_hours=500, repeat_every_hours=0)
         self.held = make_request(self.service, self.citizen, assigned_to=self.employee)
         Request.objects.filter(id=self.held.id).update(due_at=timezone.now() - timedelta(days=3))
         self.held.refresh_from_db()
@@ -233,7 +239,7 @@ class OverdueAlertTests(NotificationTestCase):
         return out.getvalue()
 
     def test_the_employee_and_the_managers_are_alerted_by_email_and_inside_the_system(self):
-        self.assertIn("alerted 1", self.run_check())
+        self.assertIn("sent 1", self.run_check())
         alerts = N.objects.filter(event=N.EVENT_REQUEST_OVERDUE, request=self.held)
         self.assertEqual(set(alerts.values_list("user_id", flat=True)), {self.employee.id, self.manager.id})
         self.assertEqual({message.to[0] for message in mail.outbox}, {self.employee.email, self.manager.email})
@@ -241,12 +247,12 @@ class OverdueAlertTests(NotificationTestCase):
 
     def test_each_request_is_alerted_once(self):
         self.run_check()
-        self.assertIn("alerted 0", self.run_check())
+        self.assertIn("sent 0", self.run_check())
         self.assertEqual(N.objects.filter(event=N.EVENT_REQUEST_OVERDUE).count(), 2)
 
     def test_requests_not_due_or_closed_are_not_alerted(self):
         Request.objects.filter(id=self.held.id).update(status=Request.STATUS_COMPLETED)
-        self.assertIn("alerted 0", self.run_check())
+        self.assertIn("sent 0", self.run_check())
         self.assertFalse(Notification.objects.filter(event=N.EVENT_REQUEST_OVERDUE).exists())
 
     def test_an_unassigned_request_alerts_the_managers(self):
@@ -292,8 +298,9 @@ class NotificationTemplateTests(NotificationTestCase):
 
     def test_every_email_event_is_listed_with_its_placeholders(self):
         templates = self.client.get(reverse("notification-templates")).json()["data"]["templates"]
-        # Seven request events, and since Sprint 5 the outcome of a complaint (FR-CMP-05).
-        self.assertEqual(len(templates), 8)
+        # Seven request events, since Sprint 5 the outcome of a complaint (FR-CMP-05), and since the
+        # professor's notes the delay ladder (2), the department closure (5) and the monthly archive (2).
+        self.assertEqual(len(templates), 17)
         taken = next(row for row in templates if row["event"] == N.EVENT_REQUEST_TAKEN)
         self.assertIn("citizen_name", taken["allowed_placeholders"])
         self.assertTrue(taken["is_default"])
@@ -347,3 +354,42 @@ class NotificationTemplateTests(NotificationTestCase):
             client = logged_in_client(user)
             self.assertEqual(client.get(self.url).status_code, status.HTTP_403_FORBIDDEN)
             self.assertEqual(client.put(self.url, {"subject": "x", "body": "y"}, format="json").status_code, 403)
+
+
+class TestEmailTests(APITestCase):
+    """FR-SET-03 The administrator checks the saved mail server with one test email."""
+
+    url = reverse("notifications-test-email")
+
+    def setUp(self):
+        self.client = logged_in_client(make_user(ROLE_SYSTEM_ADMIN))
+
+    def test_the_test_email_goes_out_with_the_sender_name(self):
+        IntegrationSettings(
+            smtp_host="smtp.test", smtp_from_email="center@test.sy", smtp_from_name="مركز خدمات المواطنين"
+        ).save()
+        response = self.client.post(self.url, {"to": "admin@test.sy"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        message = mail.outbox[-1]
+        self.assertEqual(message.to, ["admin@test.sy"])
+        self.assertEqual(str(make_header(decode_header(message.from_email))), "مركز خدمات المواطنين <center@test.sy>")
+
+    def test_an_empty_user_name_logs_in_with_the_sender_address(self):
+        IntegrationSettings(smtp_host="smtp.test", smtp_from_email="center@test.sy").save()
+        with patch("apps.notifications.clients.mail_sender.get_connection", wraps=get_connection) as connect:
+            self.client.post(self.url, {"to": "admin@test.sy"}, format="json")
+        self.assertEqual(connect.call_args.kwargs["username"], "center@test.sy")
+
+    def test_a_failure_is_reported_with_its_reason(self):
+        response = self.client.post(self.url, {"to": "admin@test.sy"}, format="json")
+        self.assertEqual((response.status_code, error_code(response)), (502, "test_email_failed"))
+        self.assertIn("not configured", response.json()["error"]["details"]["reason"])
+
+    def test_only_the_administrator_sends_a_test_and_the_address_is_checked(self):
+        self.assertEqual(self.client.post(self.url, {"to": "not-an-email"}, format="json").status_code, 400)
+        client = logged_in_client(make_user(ROLE_CITIZEN))
+        self.assertEqual(client.post(self.url, {"to": "a@test.sy"}, format="json").status_code, 403)
+
+    def test_templates_carry_sample_values_for_a_live_preview(self):
+        template = self.client.get(reverse("notification-templates")).json()["data"]["templates"][0]
+        self.assertEqual(set(template["sample_values"]), set(template["allowed_placeholders"]))

@@ -6,14 +6,22 @@ process the requests of their own department, department managers run their depa
 and the System Administrator manages the whole center.
 
 ## Architecture Statement
-The system follows a Client-Server Architecture.
+The system follows a Client-Server Architecture in three tiers: presentation (React in the browser), application (Django) and data (PostgreSQL).
 The backend is organized using a 3-Layer Architecture (Presentation, Business Logic, Data Access)
 within a Modular Monolith design. SOLID principles are applied to improve maintainability and code quality.
+
+## Project Documents
+| Document | Location |
+|---|---|
+| Graduation report (seven chapters, references, appendix) | [Report folder](ملفات%20التقرير%20و%20الدراسات%20و%20المراجع/تقرير/) |
+| Defense presentation | [Presentation folder](ملفات%20التقرير%20و%20الدراسات%20و%20المراجع/عرض/) |
+| Demo video (6 minutes, with chapters; `Parts/` holds one file per part) | [Demo folder](ملفات%20التقرير%20و%20الدراسات%20و%20المراجع/ديمو/) |
+| Analysis, planning, architecture and testing documents | [Detailed files](ملفات%20التقرير%20و%20الدراسات%20و%20المراجع/الملفات%20التفصيلية/) |
 
 ## Technology Stack
 - Backend: Django 5.2 LTS, Django REST Framework, drf-spectacular (OpenAPI), Django sessions with CSRF
 - Database: PostgreSQL
-- Frontend: React (added later in `frontend/`)
+- Frontend: React, TypeScript and Vite (`frontend/`), Arabic and English
 
 ## Current Status
 **Sprint 1 – Account & Access Management: complete on the backend.** 28 requirements
@@ -41,7 +49,13 @@ request once and files complaints that reach the right administrative level and 
 managers close them with the action taken. Dashboards, stalled requests, revenue, five filterable reports exported as
 PDF or Excel, and the activity log screens are read-only queries scoped on the server.
 
-409 tests passing on PostgreSQL (Sprints 1 – 5).
+**Sprint 6 – Working Calendar, Delay Escalation & Oversight: complete.** 25 requirements (FR-CAL-01 – 04, FR-NTF-05, 06,
+FR-DEP-08 – 11, FR-CAT-04, 05, FR-ARC-04 – 06, FR-SUP-01 – 04, FR-SRV-09, 10, FR-REG-01 – 04), use cases UC-68 – UC-86. Due
+dates in the center's working time, a three-level delay ladder, department closure with a deadline, tamper-evident monthly
+archives, an oversight board, managed stamp kinds, reviewed English content and the governorates of the landing page.
+
+Totals: 121 requirements, 86 use cases, 13 modules, 32 tables, 160 REST operations. 548 tests passing on PostgreSQL and 205 in
+the front end (29 December 2026).
 
 **Front end (Sprint 2 screens):** the Department Manager's service builder (`/manager/services`), the System
 Administrator's services supervision (`/admin/services`), the public catalog (`/services`) and the employee's
@@ -56,6 +70,9 @@ all requests (`/admin/requests`), tracking (`/citizen/track`), the timeline on t
 **Front end (Sprint 5 screens):** the rating and the complaint on the citizen's request page and `/citizen/complaints`;
 `/manager|admin/complaints`, `/manager|admin/dashboard`, `/manager|admin/stalled`, `/manager|admin/reports` and
 `/manager|admin/activity-log`.
+**Front end (Sprint 6 screens):** `/admin/calendar`, `/admin/automation` (delay policy, monthly archive), `/manager|admin/oversight`,
+`/admin/stamps`, `/admin/landing`, the closure and the notice on the department page, the English review in the service builder,
+"When will your request be completed?" on the service page, and `/governorates/{slug}`.
 
 ---
 
@@ -67,7 +84,8 @@ Citizen-Service-Center-Management-Web-System/
 ├── README.md
 └── backend/
     ├── manage.py · requirements.txt · pytest.ini · pyproject.toml · conftest.py
-    ├── config/           settings/base.py · urls.py · wsgi.py · asgi.py · tests.py (API contract test)
+    ├── config/           settings/base.py · urls.py · wsgi.py · asgi.py · tests.py (API contract test) ·
+    │                     test_module_template.py (every module keeps the template below)
     ├── shared/           code used by every module
     │   ├── constants/    roles, account statuses, role capabilities
     │   ├── exceptions/   domain exceptions + the handler that formats every error
@@ -84,7 +102,12 @@ Citizen-Service-Center-Management-Web-System/
     │   ├── services/         service builder, versions and the public catalog (UC-20 – UC-28)
     │   ├── requests/         requests, their status machine, the citizen's submission and the employee's decisions
     │   ├── payments/         payments through the PaymentGateway interface; Stripe Test Mode in clients/
-    │   └── archive/          immutable archive of completed and rejected requests
+    │   ├── archive/          immutable archive of completed and rejected requests
+    │   ├── notifications/    in-system notifications, email templates, overdue alerts; SMTP in clients/
+    │   ├── feedback/         ratings and complaints
+    │   ├── reports/          dashboards, trends and exported reports (no table of its own); PDF/Excel in clients/
+    │   ├── translation/      Arabic to English when content is written (no table of its own); engines in clients/
+    │   └── regions/          the 5 regions and 14 governorates of the landing page; Wikimedia Commons in clients/
     └── docs/openapi.yaml     API contract for the front end
 ```
 
@@ -101,25 +124,43 @@ apps/<module>/
 │   ├── serializers.py   input validation and output shape
 │   ├── urls.py          mounted at /api/v1/<module>/ in config/urls.py
 │   └── permissions.py   who may call the module's endpoints
-├── tests/           APITestCase / TestCase per use case
-├── management/commands/   (when needed) seed commands
-├── clients/         (when needed) adapters to external services, e.g. payments/clients/ (the payment gateway)
+├── tests/           APITestCase / TestCase per use case (helpers.py when several files share fixtures)
+├── management/commands/   (when needed) seed and scheduled commands
+├── clients/         (when needed) adapters to external services: an abstract port + one class per library
 ├── migrations/
 ├── admin.py · apps.py
 ```
 
+**One naming rule, every module.** Each file holds one class (or the functions of one entity) and is named after it,
+so knowing one module is knowing all thirteen. `config/test_module_template.py` fails if a module breaks the rule:
+
+| Folder | File | Content | Example |
+|---|---|---|---|
+| `models/` | `<entity>.py` | `class <Entity>(models.Model)` | `requests/models/request_attachment.py` → `RequestAttachment` |
+| `repositories/` | `<entity>_repository.py` | `class <Entity>Repository` (writes, get by id) | `services/repositories/stamp_type_repository.py` → `StampTypeRepository` |
+| `selectors/` | `<entity>_selectors.py` | read functions, department isolation | `archive/selectors/archived_request_selectors.py` |
+| `services/` | `<entity>_service.py` | `class <Entity>Service`, static methods | `reports/services/kpi_service.py` → `KpiService` |
+| `clients/` | `<port>.py` + one file per adapter | abstract port + adapters | `PaymentGateway` → `StripeGateway`; `ReportWriter` → `PdfWriter`, `ExcelWriter`; `MailSender` |
+| `api/` | `views.py` · `serializers.py` · `urls.py` · `permissions.py` | the HTTP layer only | `feedback/api/permissions.py` → `CanGiveFeedback` |
+
+Every module has the same packages. `reports` and `translation` have no table, so their `models/` and `repositories/`
+packages are empty and they have no migrations; `audit` has no management command.
+
 **Request flow:** `urls.py → views.py → serializers.py (input) → services/ (rules) → repositories/ or selectors/ (database) → models/`,
 then back as `{success, message, data, meta}`, or as `{success: false, error: {type, code, details}}` when a
-service raises a `shared.exceptions` error. No database query in views or serializers, no business rule in views.
+service raises a `shared.exceptions` error. No database query in views, serializers or services (reads go through
+`selectors/`, writes through `repositories/`), no business rule in views.
 
 **Adding a sprint:** create the new modules with exactly these folders (Sprint 2: `services`; Sprints 2 – 4:
-`requests`; Sprint 3: `payments`, `archive`; Sprint 4: `notifications`; Sprint 5: `feedback`, `reports`), add one
+`requests`; Sprint 3: `payments`, `archive`; Sprint 4: `notifications`; Sprint 5: `feedback`, `reports`; Sprint 6: `regions`, `translation`), add one
 line per module to `config/urls.py` and `INSTALLED_APPS`, record every sensitive operation with
 `AuditService.log(...)`, and regenerate `docs/openapi.yaml`.
 
 ---
 
 ## Getting Started
+
+A step-by-step Arabic guide for a new machine, including the demo database and the demo accounts: [دليل التشغيل على جهاز جديد.md](دليل%20التشغيل%20على%20جهاز%20جديد.md).
 
 Requirements: Python 3.12+, PostgreSQL 14+.
 
@@ -301,9 +342,26 @@ SA = System Administrator, DM = Department Manager.
 | GET | `reports/filters/` · `reports/dashboard/` | UC-60, UC-62 | FR-KPI-01 – 03, 05, 06 | DM (own department), SA |
 | GET | `reports/stalled/` | UC-61 | FR-KPI-04 | DM (own department), SA |
 | GET | `reports/revenue/` | UC-63 | FR-KPI-07 | DM (own department), SA |
+| GET | `reports/trends/` | UC-60, UC-62, UC-63 | FR-KPI-01 – FR-KPI-07 | DM (own department), SA |
 | GET | `reports/run/?type=` | UC-64 | FR-RPT-01 | DM (own department), SA |
 | GET | `reports/export/?type=&file_format=pdf\|xlsx` | UC-65 | FR-RPT-02, FR-LOG-02 | DM (own department), SA |
 | GET | `activity-logs/` · `activity-logs/filters/` | UC-66, UC-67 | FR-LOG-03 – 05 | DM (own department's staff), SA (all) |
+| GET | `center-settings/calendar/?year=&month=` · `center-settings/calendar/expected-date/?days=` | Working calendar | Professor's notes | Everyone |
+| GET, POST | `center-settings/calendar/entries/` · GET, PATCH, DELETE `…/entries/{id}/` | Holidays and exceptional working days | Professor's notes | SA (read: everyone) |
+| GET, PUT | `notifications/delay-policy/` | Delay alert ladder | FR-NTF-04 (widened) | SA |
+| GET | `departments/{id}/closure/preview/` · POST, PATCH, DELETE `departments/{id}/closure/` · POST `…/closure/complete/` | Department closure | FR-DEP (widened) | SA |
+| PUT, DELETE | `departments/{id}/notice/` | Notice for the citizens | FR-DEP (widened) | SA |
+| GET | `departments/mine/closure/` | Closure banner | — | Employee, DM |
+| GET | `services/catalog/departments/{id}/` | Department page with its notice | FR-CAT (widened) | Everyone |
+| GET | `archive/monthly/` · `archive/monthly/{id}/` · GET, PUT `archive/monthly/schedule/` | Monthly archive | FR-ARC (widened) | SA |
+| POST | `archive/monthly/run/` · `archive/monthly/{id}/verify/` · GET `archive/monthly/{id}/download/` | Monthly archive | FR-ARC, FR-LOG-02 | SA |
+| GET | `reports/oversight/summary/` · `reports/oversight/work/` · `reports/oversight/staff/` | Oversight board | FR-KPI, FR-LOG (widened) | DM (own department), SA |
+| GET, PUT | `departments/featured/` (body `department_ids`, 0 – 3, in display order) | Featured departments | FR-DEP (widened), FR-LOG-02 | SA |
+| GET | `services/catalog/featured-departments/` | Landing page: featured departments | FR-CAT (widened) | Everyone |
+| GET | `regions/` · `regions/governorates/` | Landing page eagle: regions (tail) and governorates (wing feathers) | Landing page | Everyone |
+| GET | `regions/governorates/{slug}/` · `regions/governorates/{slug}/image/` | Governorate article, landmarks, photo with its credit, previous / next | Landing page | Everyone |
+| PATCH | `regions/governorates/{slug}/` (`swap` to exchange a taken feather) | Edit a governorate | FR-LOG-02 | SA |
+| PUT | `regions/governorates/{slug}/image/` (multipart, author / licence / source required) | Replace the photo | FR-LOG-02 | SA |
 
 FR-USR-07 (role checks) and FR-USR-08 (department isolation) apply to every endpoint; FR-LOG-01 and
 FR-LOG-02 are recorded by the services through `AuditService`; FR-LOG-05 is enforced by the audit module.
@@ -341,7 +399,7 @@ FR-LOG-02 are recorded by the services through `AuditService`; FR-LOG-05 is enfo
 | Repository + Selector | `apps/*/repositories/`, `apps/*/selectors/` |
 | Service Layer | `apps/*/services/` |
 | State transitions table | `DepartmentService.ALLOWED_TRANSITIONS`, `RequestStatusService.ALLOWED_TRANSITIONS` (shared by the citizen's and the employee's services) |
-| Adapter + Strategy | `apps/payments/clients/`: the `PaymentGateway` interface and `StripeGateway`; the class is chosen by the `PAYMENT_GATEWAY` setting, so another gateway is a new class only |
+| Adapter + Strategy | `apps/payments/clients/`: the `PaymentGateway` interface and `StripeGateway`; the class is chosen by the `PAYMENT_GATEWAY` setting, so another gateway is a new class only. The same shape in `apps/reports/clients/` (`ReportWriter` → `PdfWriter`, `ExcelWriter`) |
 | Snapshot (versioning) | `ServiceVersionService`: every publication and every change of a published service freezes its definition; requests keep their version |
 | Explicit audit call (not signals) | `AuditService.log(...)` in every service: only the service knows the actor, the reason and the values before and after, and the entry joins the same transaction |
 
@@ -370,7 +428,7 @@ FR-LOG-02 are recorded by the services through `AuditService`; FR-LOG-05 is enfo
 - A service suspended by the System Administrator (with a mandatory reason) can be reactivated only by the System
   Administrator; the administrator never edits the definition.
 - Fees are in new Syrian pounds (100 old = 1 new since 1 January 2026). A service has a fee and a list of stamps
-  (fiscal 3, local administration 1, Red Crescent 2, martyr 2; quantity 1 – 99); `total_cost` = fee + stamps,
+  (fiscal 3, local administration 1, Red Crescent 2; quantity 1 – 99); `total_cost` = fee + stamps,
   computed by the server. Stamps are part of the service version.
 - Employees and Department Managers may have an optional photo, set by the account owner or by whoever manages
   the account; a citizen may replace their ID card images. The employee's request search matches the reference
@@ -413,7 +471,7 @@ FR-LOG-02 are recorded by the services through `AuditService`; FR-LOG-05 is enfo
   for example hourly. Each request is alerted once (`overdue_alerted_at`). The project has no background worker.
 - An email goes out after commit in the request's own thread, with a 10-second connection limit, so a slow mail server
   delays that response; a failed delivery is recorded on the notification and in the activity log, and the operation stands.
-- Default email texts are in Arabic in `apps/notifications/services/default_templates.py`. An edited text is a row in
+- Default email texts are in Arabic in `apps/notifications/models/notification_template.py` (`DEFAULTS`). An edited text is a row in
   `notification_templates`; restoring the default removes the row. Only exact allowed placeholders are replaced.
 - Deactivating or transferring an employee returns their open requests to the unassigned list, with their status kept.
 
@@ -430,4 +488,44 @@ FR-LOG-02 are recorded by the services through `AuditService`; FR-LOG-05 is enfo
   (`REPORT_PDF_FONT` to choose one). Excel reports use openpyxl, right to left.
 - `python manage.py seed_demo_feedback` completes one paid request per department through the real decision, rates
   every completed request and files two sample complaints.
+- `python manage.py seed_demo_history` adds closed demo requests over the last 180 days (paid, mostly rated, a few
+  closed complaints) so the line charts of the dashboards have a history; `--reset` removes them.
+
+## Additions after the professor's review (2026-12-07)
+
+Not yet in the specification, the diagrams or the report: the list of what to update is kept outside the
+repository, in the project folder `التعديلات`.
+
+- **Working calendar.** Weekly days off (`center_settings.weekend_days`) and `calendar_entries` (official holidays,
+  feasts, exceptional working days; yearly or dated). `shared/utils/working_days.WorkSchedule` does the working-time
+  arithmetic: N working days = N x the minutes of a working day, counted inside the working hours only.
+- **Due dates** (`RequestDeadlineService`) are derived, never edited: from submission, or from the confirmed payment for
+  a paid service; paused while the citizen owes documents (`requests.sla_paused_at`); capped by a department closure;
+  computed again on every calendar or working-hours change. A collection appointment never falls on a day off.
+- **Delay ladder** (`DelayAlertService`, policy in `delay_alert_policy`): due soon (employee), overdue (employee and
+  department managers), escalated (and every System Administrator), with reminders, all in working hours.
+- **Department closure** (`department_closures`, status `CLOSING`): a deadline for the open requests, notices to the
+  staff and the citizens concerned, reminders, completion when the last request closes (archive, staff moved or
+  deactivated). **Notice** (`department_notices`): what citizens read about a department that is not active, with a
+  link to the department that took over, and its services kept as a guide or hidden.
+- **Monthly archive** (`monthly_archives`, `archive_policy`): one ZIP of JSON Lines per month with a manifest of
+  SHA-256 hashes chained to the previous month, built only on a day off, inside the quiet hours, while the system is idle.
+- **Oversight board** (`reports/oversight/…`): the work register, the staff workload and the summary.
+- **Column filters** (`shared/filters`): every table filters by each of its columns (`?status=A,B`,
+  `?submitted_at_from=…`, `?amount_min=…`, `?assigned_to=none`) and sorts (`?ordering=-submitted_at`); the expected
+  date sorts only. `meta.filters` describes the columns. An invalid filter answers `invalid_filter`.
+- **Featured departments** (`departments.featured_order`, 1 – 3): the System Administrator picks at most three
+  active departments for the landing page, in order (`FEATURED_DEPARTMENTS_UPDATED`). A department that leaves ACTIVE
+  (suspended, closure scheduled, archived, deleted) leaves the list at once and the others move up; activating it
+  again does not feature it again.
+- **Regions and governorates** (`apps/regions`, tables `regions` and `governorates`): the landing page's eagle, 14 wing
+  feathers for the governorates (7 per wing, unique per wing) and 5 tail feathers for the regions. Each governorate
+  has an Arabic article, landmarks and a hero photo stored with its author, licence and source (served by
+  `…/image/`, at most 2000 px wide, metadata stripped). `python manage.py seed_governorates` (idempotent, `--reset`,
+  `--no-images`) writes the articles and takes one freely licensed photo per governorate from Wikimedia Commons,
+  checking the licence on the file page (CC BY, CC BY-SA, CC0 or public domain only).
+- **Scheduling.** One entry for Windows Task Scheduler or cron, every 15 minutes:
+  `python manage.py run_scheduled_jobs` (delay alerts, closures, monthly archive). After upgrading:
+  `python manage.py migrate`, `python manage.py seed_calendar`, `python manage.py recalculate_due_dates`,
+  `python manage.py seed_governorates`.
 

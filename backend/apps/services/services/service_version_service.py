@@ -1,5 +1,11 @@
 from apps.services.models import Service
-from apps.services.repositories import ServiceRepository, ServiceVersionRepository
+from apps.services.repositories import (
+    RequiredAttachmentRepository,
+    ServiceFieldRepository,
+    ServiceRepository,
+    ServiceStampRepository,
+    ServiceVersionRepository,
+)
 
 
 class ServiceVersionService:
@@ -14,6 +20,8 @@ class ServiceVersionService:
         return {
             "name": service.name,
             "description": service.description,
+            "name_en": service.name_en,
+            "description_en": service.description_en,
             "department_id": service.department_id,
             "completion_days": service.completion_days,
             "fee": service.fee,
@@ -22,10 +30,11 @@ class ServiceVersionService:
                 {
                     "code": stamp.stamp_type.code,
                     "name": stamp.stamp_type.name,
+                    "name_en": stamp.stamp_type.name_en,
                     "price": stamp.stamp_type.price,
                     "quantity": stamp.quantity,
                 }
-                for stamp in service.stamps.select_related("stamp_type")
+                for stamp in ServiceStampRepository.of(service)
             ],
             "fields": [
                 {
@@ -35,19 +44,24 @@ class ServiceVersionService:
                     "is_required": field.is_required,
                     "help_text": field.help_text,
                     "options": field.options,
+                    "label_en": field.label_en,
+                    "help_text_en": field.help_text_en,
+                    "options_en": field.options_en,
                 }
-                for field in service.fields.order_by("order", "id")
+                for field in ServiceFieldRepository.of(service)
             ],
             "required_attachments": [
                 {
                     "id": attachment.id,
                     "name": attachment.name,
                     "description": attachment.description,
+                    "name_en": attachment.name_en,
+                    "description_en": attachment.description_en,
                     "allowed_types": attachment.allowed_types,
                     "max_size_mb": attachment.max_size_mb,
                     "is_required": attachment.is_required,
                 }
-                for attachment in service.required_attachments.order_by("order", "id")
+                for attachment in RequiredAttachmentRepository.of(service)
             ],
         }
 

@@ -1,9 +1,10 @@
-from datetime import datetime, time, timedelta
+from datetime import datetime, time
 
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from apps.center_settings.repositories import CenterSettingsRepository
+from apps.center_settings.services import WorkingCalendarService
 from apps.feedback.models import Complaint, Rating
 from apps.feedback.selectors import complaint_subjects
 from apps.feedback.services import ComplaintService, RatingService
@@ -59,10 +60,10 @@ class Command(BaseCommand):
 
     @staticmethod
     def _appointment():
-        """Tomorrow, one hour after the center opens (inside the working hours, UC-32 4b)."""
+        """The next working day, one hour after the center opens (inside the working hours, UC-32 4b)."""
         center = CenterSettingsRepository.get()
         start = center.work_start if center else time(9, 0)
-        day = timezone.localdate() + timedelta(days=1)
+        day = WorkingCalendarService.next_working_day()
         return timezone.make_aware(datetime.combine(day, time(min(start.hour + 1, 23), start.minute)))
 
     def _rate(self):

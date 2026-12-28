@@ -1,4 +1,4 @@
-import InboxRounded from "@mui/icons-material/InboxRounded";
+import InboxRounded from "@mui/icons-material/InboxOutlined";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import type { ReactNode } from "react";
@@ -16,24 +16,27 @@ export function EmptyState({ title, description, icon, action }: EmptyStateProps
       <Box
         aria-hidden="true"
         sx={{
-          width: 64,
-          height: 64,
+          width: 56,
+          height: 56,
           mx: "auto",
           mb: 2,
-          borderRadius: "50%",
+          borderRadius: "14px",
           display: "grid",
           placeItems: "center",
-          bgcolor: "sage.soft",
-          color: "primary.main",
+          border: "1px dashed",
+          borderColor: "borderStrong",
+          bgcolor: "surface.raised",
+          color: "gold.text",
+          "& svg": { fontSize: 26 },
         }}
       >
-        {icon ?? <InboxRounded fontSize="large" />}
+        {icon ?? <InboxRounded />}
       </Box>
-      <Typography variant="h5" component="h2" gutterBottom>
+      <Typography variant="h6" component="h2" sx={{ fontWeight: 600, mb: 0.5 }}>
         {title}
       </Typography>
       {description && (
-        <Typography color="text.secondary" sx={{ mb: action ? 3 : 0 }}>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: action ? 2.5 : 0 }}>
           {description}
         </Typography>
       )}

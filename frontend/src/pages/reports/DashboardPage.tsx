@@ -1,26 +1,32 @@
-import AssignmentRounded from "@mui/icons-material/AssignmentRounded";
-import ReportProblemRounded from "@mui/icons-material/ReportProblemRounded";
-import ScheduleRounded from "@mui/icons-material/ScheduleRounded";
-import StarRounded from "@mui/icons-material/StarRounded";
-import TaskAltRounded from "@mui/icons-material/TaskAltRounded";
-import WarningAmberRounded from "@mui/icons-material/WarningAmberRounded";
+import AssignmentRounded from "@mui/icons-material/AssignmentOutlined";
+import ReportProblemRounded from "@mui/icons-material/ReportProblemOutlined";
+import ScheduleRounded from "@mui/icons-material/ScheduleOutlined";
+import StarRounded from "@mui/icons-material/StarOutlined";
+import TaskAltRounded from "@mui/icons-material/TaskAltOutlined";
+import WarningAmberRounded from "@mui/icons-material/WarningAmberOutlined";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Link from "@mui/material/Link";
+import { useTheme } from "@mui/material/styles";
 import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
 import { Link as RouterLink } from "react-router-dom";
 
-import type { Dashboard, Revenue } from "@/api/contracts";
+import type { Dashboard, RequestStatus, Revenue } from "@/api/contracts";
+import { DonutChart } from "@/components/charts/DonutChart";
+import { useSeriesColors } from "@/components/charts/chart-palette";
+import { LineChart } from "@/components/charts/LineChart";
 import { ErrorState } from "@/components/common/ErrorState";
 import { PageHeader } from "@/components/common/PageHeader";
 import { RequestStatusChip } from "@/components/services/StatusChips";
 import { useDashboard, useRevenue } from "@/features/reports/hooks";
-import { formatDate, formatNumber } from "@/lib/format";
+import { formatDate, formatMoney, formatNumber } from "@/lib/format";
+import { tx } from "@/lib/data-text";
 
 import { BarList, KpiCard, Panel, ScopeFilters, SimpleTable } from "./parts";
 import { AREA_BASE, avg, useScopeParams, type ReportScopeName } from "./scope";
+import { TrendPanel } from "./TrendPanel";
 
 /** UC-60 (a department), UC-62 (the center, with the comparison of departments) and UC-63 (revenue). */
 export default function DashboardPage({ scope }: { scope: ReportScopeName }) {
@@ -46,7 +52,7 @@ export default function DashboardPage({ scope }: { scope: ReportScopeName }) {
           </Button>
         }
       />
-      <Box sx={{ mb: 3 }}>
+      <Box sx={{ mb: 2.5 }}>
         <ScopeFilters scope={scope} state={state} />
       </Box>
       {dashboard.isError && !data ? (
@@ -63,8 +69,7 @@ export default function DashboardPage({ scope }: { scope: ReportScopeName }) {
               display: "grid",
               gap: 2,
               gridTemplateColumns: {
-                xs: "1fr",
-                sm: "repeat(2, 1fr)",
+                xs: "repeat(2, 1fr)",
                 lg: "repeat(3, 1fr)",
                 xl: "repeat(6, 1fr)",
               },
@@ -130,6 +135,7 @@ export default function DashboardPage({ scope }: { scope: ReportScopeName }) {
               loading={!data}
             />
           </Box>
+          <TrendPanel state={state} />
           {data && <Details data={data} scope={scope} />}
           <RevenuePanel revenue={revenue.data} scope={scope} />
         </>
@@ -149,6 +155,17 @@ function Details({ data, scope }: { data: Dashboard; scope: ReportScopeName }) {
     mb: 2,
   };
   const noData = t("dashboard.noData");
+  const { palette } = useTheme();
+  const hues = useSeriesColors();
+  // One hue family per status, far apart (tokens.ts `series`): never two greens side by side.
+  const statusColor: Partial<Record<RequestStatus, string>> = {
+    NEW: hues.teal,
+    IN_PROGRESS: hues.gold,
+    AWAITING_DOCUMENTS: hues.plum,
+    COMPLETED: hues.green,
+    REJECTED: hues.red,
+    CANCELLED: hues.slate,
+  };
   return (
     <>
       {data.departments && (
@@ -160,7 +177,11 @@ function Details({ data, scope }: { data: Dashboard; scope: ReportScopeName }) {
               getRowId={(row) => row.department_id}
               emptyText={noData}
               columns={[
-                { key: "name", header: t("dashboard.col.department"), render: (row) => row.department_name },
+                {
+                  key: "name",
+                  header: t("dashboard.col.department"),
+                  render: (row) => tx(row, "department_name"),
+                },
                 {
                   key: "requests",
                   header: t("dashboard.col.requests"),
@@ -204,15 +225,16 @@ function Details({ data, scope }: { data: Dashboard; scope: ReportScopeName }) {
       )}
       <Box sx={grid}>
         <Panel title={t("dashboard.byStatus")}>
-          <BarList
+          <DonutChart
+            title={t("dashboard.byStatus")}
             emptyText={noData}
-            items={data.requests.by_status
-              .filter((row) => row.count)
-              .map((row) => ({
-                key: row.status,
-                label: ts(`requestStatus.${row.status}`),
-                value: row.count,
-              }))}
+            totalLabel={t("dashboard.requests")}
+            items={data.requests.by_status.map((row) => ({
+              key: row.status,
+              label: ts(`requestStatus.${row.status}`),
+              value: row.count,
+              color: statusColor[row.status] ?? palette.text.secondary,
+            }))}
           />
         </Panel>
         <Panel title={t("dashboard.byService")}>
@@ -222,7 +244,11 @@ function Details({ data, scope }: { data: Dashboard; scope: ReportScopeName }) {
             getRowId={(row) => row.service_id}
             emptyText={noData}
             columns={[
-              { key: "service", header: t("dashboard.col.service"), render: (row) => row.service_name },
+              {
+                key: "service",
+                header: t("dashboard.col.service"),
+                render: (row) => tx(row, "service_name"),
+              },
               { key: "total", header: t("dashboard.col.total"), numeric: true, render: (row) => row.total },
               {
                 key: "completed",
@@ -246,7 +272,7 @@ function Details({ data, scope }: { data: Dashboard; scope: ReportScopeName }) {
             format={(value) => t("dashboard.hours", { value: formatNumber(value) })}
             items={data.processing_time.by_service.map((row) => ({
               key: row.service_id,
-              label: row.service_name,
+              label: tx(row, "service_name"),
               value: row.avg_hours ?? 0,
               note: `(${row.count})`,
             }))}
@@ -277,7 +303,7 @@ function Details({ data, scope }: { data: Dashboard; scope: ReportScopeName }) {
                     {
                       key: "department",
                       header: t("dashboard.col.department"),
-                      render: (row: Dashboard["productivity"][number]) => row.department_name ?? "—",
+                      render: (row: Dashboard["productivity"][number]) => tx(row, "department_name") || "—",
                     },
                   ]
                 : []),
@@ -381,7 +407,11 @@ function Details({ data, scope }: { data: Dashboard; scope: ReportScopeName }) {
             getRowId={(row) => row.service_id}
             emptyText={noData}
             columns={[
-              { key: "service", header: t("dashboard.col.service"), render: (row) => row.service_name },
+              {
+                key: "service",
+                header: t("dashboard.col.service"),
+                render: (row) => tx(row, "service_name"),
+              },
               {
                 key: "ratings",
                 header: t("dashboard.col.ratings"),
@@ -411,8 +441,9 @@ function Details({ data, scope }: { data: Dashboard; scope: ReportScopeName }) {
 /** UC-63: test amounts, stated as such on the screen. */
 function RevenuePanel({ revenue, scope }: { revenue: Revenue | undefined; scope: ReportScopeName }) {
   const { t } = useTranslation("feedback");
+  const theme = useTheme();
   if (!revenue) return null;
-  const money = (value: number) => `${formatNumber(value)} ل.س`;
+  const money = (value: number) => formatMoney(value);
   return (
     <Panel title={t("dashboard.revenue")} hint={t("dashboard.testAmounts")}>
       <Box
@@ -464,7 +495,7 @@ function RevenuePanel({ revenue, scope }: { revenue: Revenue | undefined; scope:
               format={money}
               items={revenue.by_service.map((row) => ({
                 key: row.service_id,
-                label: row.service_name,
+                label: tx(row, "service_name"),
                 value: row.net,
               }))}
             />
@@ -479,7 +510,7 @@ function RevenuePanel({ revenue, scope }: { revenue: Revenue | undefined; scope:
                 format={money}
                 items={revenue.by_department.map((row) => ({
                   key: row.department_id,
-                  label: row.department_name,
+                  label: tx(row, "department_name"),
                   value: row.net,
                 }))}
               />
@@ -489,14 +520,26 @@ function RevenuePanel({ revenue, scope }: { revenue: Revenue | undefined; scope:
             <Typography variant="subtitle2" sx={{ mb: 1 }}>
               {t("dashboard.revenueByDay")}
             </Typography>
-            <BarList
+            <LineChart
+              height={210}
+              ariaLabel={t("dashboard.revenueByDay")}
               emptyText={t("dashboard.noPayments")}
               format={money}
-              items={revenue.by_day.map((row) => ({
+              axisFormat={(value) => formatNumber(value)}
+              points={revenue.by_day.map((row) => ({
                 key: row.day,
-                label: formatDate(row.day),
-                value: row.net,
+                label: formatDate(row.day).replace(/\s*\d{4}$/, ""),
+                title: formatDate(row.day),
               }))}
+              series={[
+                {
+                  key: "net",
+                  name: t("dashboard.net"),
+                  color: theme.palette.primary.main,
+                  area: true,
+                  values: revenue.by_day.map((row) => row.net),
+                },
+              ]}
             />
           </Box>
         </Box>

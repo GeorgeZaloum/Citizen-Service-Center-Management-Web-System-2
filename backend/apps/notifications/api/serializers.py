@@ -20,6 +20,7 @@ class RelatedRequestSerializer(serializers.ModelSerializer):
     """UC-53: what an alert shows about its request. The employee's name goes to staff only."""
 
     service_name = serializers.CharField(source="service.name", read_only=True)
+    service_name_en = serializers.CharField(source="service.name_en", read_only=True)
     is_open = serializers.BooleanField(read_only=True)
     days_overdue = serializers.SerializerMethodField()
     assigned_to_name = serializers.SerializerMethodField()
@@ -30,6 +31,7 @@ class RelatedRequestSerializer(serializers.ModelSerializer):
             "id",
             "reference_number",
             "service_name",
+            "service_name_en",
             "status",
             "is_open",
             "due_at",
@@ -72,8 +74,28 @@ class TemplateSerializer(serializers.Serializer):
     is_default = serializers.BooleanField()
     updated_at = serializers.DateTimeField(allow_null=True)
     preview = PreviewSerializer(help_text="The text filled with sample data.")
+    sample_values = serializers.DictField(
+        child=serializers.CharField(), help_text="The sample value of each allowed placeholder, for a live preview."
+    )
 
 
 class TemplateUpdateSerializer(serializers.Serializer):
     subject = serializers.CharField(allow_blank=True, trim_whitespace=False)
     body = serializers.CharField(allow_blank=True, trim_whitespace=False)
+
+
+class TestEmailSerializer(serializers.Serializer):
+    to = serializers.EmailField(max_length=150, help_text="The address the test email goes to.")
+
+
+class DelayAlertPolicySerializer(serializers.Serializer):
+    due_soon_hours = serializers.IntegerField(
+        min_value=0, max_value=200, help_text="Working hours before the due date; 0 turns the warning off."
+    )
+    escalate_after_hours = serializers.IntegerField(
+        min_value=0, max_value=500, help_text="Working hours late before the System Administrator is alerted."
+    )
+    repeat_every_hours = serializers.IntegerField(
+        min_value=0, max_value=500, help_text="Working hours between reminders while late; 0 = no reminders."
+    )
+    updated_at = serializers.DateTimeField(read_only=True, allow_null=True)

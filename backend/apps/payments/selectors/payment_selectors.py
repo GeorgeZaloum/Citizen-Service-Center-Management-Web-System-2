@@ -38,6 +38,19 @@ def payment_state(request, payments=None) -> str:
     return STATE_UNPAID
 
 
+def payment_settled_at(request, payments=None):
+    """When the request stopped waiting for its fee: the submission for a free service, the confirmed
+    payment for a paid one, None while it is unpaid. The due date counts from here."""
+    if amount_due(request) == 0:
+        return request.submitted_at
+    payments = request.payments.all() if payments is None else payments
+    paid = [payment for payment in payments if payment.status == Payment.STATUS_SUCCEEDED]
+    if not paid:
+        return None
+    moment = min(payment.paid_at or request.submitted_at for payment in paid)
+    return max(moment, request.submitted_at) if request.submitted_at else moment
+
+
 def is_payment_settled(request) -> bool:
     """FR-PAY-03: a free service, or a paid one whose payment the gateway confirmed."""
     return payment_state(request) in (STATE_NOT_REQUIRED, STATE_PAID)

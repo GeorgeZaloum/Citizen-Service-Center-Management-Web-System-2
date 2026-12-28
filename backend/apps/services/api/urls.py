@@ -1,8 +1,10 @@
 from django.urls import path
 
 from .views import (
+    CatalogDepartmentDetailView,
     CatalogDepartmentListView,
     CatalogDetailView,
+    CatalogFeaturedDepartmentsView,
     CatalogListView,
     ServiceAttachmentDetailView,
     ServiceAttachmentListView,
@@ -14,13 +16,27 @@ from .views import (
     ServicePreviewView,
     ServicePublishView,
     ServiceStatusView,
+    StampTypeDetailView,
+    StampTypeImageView,
     StampTypeListView,
+    StampTypeStatusView,
+    StampTypeUsageView,
 )
 
 urlpatterns = [
     path("stamp-types/", StampTypeListView.as_view(), name="stamp-types"),
+    path("stamp-types/<int:stamp_id>/", StampTypeDetailView.as_view(), name="stamp-type-detail"),
+    path("stamp-types/<int:stamp_id>/status/", StampTypeStatusView.as_view(), name="stamp-type-status"),
+    path("stamp-types/<int:stamp_id>/usage/", StampTypeUsageView.as_view(), name="stamp-type-usage"),
+    path("stamp-types/<int:stamp_id>/image/", StampTypeImageView.as_view(), name="stamp-type-image"),
     path("catalog/", CatalogListView.as_view(), name="catalog-list"),
     path("catalog/departments/", CatalogDepartmentListView.as_view(), name="catalog-departments"),
+    path(
+        "catalog/featured-departments/",
+        CatalogFeaturedDepartmentsView.as_view(),
+        name="catalog-featured-departments",
+    ),
+    path("catalog/departments/<int:department_id>/", CatalogDepartmentDetailView.as_view(), name="catalog-department"),
     path("catalog/<int:service_id>/", CatalogDetailView.as_view(), name="catalog-detail"),
     path("", ServiceListCreateView.as_view(), name="services-list-create"),
     path("<int:service_id>/", ServiceDetailView.as_view(), name="services-detail"),

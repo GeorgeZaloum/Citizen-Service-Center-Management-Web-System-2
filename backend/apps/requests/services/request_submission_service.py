@@ -4,6 +4,7 @@ from django.utils import timezone
 from apps.audit.models import ActivityLog
 from apps.audit.services import AuditService
 from apps.departments.models import Department
+from apps.departments.selectors import visible_notice
 from apps.notifications.models import Notification
 from apps.notifications.services import NotificationService
 from apps.payments.selectors import is_payment_settled
@@ -19,9 +20,9 @@ from apps.services.models import Service
 from apps.services.repositories import ServiceVersionRepository
 from apps.services.selectors import get_catalog_service
 from shared.exceptions import BusinessRuleViolation, InvalidStateTransition, ResourceNotFound, ValidationFailed
-from shared.utils import add_working_days
 from shared.validators import attachment_problem
 
+from .request_deadline_service import RequestDeadlineService
 from .request_form_service import RequestFormService
 from .request_status_service import RequestStatusService
 
@@ -190,8 +191,11 @@ class RequestSubmissionService:
         RequestSubmissionService._ensure_draft(request)
         service = request.service
         if service.status != Service.STATUS_ACTIVE or service.department.status != Department.STATUS_ACTIVE:
+            notice = visible_notice(service.department)
             raise BusinessRuleViolation(
-                "The service is not available for applications at the moment.", code="service_unavailable"
+                "The service is not available for applications at the moment.",
+                code="service_unavailable",
+                details={"notice": {"title": notice.title, "message": notice.message}} if notice else None,
             )
         if service.current_version != request.service_version.number:
             RequestSubmissionService._rebase(request, service)
@@ -213,7 +217,6 @@ class RequestSubmissionService:
         RequestRepository.save(
             request,
             submitted_at=submitted_at,
-            due_at=add_working_days(submitted_at, definition.get("completion_days", 0)),
             department_id=request.service.department_id,
         )
         RequestRepository.assign_reference_number(request)
@@ -231,6 +234,9 @@ class RequestSubmissionService:
                 "amount_due": definition.get("fee", 0) + definition.get("stamp_value", 0),
             },
         )
+        # The due date in working time of the center's calendar (counted from payment for a paid service).
+        RequestDeadlineService.refresh_one(request.id)
+        request.refresh_from_db(fields=["due_at", "sla_paused_at"])
         return request
 
     @staticmethod

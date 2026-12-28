@@ -1,12 +1,13 @@
 from django.core.management.base import BaseCommand
 
-from apps.notifications.services import OverdueAlertService
+from apps.notifications.services import DelayAlertService
 
 
 class Command(BaseCommand):
-    """Run on a schedule (Windows Task Scheduler or cron), for example once an hour. Each request is alerted once."""
+    """Run on a schedule (Windows Task Scheduler or cron), for example every 15 minutes, or through
+    run_scheduled_jobs. Each level of the ladder is sent once; reminders follow the delay policy."""
 
-    help = "Alert the responsible employee and the department's managers about requests past their due date."
+    help = "Send the delay alerts: due soon, overdue, and escalated to the System Administrator."
 
     def handle(self, *args, **options):
-        self.stdout.write(self.style.SUCCESS(f"alerted {OverdueAlertService.run()} overdue request(s)"))
+        self.stdout.write(self.style.SUCCESS(f"sent {DelayAlertService.run()} delay alert(s)"))

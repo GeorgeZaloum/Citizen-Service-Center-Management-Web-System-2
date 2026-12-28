@@ -1,5 +1,5 @@
-import AutoAwesomeRounded from "@mui/icons-material/AutoAwesomeRounded";
-import ContentCopyRounded from "@mui/icons-material/ContentCopyRounded";
+import AutoAwesomeRounded from "@mui/icons-material/AutoAwesomeOutlined";
+import ContentCopyRounded from "@mui/icons-material/ContentCopyOutlined";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -30,6 +30,7 @@ import { useServerErrors } from "@/hooks/use-server-errors";
 import { generatePassword } from "@/lib/password";
 import { emailField, optionalText, phoneField, requiredText, withPasswordConfirmation } from "@/lib/schemas";
 import { toast } from "@/lib/toast";
+import { tx } from "@/lib/data-text";
 
 interface DialogProps {
   user: UserDetail;
@@ -353,7 +354,7 @@ export function TransferUserDialog({
     >
       <Stack spacing={2.25} sx={{ pt: 1 }}>
         <Typography>
-          {t("users.transferCurrent", { department: user.department?.name ?? t("users.transferNone") })}
+          {t("users.transferCurrent", { department: tx(user.department) || t("users.transferNone") })}
         </Typography>
         {departments.isPending ? (
           <Skeleton variant="rounded" height={56} />
@@ -371,7 +372,7 @@ export function TransferUserDialog({
             >
               {targets.map((department) => (
                 <MenuItem key={department.id} value={String(department.id)}>
-                  {department.name}
+                  {tx(department)}
                 </MenuItem>
               ))}
             </FormField>

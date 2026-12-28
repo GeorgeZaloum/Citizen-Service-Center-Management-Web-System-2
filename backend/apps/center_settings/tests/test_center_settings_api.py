@@ -14,6 +14,7 @@ DATA = {
     "contact_phones": "011-5555555",
     "work_start": "08:00",
     "work_end": "14:00",
+    "weekend_days": [4, 5],
 }
 
 

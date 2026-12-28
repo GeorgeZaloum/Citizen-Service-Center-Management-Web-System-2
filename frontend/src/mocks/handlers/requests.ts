@@ -29,6 +29,7 @@ import {
   settleClosedRequest,
   versionOf,
 } from "./payments";
+import { en } from "../english";
 
 // RequestDecisionService.ALLOWED_TRANSITIONS
 export const ALLOWED: Record<RequestStatus, RequestStatus[]> = {
@@ -78,7 +79,9 @@ function toRequest(request: MockServiceRequest, actor: MockUser): ServiceRequest
     reference_number: request.reference_number,
     status: request.status,
     service_name: db.state.services.find((service) => service.id === request.service_id)?.name ?? "",
+    service_name_en: en(db.state.services.find((service) => service.id === request.service_id)?.name ?? ""),
     department_name: findDepartment(request.department_id)?.name ?? "",
+    department_name_en: en(findDepartment(request.department_id)?.name ?? ""),
     citizen_name: userById(request.citizen_id)?.full_name ?? "",
     assigned_to: person(request.assigned_to),
     amount_due: amountDue(request),

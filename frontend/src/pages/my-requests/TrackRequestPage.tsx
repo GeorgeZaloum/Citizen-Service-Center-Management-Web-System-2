@@ -5,9 +5,9 @@ import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink, useSearchParams } from "react-router-dom";
 
 import type { TrackedRequest } from "@/api/contracts";
 import { InfoList } from "@/components/common/InfoList";
@@ -16,6 +16,7 @@ import { PaymentStateChip, RequestStatusChip } from "@/components/services/Statu
 import { useTrackRequest } from "@/features/my-requests/hooks";
 import { errorMessage } from "@/lib/error-messages";
 import { formatDate, formatDateTime } from "@/lib/format";
+import { tx } from "@/lib/data-text";
 
 const REFERENCE = /^REQ-\d{4}-\d{6,}$/;
 
@@ -23,8 +24,17 @@ const REFERENCE = /^REQ-\d{4}-\d{6,}$/;
 export default function TrackRequestPage() {
   const { t } = useTranslation("notifications");
   const track = useTrackRequest();
-  const [number, setNumber] = useState("");
+  // The landing page's "track your request" form passes the number in the address.
+  const [searchParams] = useSearchParams();
+  const [number, setNumber] = useState(searchParams.get("reference") ?? "");
   const [formatError, setFormatError] = useState("");
+
+  useEffect(() => {
+    const value = (searchParams.get("reference") ?? "").trim().toUpperCase();
+    if (REFERENCE.test(value)) track.mutate(value);
+    // Only for the number the page was opened with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -95,7 +105,7 @@ function TrackingResult({ request }: { request: TrackedRequest }) {
         columns={1}
         items={[
           { label: t("reference"), value: <span dir="ltr">{request.reference_number}</span> },
-          { label: t("service"), value: request.service_name },
+          { label: t("service"), value: tx(request, "service_name") },
           { label: t("status"), value: <RequestStatusChip status={request.status ?? "NEW"} /> },
           { label: t("track.payment"), value: <PaymentStateChip state={request.payment_state} /> },
           { label: t("track.submittedAt"), value: formatDateTime(request.submitted_at) },

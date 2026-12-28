@@ -1,4 +1,4 @@
-import AutoAwesomeRounded from "@mui/icons-material/AutoAwesomeRounded";
+import AutoAwesomeRounded from "@mui/icons-material/AutoAwesomeOutlined";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -29,6 +29,7 @@ import { useServerErrors } from "@/hooks/use-server-errors";
 import { generatePassword } from "@/lib/password";
 import { emailField, optionalText, phoneField, requiredText, withPasswordConfirmation } from "@/lib/schemas";
 import { toast } from "@/lib/toast";
+import { tx } from "@/lib/data-text";
 
 import { USERS_BASE, type ManagerScope } from "./scope";
 
@@ -202,7 +203,7 @@ export default function StaffCreatePage({ scope }: { scope: ManagerScope }) {
                     >
                       {departments.data?.items.map((department) => (
                         <MenuItem key={department.id} value={String(department.id)}>
-                          {department.name}
+                          {tx(department)}
                         </MenuItem>
                       ))}
                     </FormField>
@@ -210,7 +211,7 @@ export default function StaffCreatePage({ scope }: { scope: ManagerScope }) {
                 ) : (
                   <TextField
                     label={t("users.fixedDepartment")}
-                    value={user?.department?.name ?? ""}
+                    value={tx(user?.department)}
                     disabled
                     slotProps={{ htmlInput: { readOnly: true } }}
                   />

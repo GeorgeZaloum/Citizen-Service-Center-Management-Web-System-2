@@ -9,18 +9,28 @@ import type {
   ServiceStatusRequest,
   ServiceUpdateRequest,
   ServiceWriteRequest,
+  StampTypeUpdate,
+  StampTypeWrite,
 } from "@/api/contracts";
 
 import {
   addAttachment,
   addField,
   createService,
+  createStampType,
+  deleteStampType,
+  getStampUsage,
+  removeStampImage,
+  setStampTypeActive,
+  updateStampType,
+  uploadStampImage,
   deleteAttachment,
   deleteField,
   getCatalogService,
   getService,
   listCatalog,
   listCatalogDepartments,
+  listFeaturedDepartments,
   listServices,
   listStampTypes,
   previewService,
@@ -41,10 +51,41 @@ export const serviceKeys = {
   catalogDetail: (id: number) => ["catalog", "detail", id] as const,
 };
 
-/** Fixed by law: loaded once per session. */
+/** The stamp kinds; the System Administrator changes them from the stamps page (refreshed after each change). */
 export function useStampTypes() {
-  return useQuery({ queryKey: ["stamp-types"], queryFn: listStampTypes, staleTime: Infinity });
+  return useQuery({ queryKey: ["stamp-types"], queryFn: listStampTypes, staleTime: 5 * 60_000 });
 }
+
+export function useStampUsage(id: number | null) {
+  return useQuery({
+    queryKey: ["stamp-types", "usage", id],
+    queryFn: () => getStampUsage(id as number),
+    enabled: id !== null,
+  });
+}
+
+/** Every change to a kind refreshes the kinds, the services (stamp values) and the catalog. */
+function useStampMutation<T, R>(fn: (input: T) => Promise<R>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["stamp-types"] });
+      void queryClient.invalidateQueries({ queryKey: serviceKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ["catalog"] });
+    },
+  });
+}
+
+export const useCreateStampType = () => useStampMutation((input: StampTypeWrite) => createStampType(input));
+export const useUpdateStampType = () =>
+  useStampMutation(({ id, input }: { id: number; input: StampTypeUpdate }) => updateStampType(id, input));
+export const useSetStampTypeActive = () =>
+  useStampMutation(({ id, isActive }: { id: number; isActive: boolean }) => setStampTypeActive(id, isActive));
+export const useDeleteStampType = () => useStampMutation((id: number) => deleteStampType(id));
+export const useUploadStampImage = () =>
+  useStampMutation(({ id, file }: { id: number; file: File }) => uploadStampImage(id, file));
+export const useRemoveStampImage = () => useStampMutation((id: number) => removeStampImage(id));
 
 export function useServices(params: ServiceListParams) {
   return useQuery({
@@ -72,6 +113,10 @@ export function useCatalogDepartments() {
     queryFn: listCatalogDepartments,
     staleTime: 60_000,
   });
+}
+
+export function useFeaturedDepartments() {
+  return useQuery({ queryKey: ["catalog", "featured"], queryFn: listFeaturedDepartments, staleTime: 60_000 });
 }
 
 export function useCatalog(params: CatalogParams) {

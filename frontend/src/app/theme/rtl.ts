@@ -7,3 +7,9 @@ export const rtlCache = createCache({
   key: "mui-rtl",
   stylisPlugins: [prefixer, rtlPlugin],
 });
+
+/** The same without flipping, for English (left to right). */
+export const ltrCache = createCache({
+  key: "mui-ltr",
+  stylisPlugins: [prefixer],
+});

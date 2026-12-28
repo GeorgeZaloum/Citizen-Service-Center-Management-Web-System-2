@@ -48,6 +48,7 @@ function update({ body }: MockRequest): MockResponse {
     name: str(body, "name"),
     address: str(body, "address"),
     contact_phones: str(body, "contact_phones"),
+    weekend_days: Array.isArray(body.weekend_days) ? (body.weekend_days as number[]) : [4, 5],
     work_start: workStart,
     work_end: workEnd,
   };
@@ -77,6 +78,8 @@ function toIntegrations(row: MockIntegrationSettings): IntegrationSettings {
     smtp_password_set: !!row.smtp_password,
     smtp_use_tls: row.smtp_use_tls,
     smtp_from_email: row.smtp_from_email,
+    smtp_from_name: row.smtp_from_name ?? "",
+    smtp_configured: !!(row.smtp_host && row.smtp_from_email && row.smtp_password),
   };
 }
 
@@ -126,6 +129,7 @@ function updateIntegrations({ body }: MockRequest): MockResponse {
     smtp_username: str(body, "smtp_username"),
     smtp_use_tls: body.smtp_use_tls === true || body.smtp_use_tls === "true",
     smtp_from_email: str(body, "smtp_from_email"),
+    smtp_from_name: str(body, "smtp_from_name"),
   });
   for (const secret of SECRETS) {
     if (secret in body) row[secret] = str(body, secret);
@@ -133,7 +137,78 @@ function updateIntegrations({ body }: MockRequest): MockResponse {
   return ok({ integration_settings: toIntegrations(row) }, "Integration settings updated");
 }
 
+// ---------------------------------------------------------------------- working calendar
+// Friday and Saturday off, and a few demo holidays (the server's seed_calendar has the full list).
+const MOCK_HOLIDAYS: [string, string, string][] = [
+  ["2026-12-25", "2026-12-25", "عيد الميلاد المجيد"],
+  ["2027-01-01", "2027-01-01", "رأس السنة الميلادية"],
+  ["2027-03-09", "2027-03-12", "عيد الفطر"],
+  ["2027-04-17", "2027-04-17", "عيد الجلاء"],
+  ["2027-05-01", "2027-05-01", "عيد العمال"],
+];
+
+/** The server counts holidays and working hours too; the mock skips the weekly days off only. */
+function expectedDate({ query }: MockRequest): MockResponse {
+  const days = Number(query.get("days")) || 1;
+  const start = new Date();
+  const due = new Date(start);
+  for (let left = days; left > 0;) {
+    due.setDate(due.getDate() + 1);
+    if (![5, 6].includes(due.getDay())) left -= 1;
+  }
+  return ok(
+    {
+      expected: {
+        start: start.toISOString(),
+        working_days: days,
+        due_at: due.toISOString(),
+        calendar_days: Math.round((due.getTime() - start.getTime()) / 86_400_000),
+        daily_working_minutes: 420,
+      },
+    },
+    "Expected completion",
+  );
+}
+
+function calendarMonth({ query }: MockRequest): MockResponse {
+  const year = Number(query.get("year"));
+  const month = Number(query.get("month"));
+  if (!year || !month || month < 1 || month > 12)
+    errors.validation({ year: ["A valid year and month are required."] });
+  const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const days = Array.from({ length: last }, (_, index) => {
+    const date = new Date(Date.UTC(year, month - 1, index + 1));
+    const iso = date.toISOString().slice(0, 10);
+    const weekday = (date.getUTCDay() + 6) % 7; // Monday 0 … Sunday 6, as on the server
+    const holidays = MOCK_HOLIDAYS.filter(([from, to]) => from <= iso && iso <= to);
+    const kind = holidays.length ? "HOLIDAY" : weekday === 4 || weekday === 5 ? "WEEKEND" : "WORKING";
+    return {
+      date: iso,
+      weekday,
+      kind,
+      entries: holidays.map(([, , name], i) => ({ id: i + 1, name, entry_type: "HOLIDAY" })),
+    };
+  });
+  const settings = db.state.centerSettings;
+  return ok(
+    {
+      calendar: {
+        year,
+        month,
+        work_start: settings.work_start.slice(0, 5),
+        work_end: settings.work_end.slice(0, 5),
+        weekend_days: [4, 5],
+        working_days: days.filter((day) => day.kind === "WORKING").length,
+        days,
+      },
+    },
+    "Working calendar",
+  );
+}
+
 export const centerSettingsRoutes: Route[] = [
+  ["GET", /^\/center-settings\/calendar\/$/, calendarMonth],
+  ["GET", /^\/center-settings\/calendar\/expected-date\/$/, expectedDate],
   ["GET", /^\/center-settings\/$/, get],
   ["PUT", /^\/center-settings\/$/, update],
   ["GET", /^\/center-settings\/integrations\/$/, getIntegrations],

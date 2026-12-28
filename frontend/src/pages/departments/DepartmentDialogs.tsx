@@ -34,6 +34,7 @@ import { errorMessage, fieldErrorMessages } from "@/lib/error-messages";
 import { formatNumber } from "@/lib/format";
 import { requiredText } from "@/lib/schemas";
 import { toast } from "@/lib/toast";
+import { tx } from "@/lib/data-text";
 
 import { DepartmentFields, useDepartmentForm } from "./DepartmentForm";
 
@@ -105,8 +106,8 @@ export function DepartmentStatusDialog({ department, open, onClose }: DialogProp
       open={open}
       title={
         suspending
-          ? t("departments.suspendTitle", { name: department.name })
-          : t("departments.activateTitle", { name: department.name })
+          ? t("departments.suspendTitle", { name: tx(department) })
+          : t("departments.activateTitle", { name: tx(department) })
       }
       confirmLabel={suspending ? t("departments.actions.SUSPEND") : t("departments.actions.ACTIVATE")}
       tone={suspending ? "danger" : "primary"}
@@ -181,7 +182,7 @@ export function DeleteDepartmentDialog({ department, open, onClose }: DialogProp
   return (
     <ConfirmDialog
       open={open}
-      title={t("departments.deleteTitle", { name: department.name })}
+      title={t("departments.deleteTitle", { name: tx(department) })}
       confirmLabel={t("departments.actions.DELETE")}
       tone="danger"
       loading={remove.isPending}
@@ -232,7 +233,7 @@ export function ArchiveDepartmentDialog({ department, open, onClose }: DialogPro
   return (
     <ConfirmDialog
       open={open}
-      title={t("departments.archiveTitle", { name: department.name })}
+      title={t("departments.archiveTitle", { name: tx(department) })}
       confirmLabel={t("departments.actions.ARCHIVE")}
       tone="danger"
       loading={archive.isPending}
@@ -358,7 +359,7 @@ export function RemoveManagerDialog({
             <FormField control={control} name="target" label={t("users.transferTarget")} select required>
               {targets.map((item) => (
                 <MenuItem key={item.id} value={String(item.id)}>
-                  {item.name}
+                  {tx(item)}
                 </MenuItem>
               ))}
             </FormField>

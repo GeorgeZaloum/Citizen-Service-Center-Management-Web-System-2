@@ -14,6 +14,8 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { useMyComplaint, useMyComplaints } from "@/features/feedback/hooks";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { ComplaintStatusChip } from "@/pages/complaints/ComplaintStatusChip";
+import { tx } from "@/lib/data-text";
+import { useColumnFilters, useRememberFilters } from "@/hooks/use-column-filters";
 
 import { PageLoader, Section } from "./RequestParts";
 
@@ -22,13 +24,17 @@ export default function MyComplaintsPage() {
   const { t } = useTranslation("feedback");
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  const columnFilters = useColumnFilters("my-complaints");
   const complaints = useMyComplaints({
+    ...columnFilters.params,
     page: Number(params.get("page")) || 1,
     page_size: Number(params.get("page_size")) || 20,
   });
+  useRememberFilters("my-complaints", complaints.data?.filters, columnFilters.remember);
   const columns: Column<MyComplaint>[] = [
     {
       key: "number",
+      filterKey: "number",
       header: t("mine.number"),
       render: (row) => (
         <Typography fontWeight={600} dir="ltr" sx={{ textAlign: "start" }}>
@@ -38,30 +44,49 @@ export default function MyComplaintsPage() {
     },
     {
       key: "request",
+      filterKey: "reference_number",
       header: t("mine.request"),
       render: (row) => (
         <Box>
-          <Typography dir="ltr" sx={{ textAlign: "start" }}>
+          <Typography
+            dir="ltr"
+            sx={{
+              textAlign: "start",
+              whiteSpace: "nowrap",
+              fontFamily: "ui-monospace, Consolas, monospace",
+              fontSize: "0.86rem",
+            }}
+          >
             {row.reference_number}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {row.service_name}
+            {tx(row, "service_name")}
           </Typography>
         </Box>
       ),
     },
     {
       key: "subject",
+      filterKey: "subject_type",
+      choiceLabel: (value: string) => t(`subject.${value}`),
       header: t("mine.subject"),
       hideOnMobile: true,
       render: (row) => t(`subject.${row.subject_type}`),
     },
     {
       key: "status",
+      filterKey: "status",
+      choiceLabel: (value: string) => t(`status.${value}`),
       header: t("mine.status"),
       render: (row) => <ComplaintStatusChip status={row.status ?? "OPEN"} />,
     },
-    { key: "date", header: t("mine.date"), hideOnMobile: true, render: (row) => formatDate(row.created_at) },
+    {
+      key: "date",
+      filterKey: "created_at",
+      header: t("mine.date"),
+      hideOnMobile: true,
+      render: (row) => formatDate(row.created_at),
+    },
   ];
   return (
     <>
@@ -70,6 +95,7 @@ export default function MyComplaintsPage() {
         caption={t("mine.title")}
         columns={columns}
         rows={complaints.data?.items}
+        {...columnFilters.tableProps(complaints.data?.filters)}
         getRowId={(row) => row.id}
         loading={complaints.isPending}
         error={complaints.isError ? complaints.error : undefined}

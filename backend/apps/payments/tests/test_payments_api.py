@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 from unittest import mock
 
 from django.test import override_settings
@@ -10,6 +10,7 @@ from rest_framework.test import APIClient, APITestCase
 from apps.accounts.tests.helpers import error_code, logged_in_client, make_department, make_user
 from apps.archive.models import ArchivedRequest
 from apps.audit.models import ActivityLog
+from apps.center_settings.services import WorkingCalendarService
 from apps.payments.models import Payment
 from apps.requests.models import Request
 from apps.requests.tests.helpers import make_request
@@ -169,7 +170,11 @@ class ProcessingNeedsPaymentTests(PaymentTestCase):
         self.assertEqual(self.decisions(), ["REJECT"])
         response = self.staff.post(
             reverse("requests-complete", args=[self.request.id]),
-            {"appointment_at": (timezone.now() + timedelta(days=1)).isoformat()},
+            {
+                "appointment_at": timezone.make_aware(
+                    datetime.combine(WorkingCalendarService.next_working_day(), time(10, 0))
+                ).isoformat()
+            },
             format="json",
         )
         self.assertEqual((response.status_code, error_code(response)), (409, "payment_not_confirmed"))

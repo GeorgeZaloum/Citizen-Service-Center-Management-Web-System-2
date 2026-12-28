@@ -5,6 +5,7 @@ from apps.archive.services import ArchiveService
 from apps.audit.models import ActivityLog
 from apps.audit.services import AuditService
 from apps.center_settings.repositories import CenterSettingsRepository
+from apps.center_settings.services import WorkingCalendarService
 from apps.notifications.models import Notification
 from apps.notifications.services import NotificationService
 from apps.payments.selectors import is_payment_settled
@@ -133,7 +134,7 @@ class RequestDecisionService:
 
     @staticmethod
     def _check_appointment(appointment_at):
-        """UC-32 4b: in the future and inside the center's working hours (UC-19)."""
+        """UC-32 4b: in the future, inside the working hours (UC-19), on a working day of the calendar."""
         local = timezone.localtime(appointment_at)
         center = CenterSettingsRepository.get()
         errors = []
@@ -144,6 +145,9 @@ class RequestDecisionService:
                 f"The appointment must be within the working hours "
                 f"({center.work_start:%H:%M} – {center.work_end:%H:%M})."
             )
+        if not WorkingCalendarService.schedule().is_working_day(local.date()):
+            # The professor's note: a collection appointment never falls on a weekend or an official holiday.
+            errors.append("The appointment falls on a weekly day off or an official holiday.")
         if errors:
             raise ValidationFailed(code="invalid_appointment", details={"appointment_at": errors})
 
@@ -187,14 +191,11 @@ class RequestDecisionService:
         """Rejected and completed requests become read-only (final statuses) and enter the archive."""
         if to_status == Request.STATUS_REJECTED:
             PaymentService.settle_closed_request(actor=actor, request=request, reason="request rejected", ip=ip)
+        extra = dict(attrs)
         if result_document is not None:
-            result_document.seek(0)
-            request.result_document.save(result_document.name, result_document, save=False)
-            attrs = {**attrs, "result_document": request.result_document}
-        RequestRepository.save(request, closed_at=timezone.now(), **attrs)
-        extra = {key: value for key, value in attrs.items() if key != "result_document"}
-        if result_document is not None:
+            RequestRepository.store_result_document(request, result_document)
             extra["result_document"] = True
+        RequestRepository.save(request, closed_at=timezone.now(), **attrs)
         RequestStatusService.move(actor, request, to_status, action, note, ip, extra=extra)
         ArchiveService.archive_request(request=request, actor=actor)
         NotificationService.notify_citizen(event, request, reason=note)

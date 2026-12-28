@@ -1,5 +1,5 @@
-import DarkModeRounded from "@mui/icons-material/DarkModeRounded";
-import LightModeRounded from "@mui/icons-material/LightModeRounded";
+import DarkModeRounded from "@mui/icons-material/DarkModeOutlined";
+import LightModeRounded from "@mui/icons-material/LightModeOutlined";
 import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";
 import { useTranslation } from "react-i18next";

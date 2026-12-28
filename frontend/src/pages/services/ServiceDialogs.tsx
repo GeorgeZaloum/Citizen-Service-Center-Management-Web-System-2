@@ -45,6 +45,7 @@ import { errorMessage } from "@/lib/error-messages";
 import { optionalText, requiredText } from "@/lib/schemas";
 import { toast } from "@/lib/toast";
 import { toServiceRequest, useServiceInfoForm } from "@/features/services/service-form";
+import { tx } from "@/lib/data-text";
 
 import { ServiceInfoFields } from "./ServiceInfoForm";
 
@@ -441,7 +442,7 @@ export function PreviewDialog({
                 {preview.data.name}
               </Typography>
               <Typography color="text.secondary" sx={{ mb: 1 }}>
-                {preview.data.department_name} · {daysLabel(t, preview.data.completion_days)} ·{" "}
+                {tx(preview.data, "department_name")} · {daysLabel(t, preview.data.completion_days)} ·{" "}
                 {costLabel(t, preview.data)}
               </Typography>
               <Typography>{preview.data.description}</Typography>

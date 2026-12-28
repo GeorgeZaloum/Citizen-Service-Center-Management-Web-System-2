@@ -3,6 +3,7 @@ from django.db.models import Count, Prefetch, Q, QuerySet
 from apps.accounts.models import User
 from apps.departments.models import Department
 from shared.constants import ACCOUNT_ACTIVE, ROLE_DEPT_MANAGER, ROLE_EMPLOYEE
+from shared.filters import ChoiceColumn, ColumnFilterSet, DateColumn, NumberColumn, TextColumn
 
 
 def _with_members(queryset) -> QuerySet[Department]:
@@ -18,10 +19,26 @@ def _with_members(queryset) -> QuerySet[Department]:
     )
 
 
-def departments_queryset(*, status=None, search=None) -> QuerySet[Department]:
+DEPARTMENT_COLUMNS = ColumnFilterSet(
+    {
+        "name": TextColumn("name"),
+        "authority": TextColumn("authority"),
+        "status": ChoiceColumn("status", Department.STATUS_CHOICES),
+        "employee_count": NumberColumn("employee_count"),
+        "featured_order": NumberColumn("featured_order"),
+        "created_at": DateColumn("created_at"),
+    },
+    default_ordering=["name"],
+)
+
+
+def departments_queryset(*, status=None, search=None, include_archived=False) -> QuerySet[Department]:
     """UC-14 list: archived departments are hidden unless asked for explicitly (UC-12)."""
     queryset = _with_members(Department.objects.all())
-    queryset = queryset.filter(status=status) if status else queryset.exclude(status=Department.STATUS_ARCHIVED)
+    if status:
+        queryset = queryset.filter(status=status)
+    elif not include_archived:
+        queryset = queryset.exclude(status=Department.STATUS_ARCHIVED)
     if search:
         queryset = queryset.filter(name__icontains=search)
     return queryset.order_by("name")
@@ -29,6 +46,15 @@ def departments_queryset(*, status=None, search=None) -> QuerySet[Department]:
 
 def get_department(department_id: int):
     return _with_members(Department.objects.filter(id=department_id)).first()
+
+
+def featured_departments() -> QuerySet[Department]:
+    """The departments on the landing page, in their display order."""
+    return Department.objects.filter(featured_order__isnull=False).order_by("featured_order")
+
+
+def departments_by_ids(department_ids) -> dict[int, Department]:
+    return {department.id: department for department in Department.objects.filter(id__in=list(department_ids))}
 
 
 def department_employees(department_id: int) -> QuerySet[User]:

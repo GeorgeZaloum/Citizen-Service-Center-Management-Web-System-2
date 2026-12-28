@@ -1,14 +1,14 @@
-import AssignmentRounded from "@mui/icons-material/AssignmentRounded";
-import BadgeRounded from "@mui/icons-material/BadgeRounded";
-import DesignServicesRounded from "@mui/icons-material/DesignServicesRounded";
-import HistoryRounded from "@mui/icons-material/HistoryRounded";
-import InsightsRounded from "@mui/icons-material/InsightsRounded";
-import MoveToInboxRounded from "@mui/icons-material/MoveToInboxRounded";
-import PersonAddRounded from "@mui/icons-material/PersonAddRounded";
-import PersonOffRounded from "@mui/icons-material/PersonOffRounded";
-import ReportProblemRounded from "@mui/icons-material/ReportProblemRounded";
-import SummarizeRounded from "@mui/icons-material/SummarizeRounded";
-import WarningAmberRounded from "@mui/icons-material/WarningAmberRounded";
+import AssignmentRounded from "@mui/icons-material/AssignmentOutlined";
+import BadgeRounded from "@mui/icons-material/BadgeOutlined";
+import DesignServicesRounded from "@mui/icons-material/DesignServicesOutlined";
+import HistoryRounded from "@mui/icons-material/HistoryOutlined";
+import InsightsRounded from "@mui/icons-material/InsightsOutlined";
+import MoveToInboxRounded from "@mui/icons-material/MoveToInboxOutlined";
+import PersonAddRounded from "@mui/icons-material/PersonAddOutlined";
+import PersonOffRounded from "@mui/icons-material/PersonOffOutlined";
+import ReportProblemRounded from "@mui/icons-material/ReportProblemOutlined";
+import SummarizeRounded from "@mui/icons-material/SummarizeOutlined";
+import WarningAmberRounded from "@mui/icons-material/WarningAmberOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Grid from "@mui/material/Grid2";
@@ -24,6 +24,9 @@ import { useComplaints } from "@/features/feedback/hooks";
 import { useStalled } from "@/features/reports/hooks";
 import { useRequests } from "@/features/requests/hooks";
 import { useUsers } from "@/features/users/hooks";
+import { tx } from "@/lib/data-text";
+
+import { HomeTrendCard } from "./HomeTrendCard";
 
 /** Department Manager home: real counts of the department (staff, requests, stalled requests, complaints). */
 export default function ManagerHomePage() {
@@ -76,27 +79,35 @@ export default function ManagerHomePage() {
   return (
     <>
       <WelcomeBanner
-        body={t("home.managerBody", { department: user?.department?.name ?? "" })}
+        body={t("home.managerBody", { department: tx(user?.department) })}
         actions={
           <Button
             variant="contained"
             component={RouterLink}
             to="/manager/employees/new"
             startIcon={<PersonAddRounded />}
-            sx={{ bgcolor: "background.paper", color: "primary.main", "&:hover": { bgcolor: "gold.soft" } }}
           >
             {t("users.addEmployee")}
           </Button>
         }
       />
-      <Grid container spacing={3}>
-        {stats.map((stat) => (
-          <Grid key={stat.to} size={{ xs: 12, sm: 6, lg: 4, xl: 2.4 }}>
-            <StatCard label={stat.label} value={stat.value} icon={stat.icon} tone={stat.tone} to={stat.to} />
+      {/* The two figures that need action first, large; the rest in a compact row. */}
+      <Grid container spacing={2}>
+        {stats.map((stat, index) => (
+          <Grid key={stat.to} size={index < 2 ? { xs: 12, sm: 6 } : { xs: 4 }}>
+            <StatCard
+              label={stat.label}
+              value={stat.value}
+              icon={stat.icon}
+              tone={stat.tone}
+              to={stat.to}
+              size={index < 2 ? "feature" : "compact"}
+            />
           </Grid>
         ))}
       </Grid>
-      <Typography variant="h6" component="h2" sx={{ mt: 4, mb: 1.5 }}>
+      <HomeTrendCard dashboardPath="/manager/dashboard" />
+      <Typography variant="subtitle1" component="h2" sx={{ mt: 4, mb: 1.5 }}>
         {t("home.quickActions")}
       </Typography>
       <Box

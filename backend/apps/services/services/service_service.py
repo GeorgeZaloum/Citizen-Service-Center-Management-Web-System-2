@@ -6,6 +6,7 @@ from apps.departments.models import Department
 from apps.services.models import Service
 from apps.services.repositories import ServiceRepository, ServiceStampRepository, StampTypeRepository
 from apps.services.selectors import get_visible_service
+from apps.translation.services import TRANSLATION_MACHINE, TRANSLATION_REVIEWED, TranslationService
 from shared.constants import ROLE_DEPT_MANAGER, ROLE_SYSTEM_ADMIN
 from shared.exceptions import BusinessRuleViolation, InvalidStateTransition, ResourceNotFound, ValidationFailed
 from shared.utils import changed_values, snapshot
@@ -13,7 +14,9 @@ from shared.utils import changed_values, snapshot
 from .service_version_service import ServiceVersionService
 
 SERVICE_FIELDS = ["name", "description", "completion_days", "fee", "stamp_value", "status"]
-EDITABLE_FIELDS = ["name", "description", "completion_days", "fee", "stamp_value"]  # stamp_value follows the stamps
+# stamp_value follows the stamps
+EDITABLE_FIELDS = ["name", "description", "name_en", "description_en", "completion_days", "fee", "stamp_value"]
+TEXT_PAIRS = {"name": "name_en", "description": "description_en"}
 
 
 class ServiceService:
@@ -65,20 +68,42 @@ class ServiceService:
     # ------------------------------------------------------------------ UC-20
     @staticmethod
     @transaction.atomic
-    def create_service(*, actor, name, description, completion_days, fee=0, stamps=(), is_free=False, ip=None):
+    def create_service(
+        *,
+        actor,
+        name,
+        description,
+        completion_days,
+        fee=0,
+        stamps=(),
+        is_free=False,
+        name_en=None,
+        description_en=None,
+        ip=None,
+    ):
         """A new service is a draft of the manager's department, not shown in the catalog.
 
         `stamps` is a list of {stamp_type_id, quantity}; their total becomes the stamp value
-        (FR-SRV-04). "Free of charge" means no fee and no stamps.
+        (FR-SRV-04). "Free of charge" means no fee and no stamps. The English (`name_en`,
+        `description_en`) is machine-translated unless the manager wrote it.
         """
         if not actor.department_id:
             raise BusinessRuleViolation("You are not linked to a department.", code="manager_without_department")
         ServiceService._ensure_name_available(actor.department_id, name)
         items = [] if is_free else ServiceService._stamp_items(stamps)
+        texts = {"name": name.strip(), "description": description.strip()}
+        given = {
+            key: value.strip() for key, value in (("name_en", name_en), ("description_en", description_en)) if value
+        }
+        translated, status = TranslationService.fill({**texts, **given}, TEXT_PAIRS)
+        translated.update(given)
         service = ServiceRepository.create(
             department_id=actor.department_id,
-            name=name.strip(),
-            description=description.strip(),
+            name=texts["name"],
+            description=texts["description"],
+            name_en=translated.get("name_en", ""),
+            description_en=translated.get("description_en", ""),
+            translation_status=status or TRANSLATION_MACHINE,
             completion_days=completion_days,
             fee=0 if is_free else fee,
             stamp_value=sum(stamp.price * quantity for stamp, quantity in items),
@@ -90,14 +115,20 @@ class ServiceService:
         return service
 
     @staticmethod
-    def _stamp_items(stamps):
-        """Validates the chosen stamps: known kinds, each kind once, 1 – 99 of each."""
+    def _stamp_items(stamps, *, allowed_inactive=()):
+        """Validates the chosen stamps: known kinds, each kind once, 1 – 99 of each, and active
+        (a deactivated kind the service already had may stay until it is replaced)."""
         ids = [item["stamp_type_id"] for item in stamps]
         if len(ids) != len(set(ids)):
             raise ValidationFailed(details={"stamps": ["Each stamp kind can be chosen once."]})
         known = StampTypeRepository.by_ids(ids)
         if missing := [stamp_id for stamp_id in ids if stamp_id not in known]:
             raise ValidationFailed(details={"stamps": [f"Unknown stamp kind: {missing[0]}."]})
+        inactive = [known[i].name for i in ids if not known[i].is_active and i not in allowed_inactive]
+        if inactive:
+            raise ValidationFailed(
+                details={"stamps": [f"The stamp kind is no longer in use: {inactive[0]}."]}, code="stamp_inactive"
+            )
         return [(known[item["stamp_type_id"]], item["quantity"]) for item in stamps]
 
     @staticmethod
@@ -122,14 +153,20 @@ class ServiceService:
             for field, value in attrs.items()
             if field in EDITABLE_FIELDS
         }
+        translated, translation = TranslationService.fill(changes, TEXT_PAIRS, before=before)
+        changes.update(translated)
         if attrs.get("is_free"):
             changes["fee"] = 0
             attrs = {**attrs, "stamps": []}
         if "stamps" in attrs:
-            items = ServiceService._stamp_items(attrs["stamps"])
+            current = {stamp.stamp_type_id for stamp in ServiceStampRepository.of(service)}
+            items = ServiceService._stamp_items(attrs["stamps"], allowed_inactive=current)
             changes["stamp_value"] = sum(stamp.price * quantity for stamp, quantity in items)
             changes["stamps"] = [{"code": stamp.code, "quantity": quantity} for stamp, quantity in items]
         old_value, new_value = changed_values(before, {**before, **changes})
+        status = ServiceService._translation_status_after(service, attrs, new_value, translation)
+        if status != service.translation_status:
+            ServiceRepository.save(service, translation_status=status)
         if new_value:
             if "stamps" in new_value:
                 ServiceStampRepository.replace(service, items)
@@ -144,6 +181,47 @@ class ServiceService:
                 ip=ip,
             )
         return service
+
+    @staticmethod
+    def _translation_status_after(service, attrs, new_value, translation):
+        """A new machine translation needs reading again; `translation_reviewed` is the manager's word
+        that every English text of the service has been read."""
+        if attrs.get("translation_reviewed"):
+            if missing := ServiceService.missing_english(service, pending=new_value):
+                raise ValidationFailed(
+                    details={"translation": [f"Write the English first: {', '.join(missing)}."]},
+                    code="translation_incomplete",
+                )
+            return TRANSLATION_REVIEWED
+        if translation:
+            return translation
+        if attrs.get("translation_reviewed") is False:
+            return TRANSLATION_MACHINE
+        return service.translation_status
+
+    @staticmethod
+    def missing_english(service, *, pending=None):
+        """The texts of the service still without English (names of the parts, for the message)."""
+        pending = pending or {}
+        missing = []
+        for arabic, english in TEXT_PAIRS.items():
+            if getattr(service, arabic) and not pending.get(english, getattr(service, english)).strip():
+                missing.append(english)
+        for field in service.fields.all():
+            if not field.label_en.strip():
+                missing.append(f"field «{field.label}»")
+            elif field.options and len([o for o in field.options_en if str(o).strip()]) != len(field.options):
+                missing.append(f"options of «{field.label}»")
+        for attachment in service.required_attachments.all():
+            if not attachment.name_en.strip():
+                missing.append(f"attachment «{attachment.name}»")
+        return missing
+
+    @staticmethod
+    def mark_translated(service, status):
+        """A field or attachment was machine-translated (or failed): the service needs reviewing again."""
+        if status and service.translation_status != status:
+            ServiceRepository.save(service, translation_status=status)
 
     @staticmethod
     def _stamps_snapshot(service):
@@ -164,6 +242,21 @@ class ServiceService:
         ServiceService._ensure_department_active(
             service, "Services cannot be published while the department is suspended."
         )
+        if service.translation_status != TRANSLATION_REVIEWED:
+            raise BusinessRuleViolation(
+                "Review the English translation before publishing.",
+                code="translation_not_reviewed",
+                details={
+                    "translation_status": service.translation_status,
+                    "missing": ServiceService.missing_english(service),
+                },
+            )
+        if inactive := [
+            stamp.stamp_type.name for stamp in ServiceStampRepository.of(service) if not stamp.stamp_type.is_active
+        ]:
+            raise BusinessRuleViolation(
+                f"Replace the stamp kind that is no longer in use: {inactive[0]}.", code="stamp_inactive"
+            )
         ServiceRepository.save(service, status=Service.STATUS_ACTIVE)
         version = ServiceVersionService.save_new_version(service=service, actor=actor)
         ServiceService._log(

@@ -1,0 +1,23 @@
+{
+ "ridges": [
+  "landing/misty-ridges.jpg",
+  "طيف الجبال عند الشروق.jpg — Nabil Mohamad, Wikimedia Commons, CC BY-SA 4.0",
+  "same file as the project's own frontend/public/landing"
+ ],
+ "textures": "Poly Haven CC0: painted_plaster_wall, studio_small_09",
+ "life": [
+  [
+   "baby, married, home, record",
+   "StockSnap CC0"
+  ],
+  [
+   "car",
+   "rawpixel CC0"
+  ],
+  [
+   "shop",
+   "Aleppo Souk, Flickr, CC0",
+   "https://live.staticflickr.com/5762/21261015865_6fd0aa6ddc_b.jpg"
+  ]
+ ]
+}

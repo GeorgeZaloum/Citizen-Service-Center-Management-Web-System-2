@@ -17,6 +17,8 @@ class RequiredAttachment(models.Model):
     service = models.ForeignKey("services.Service", on_delete=models.CASCADE, related_name="required_attachments")
     name = models.CharField(max_length=150)
     description = models.CharField(max_length=300, blank=True, default="")
+    name_en = models.CharField(max_length=200, blank=True, default="")
+    description_en = models.CharField(max_length=400, blank=True, default="")
     allowed_types = models.JSONField(default=list)
     max_size_mb = models.PositiveSmallIntegerField()
     is_required = models.BooleanField(default=True)

@@ -4,13 +4,13 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-from .errors import ReportFileError
+from .report_writer import ReportFileError, ReportWriter
 
 HEADER_FILL = PatternFill("solid", fgColor="0B5D3B")
 TOTAL_FILL = PatternFill("solid", fgColor="F8F6F0")
 
 
-class ExcelWriter:
+class ExcelWriter(ReportWriter):
     """Adapter to openpyxl: one right-to-left sheet with the title, the filters, the rows and the totals."""
 
     @staticmethod

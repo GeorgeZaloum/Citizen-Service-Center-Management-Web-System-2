@@ -1,6 +1,7 @@
 import type {
   ApplyState,
   CatalogDepartment,
+  FeaturedDepartment,
   CatalogParams,
   CatalogService,
   CatalogServiceDetail,
@@ -14,6 +15,10 @@ import type {
   ServiceUpdateRequest,
   ServiceWriteRequest,
   StampType,
+  StampTypeAdmin,
+  StampTypeUpdate,
+  StampTypeWrite,
+  StampUsage,
 } from "@/api/contracts";
 import { ENDPOINTS } from "@/api/endpoints";
 import { api, cleanParams, toPaginated } from "@/api/http-client";
@@ -98,15 +103,72 @@ export async function setServiceStatus(id: number, input: ServiceStatusRequest):
   return (await api.patch<ServiceEnvelope>(ENDPOINTS.serviceStatus(id), input)).data.service;
 }
 
-/** FR-SRV-04: the stamp kinds and their unit prices in new Syrian pounds. */
-export async function listStampTypes(): Promise<StampType[]> {
-  return (await api.get<{ stamp_types: StampType[] }>(ENDPOINTS.stampTypes)).data.stamp_types;
+/** FR-SRV-04: the stamp kinds and their unit prices in new Syrian pounds (the active ones for a manager,
+ * all of them with their use for the System Administrator). */
+export async function listStampTypes(): Promise<StampTypeAdmin[]> {
+  return (await api.get<{ stamp_types: StampTypeAdmin[] }>(ENDPOINTS.stampTypes)).data.stamp_types;
 }
+
+type StampEnvelope = { stamp_type: StampTypeAdmin; services_repriced?: number };
+
+export async function createStampType(input: StampTypeWrite): Promise<StampTypeAdmin> {
+  return (await api.post<StampEnvelope>(ENDPOINTS.stampTypes, input)).data.stamp_type;
+}
+
+/** A new price is applied to every service that uses the kind; returns how many were repriced. */
+export async function updateStampType(id: number, input: StampTypeUpdate): Promise<StampEnvelope> {
+  return (await api.patch<StampEnvelope>(ENDPOINTS.stampType(id), input)).data;
+}
+
+export async function setStampTypeActive(id: number, isActive: boolean): Promise<StampTypeAdmin> {
+  return (await api.post<StampEnvelope>(ENDPOINTS.stampTypeStatus(id), { is_active: isActive })).data
+    .stamp_type;
+}
+
+export async function deleteStampType(id: number): Promise<void> {
+  await api.delete(ENDPOINTS.stampType(id));
+}
+
+export async function getStampUsage(id: number): Promise<StampUsage[]> {
+  return (await api.get<{ services: StampUsage[] }>(ENDPOINTS.stampTypeUsage(id))).data.services;
+}
+
+export async function uploadStampImage(id: number, file: File): Promise<StampTypeAdmin> {
+  const body = new FormData();
+  body.append("image", file);
+  return (await api.put<StampEnvelope>(ENDPOINTS.stampTypeImage(id), body)).data.stamp_type;
+}
+
+export async function removeStampImage(id: number): Promise<StampTypeAdmin> {
+  return (await api.delete<StampEnvelope>(ENDPOINTS.stampTypeImage(id))).data.stamp_type;
+}
+
+/** The English the engine suggests for Arabic texts, nothing saved (shown in the form to correct). */
+export async function previewTranslation(
+  texts: string[],
+): Promise<{ translations: string[]; status: string }> {
+  type Result = { result: { translations: string[]; status: string } };
+  return (await api.post<Result>(ENDPOINTS.translationPreview, { texts })).data.result;
+}
+
+export type { StampType };
 
 /** UC-27: public, no login needed. */
 /** The active departments with their number of active services (landing page and catalog filter). */
 export async function listCatalogDepartments(): Promise<CatalogDepartment[]> {
   return (await api.get<{ departments: CatalogDepartment[] }>(ENDPOINTS.catalogDepartments)).data.departments;
+}
+
+/** The departments the System Administrator chose for the landing page, in their order (at most three). */
+export async function listFeaturedDepartments(): Promise<FeaturedDepartment[]> {
+  const envelope = await api.get<{ departments: FeaturedDepartment[] }>(
+    ENDPOINTS.featuredDepartments,
+    undefined,
+    {
+      skipSessionExpiry: true,
+    },
+  );
+  return envelope.data.departments;
 }
 
 export async function listCatalog(params: CatalogParams = {}): Promise<Paginated<CatalogService>> {

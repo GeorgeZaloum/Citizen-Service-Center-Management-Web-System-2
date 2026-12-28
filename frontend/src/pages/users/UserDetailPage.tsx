@@ -1,10 +1,10 @@
-import EditRounded from "@mui/icons-material/EditRounded";
-import KeyRounded from "@mui/icons-material/KeyRounded";
-import LockClockRounded from "@mui/icons-material/LockClockRounded";
-import PersonOffRounded from "@mui/icons-material/PersonOffRounded";
-import PersonRounded from "@mui/icons-material/PersonRounded";
-import PersonSearchRounded from "@mui/icons-material/PersonSearchRounded";
-import SwapHorizRounded from "@mui/icons-material/SwapHorizRounded";
+import EditRounded from "@mui/icons-material/EditOutlined";
+import KeyRounded from "@mui/icons-material/KeyOutlined";
+import LockClockRounded from "@mui/icons-material/LockClockOutlined";
+import PersonOffRounded from "@mui/icons-material/PersonOffOutlined";
+import PersonRounded from "@mui/icons-material/PersonOutlined";
+import PersonSearchRounded from "@mui/icons-material/PersonSearchOutlined";
+import SwapHorizRounded from "@mui/icons-material/SwapHorizOutlined";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -31,6 +31,7 @@ import { StatusChip } from "@/components/common/StatusChip";
 import { useCurrentUser } from "@/features/auth";
 import { useUser } from "@/features/users/hooks";
 import { formatDate, formatDateTime } from "@/lib/format";
+import { tx } from "@/lib/data-text";
 
 import { allowedUserActions, USERS_BASE, type ManagerScope } from "./scope";
 import { EditUserDialog, ResetPasswordDialog, TransferUserDialog, UserStatusDialog } from "./UserDialogs";
@@ -141,10 +142,10 @@ export default function UserDetailPage({ scope }: { scope: ManagerScope }) {
                     value:
                       target.department && scope === "admin" ? (
                         <Link component={RouterLink} to={`/admin/departments/${target.department.id}`}>
-                          {target.department.name}
+                          {tx(target.department)}
                         </Link>
                       ) : (
-                        (target.department?.name ?? "—")
+                        tx(target.department) || "—"
                       ),
                   },
                   { label: t("fields.job_title"), value: target.job_title || "—" },

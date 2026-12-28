@@ -1,4 +1,4 @@
-import PrintRounded from "@mui/icons-material/PrintRounded";
+import PrintRounded from "@mui/icons-material/PrintOutlined";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -23,6 +23,7 @@ import { useCenterSettings } from "@/features/center-settings/hooks";
 import { useMoney } from "@/features/my-requests/format";
 import { useReceipt } from "@/features/payments/hooks";
 import { formatDateTime, formatNumber } from "@/lib/format";
+import { tx } from "@/lib/data-text";
 
 import { PageLoader } from "./RequestParts";
 
@@ -75,8 +76,8 @@ export default function ReceiptPage() {
             items={[
               { label: t("receipt.number"), value: <span dir="ltr">{data.receipt_number}</span> },
               { label: t("receipt.reference"), value: <span dir="ltr">{data.reference_number}</span> },
-              { label: t("receipt.service"), value: data.service_name },
-              { label: t("receipt.department"), value: data.department_name },
+              { label: t("receipt.service"), value: tx(data, "service_name") },
+              { label: t("receipt.department"), value: tx(data, "department_name") },
               { label: t("receipt.paidAt"), value: formatDateTime(data.paid_at) },
               { label: t("receipt.gateway"), value: <span dir="ltr">{data.gateway}</span> },
             ]}
@@ -99,7 +100,7 @@ export default function ReceiptPage() {
               </TableRow>
               {data.stamps.map((stamp) => (
                 <TableRow key={stamp.code}>
-                  <TableCell>{stamp.name}</TableCell>
+                  <TableCell>{tx(stamp)}</TableCell>
                   <TableCell align="center">{stamp.quantity}</TableCell>
                   <TableCell align="center">{formatNumber(stamp.price)}</TableCell>
                   <TableCell align="left">{money(stamp.price * stamp.quantity)}</TableCell>

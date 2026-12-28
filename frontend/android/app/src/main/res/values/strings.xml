@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">مركز الخدمات</string>
+    <string name="title_activity_main">مركز الخدمات</string>
+    <string name="package_name">sy.gov.csc.citizen</string>
+    <string name="custom_url_scheme">sy.gov.csc.citizen</string>
+</resources>

@@ -1,12 +1,19 @@
-import CheckCircleRounded from "@mui/icons-material/CheckCircleRounded";
-import RemoveCircleOutlineRounded from "@mui/icons-material/RemoveCircleOutlineRounded";
+import CheckCircleRounded from "@mui/icons-material/CheckCircleOutlined";
+import ExpandMoreRounded from "@mui/icons-material/ExpandMoreOutlined";
+import RemoveCircleOutlineRounded from "@mui/icons-material/RemoveCircleOutlineOutlined";
+import SendRounded from "@mui/icons-material/SendOutlined";
+import Accordion from "@mui/material/Accordion";
+import AccordionDetails from "@mui/material/AccordionDetails";
+import AccordionSummary from "@mui/material/AccordionSummary";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Chip from "@mui/material/Chip";
 import FormControlLabel from "@mui/material/FormControlLabel";
+import Divider from "@mui/material/Divider";
 import Grid from "@mui/material/Grid2";
+import Link from "@mui/material/Link";
 import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
 import Switch from "@mui/material/Switch";
@@ -19,10 +26,15 @@ import type { IntegrationSettings, IntegrationSettingsRequest } from "@/api/cont
 import { ApiError } from "@/api/errors";
 import { ErrorState } from "@/components/common/ErrorState";
 import { PageHeader } from "@/components/common/PageHeader";
-import { useIntegrationSettings, useUpdateIntegrationSettings } from "@/features/center-settings/hooks";
+import {
+  useIntegrationSettings,
+  useSendTestEmail,
+  useUpdateIntegrationSettings,
+} from "@/features/center-settings/hooks";
 import { errorMessage, fieldErrorMessages } from "@/lib/error-messages";
 import { EMAIL_PATTERN } from "@/lib/validators";
 import { toast } from "@/lib/toast";
+import { joinOr } from "@/lib/format";
 
 type Secret = "stripe_secret_key" | "stripe_webhook_secret" | "smtp_password";
 const SECRETS: Secret[] = ["stripe_secret_key", "stripe_webhook_secret", "smtp_password"];
@@ -41,15 +53,20 @@ interface Values {
   smtp_username: string;
   smtp_use_tls: boolean;
   smtp_from_email: string;
+  smtp_from_name: string;
 }
+
+/** An empty mail server is filled in for Gmail, the case the guide on the page explains. */
+const GMAIL_HOST = "smtp.gmail.com";
 
 const toForm = (settings: IntegrationSettings): Values => ({
   stripe_publishable_key: settings.stripe_publishable_key ?? "",
-  smtp_host: settings.smtp_host ?? "",
+  smtp_host: settings.smtp_host || GMAIL_HOST,
   smtp_port: String(settings.smtp_port ?? 587),
   smtp_username: settings.smtp_username ?? "",
   smtp_use_tls: settings.smtp_use_tls ?? true,
   smtp_from_email: settings.smtp_from_email ?? "",
+  smtp_from_name: settings.smtp_from_name ?? "",
 });
 
 const EMPTY_SECRETS: Record<Secret, string> = {
@@ -94,7 +111,7 @@ export default function IntegrationSettingsPage() {
     for (const [field, prefixes] of Object.entries(PREFIXES)) {
       const value = keys[field].trim();
       if (value && !prefixes.some((prefix) => value.startsWith(prefix))) {
-        problems[field] = t("integrations.wrongPrefix", { prefix: prefixes.join(" أو ") });
+        problems[field] = t("integrations.wrongPrefix", { prefix: joinOr(prefixes) });
       }
     }
     const port = Number(form.smtp_port);
@@ -119,6 +136,7 @@ export default function IntegrationSettingsPage() {
       smtp_username: values.smtp_username.trim(),
       smtp_use_tls: values.smtp_use_tls,
       smtp_from_email: values.smtp_from_email.trim(),
+      smtp_from_name: values.smtp_from_name.trim(),
     };
     // A secret left out keeps its saved value; an empty string clears it.
     for (const secret of SECRETS) {
@@ -154,7 +172,7 @@ export default function IntegrationSettingsPage() {
     />
   );
 
-  const secretField = (secret: Secret, label: string) => {
+  const secretField = (secret: Secret, label: string, help?: { keep: string; new: string }) => {
     const data = settings.data;
     const isSet =
       secret === "smtp_password"
@@ -210,6 +228,7 @@ export default function IntegrationSettingsPage() {
           error={!!errors[secret]}
           helperText={
             errors[secret] ||
+            (help ? (isSet ? help.keep : help.new) : null) ||
             (PREFIXES[secret]
               ? t(isSet ? "integrations.keepHintPrefix" : "integrations.newHintPrefix", {
                   prefix: PREFIXES[secret].join(" / "),
@@ -262,34 +281,123 @@ export default function IntegrationSettingsPage() {
               </Typography>
             </Stack>,
           )}
-          {card(
-            t("integrations.smtp"),
-            t("integrations.smtpHint"),
-            <Grid container spacing={2}>
-              <Grid size={{ xs: 12, sm: 8 }}>{text("smtp_host", t("integrations.host"), { ltr: true })}</Grid>
-              <Grid size={{ xs: 12, sm: 4 }}>{text("smtp_port", t("integrations.port"), { ltr: true })}</Grid>
-              <Grid size={{ xs: 12, sm: 6 }}>
-                {text("smtp_username", t("integrations.username"), { ltr: true })}
-              </Grid>
-              <Grid size={{ xs: 12, sm: 6 }}>
-                {text("smtp_from_email", t("integrations.fromEmail"), { ltr: true })}
-              </Grid>
-              <Grid size={12}>{secretField("smtp_password", t("integrations.password"))}</Grid>
-              <Grid size={12}>
-                <FormControlLabel
-                  control={
-                    <Switch
-                      checked={values.smtp_use_tls}
-                      onChange={(event) =>
-                        setValues((current) => current && { ...current, smtp_use_tls: event.target.checked })
-                      }
-                    />
+          <Card component="section" aria-label={t("integrations.smtp")}>
+            <CardContent sx={{ p: { xs: 2.5, md: 3.5 } }}>
+              <Stack
+                direction="row"
+                spacing={2}
+                sx={{ justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", mb: 2.5 }}
+              >
+                <Box>
+                  <Typography variant="h6" component="h2">
+                    {t("integrations.smtp")}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {t("integrations.smtpHint")}
+                  </Typography>
+                </Box>
+                <Chip
+                  size="small"
+                  icon={
+                    settings.data?.smtp_configured ? <CheckCircleRounded /> : <RemoveCircleOutlineRounded />
                   }
-                  label={t("integrations.useTls")}
+                  color={settings.data?.smtp_configured ? "success" : "default"}
+                  label={
+                    settings.data?.smtp_configured
+                      ? t("integrations.smtpConnected")
+                      : t("integrations.smtpNotConnected")
+                  }
                 />
+              </Stack>
+              <Accordion disableGutters variant="outlined" sx={{ mb: 2.5, "&::before": { display: "none" } }}>
+                <AccordionSummary expandIcon={<ExpandMoreRounded />}>
+                  <Typography color="primary" fontWeight={600}>
+                    {t("integrations.guideTitle")}
+                  </Typography>
+                </AccordionSummary>
+                <AccordionDetails>
+                  <Typography fontWeight={600} gutterBottom>
+                    {t("integrations.guideIntro")}
+                  </Typography>
+                  <Box component="ol" sx={{ m: 0, ps: 3, "& li": { mb: 0.75 } }}>
+                    <li>{t("integrations.guide1")}</li>
+                    <li>
+                      {t("integrations.guide2")}{" "}
+                      <Link
+                        href="https://myaccount.google.com/apppasswords"
+                        target="_blank"
+                        rel="noreferrer"
+                        dir="ltr"
+                      >
+                        myaccount.google.com/apppasswords
+                      </Link>
+                    </li>
+                    <li>{t("integrations.guide3")}</li>
+                    <li>{t("integrations.guide4")}</li>
+                  </Box>
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                    {t("integrations.guideOther")}
+                  </Typography>
+                </AccordionDetails>
+              </Accordion>
+              <Grid container spacing={2}>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  {text("smtp_from_name", t("integrations.fromName"), {
+                    helper: t("integrations.fromNameHelp"),
+                  })}
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  {text("smtp_from_email", t("integrations.fromEmail"), {
+                    ltr: true,
+                    helper: t("integrations.fromEmailHelp"),
+                  })}
+                </Grid>
+                <Grid size={12}>
+                  {secretField("smtp_password", t("integrations.appPassword"), {
+                    keep: t("integrations.appPasswordKeep"),
+                    new: t("integrations.appPasswordHelp"),
+                  })}
+                </Grid>
               </Grid>
-            </Grid>,
-          )}
+              <Accordion disableGutters variant="outlined" sx={{ mt: 1, "&::before": { display: "none" } }}>
+                <AccordionSummary expandIcon={<ExpandMoreRounded />}>
+                  <Typography fontWeight={600}>{t("integrations.advanced")}</Typography>
+                </AccordionSummary>
+                <AccordionDetails>
+                  <Grid container spacing={2}>
+                    <Grid size={{ xs: 12, sm: 6 }}>
+                      {text("smtp_username", t("integrations.username"), {
+                        ltr: true,
+                        helper: t("integrations.usernameHelp"),
+                      })}
+                    </Grid>
+                    <Grid size={{ xs: 12, sm: 6 }}>
+                      {text("smtp_host", t("integrations.host"), { ltr: true })}
+                    </Grid>
+                    <Grid size={{ xs: 12, sm: 6 }}>
+                      {text("smtp_port", t("integrations.port"), { ltr: true })}
+                    </Grid>
+                    <Grid size={{ xs: 12, sm: 6 }}>
+                      <FormControlLabel
+                        control={
+                          <Switch
+                            checked={values.smtp_use_tls}
+                            onChange={(event) =>
+                              setValues(
+                                (current) => current && { ...current, smtp_use_tls: event.target.checked },
+                              )
+                            }
+                          />
+                        }
+                        label={t("integrations.useTls")}
+                      />
+                    </Grid>
+                  </Grid>
+                </AccordionDetails>
+              </Accordion>
+              <TestEmail ready={!!settings.data?.smtp_configured} />
+            </CardContent>
+          </Card>
           <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end" }}>
             <Button color="inherit" disabled={update.isPending} onClick={reset}>
               {tc("actions.cancel")}
@@ -300,6 +408,79 @@ export default function IntegrationSettingsPage() {
           </Box>
         </Stack>
       )}
+    </>
+  );
+}
+
+/** The mail server answers in English; the common causes get the page's own words. */
+function explainMailFailure(reason: string, t: (key: string) => string): string {
+  const text = reason.toLowerCase();
+  if (text.includes("not configured")) return t("integrations.failNotConfigured");
+  if (text.includes("535") || text.includes("username and password") || text.includes("authentication"))
+    return t("integrations.failLogin");
+  if (text.includes("timed out") || text.includes("getaddrinfo") || text.includes("connection"))
+    return t("integrations.failConnect");
+  return reason;
+}
+
+/** FR-SET-03: one test email through the saved mail server; disabled until it is saved. */
+function TestEmail({ ready }: { ready: boolean }) {
+  const { t } = useTranslation("requests");
+  const send = useSendTestEmail();
+  const [to, setTo] = useState("");
+  const valid = EMAIL_PATTERN.test(to.trim());
+
+  const run = () => {
+    if (!ready || !valid || send.isPending) return;
+    send.mutate(
+      { to: to.trim() },
+      {
+        onSuccess: () => toast.success(t("integrations.testSent", { to: to.trim() })),
+        onError: (failure) => {
+          const reason = failure instanceof ApiError ? failure.details?.reason : undefined;
+          toast.error(
+            typeof reason === "string"
+              ? t("integrations.testFailed", { reason: explainMailFailure(reason, t) })
+              : errorMessage(failure),
+          );
+        },
+      },
+    );
+  };
+
+  return (
+    <>
+      <Divider sx={{ my: 3 }} />
+      <Typography fontWeight={600} gutterBottom>
+        {t("integrations.testTitle")}
+      </Typography>
+      <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems={{ sm: "flex-start" }}>
+        <TextField
+          value={to}
+          onChange={(event) => setTo(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              run();
+            }
+          }}
+          placeholder="name@example.com"
+          aria-label={t("integrations.testTitle")}
+          helperText={ready ? t("integrations.testHelp") : t("integrations.testSaveFirst")}
+          fullWidth
+          slotProps={{ htmlInput: { dir: "ltr", inputMode: "email", spellCheck: false } }}
+        />
+        <Button
+          type="button"
+          variant="outlined"
+          startIcon={<SendRounded sx={{ transform: "scaleX(-1)" }} />}
+          disabled={!ready || !valid || send.isPending}
+          onClick={run}
+          sx={{ flexShrink: 0, height: 56 }}
+        >
+          {t("integrations.testSend")}
+        </Button>
+      </Stack>
     </>
   );
 }

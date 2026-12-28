@@ -16,7 +16,7 @@ try:
 except ImportError:  # python-bidi before 0.5
     from bidi.algorithm import get_display
 
-from .errors import ReportFileError
+from .report_writer import ReportFileError, ReportWriter
 
 FONT_NAME = "ReportArabic"
 # Fonts with Arabic letters found on the usual systems, when REPORT_PDF_FONT is not set.
@@ -56,7 +56,7 @@ def _register_font() -> str:
     raise ReportFileError("No font with Arabic letters was found. Set REPORT_PDF_FONT.")
 
 
-class PdfWriter:
+class PdfWriter(ReportWriter):
     """Adapter to reportlab: an A4 landscape page, right to left, with the title, the filters,
     the rows and the totals. Long cells are shortened (the Excel file keeps the full text)."""
 

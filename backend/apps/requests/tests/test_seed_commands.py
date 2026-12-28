@@ -27,8 +27,8 @@ class DemoSeedCommandTests(TestCase):
         self.assertEqual(Service.objects.filter(status=Service.STATUS_ACTIVE).count(), 8)
         self.assertEqual(ServiceVersion.objects.count(), 8)
         rental = Service.objects.get(name="تسجيل عقد إيجار")
-        # 2 fiscal (3) + 1 local (1) + 1 Red Crescent (2) + 1 martyr (2) = 11, plus the fee of 15.
-        self.assertEqual((rental.stamp_value, rental.total_cost), (11, 26))
+        # 2 fiscal (3) + 1 local (1) + 1 Red Crescent (2) = 9, plus the fee of 15.
+        self.assertEqual((rental.stamp_value, rental.total_cost), (9, 24))
         self.assertEqual(rental.required_attachments.count(), 7)
         run("seed_demo_requests")
         self.assertEqual(Request.objects.count(), 24)

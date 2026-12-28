@@ -40,6 +40,12 @@ class IntegrationSettingsTests(APITestCase):
             (data["stripe_secret_key_set"], data["smtp_password_set"], data["smtp_port"]), (False, False, 587)
         )
 
+    def test_the_sender_name_is_saved_and_the_mail_server_reports_ready(self):
+        data = self.save(smtp_from_name="مركز خدمات المواطنين").json()["data"]["integration_settings"]
+        self.assertEqual((data["smtp_from_name"], data["smtp_configured"]), ("مركز خدمات المواطنين", True))
+        data = self.save(smtp_password="").json()["data"]["integration_settings"]
+        self.assertFalse(data["smtp_configured"])
+
     def test_secrets_are_stored_encrypted_and_never_returned(self):
         response = self.save()
         self.assertEqual(response.status_code, status.HTTP_200_OK)

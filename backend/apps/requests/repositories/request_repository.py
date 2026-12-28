@@ -34,5 +34,12 @@ class RequestRepository:
         return request
 
     @staticmethod
+    def store_result_document(request: Request, file) -> Request:
+        """The resulting PDF of a completed request (UC-32)."""
+        file.seek(0)
+        request.result_document.save(file.name, file, save=False)
+        return RequestRepository.save(request, result_document=request.result_document)
+
+    @staticmethod
     def delete(request: Request) -> None:
         request.delete()

@@ -21,6 +21,23 @@ paths:
           type: string
           maxLength: 100
       - in: query
+        name: action_text
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: created_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: created_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
         name: date_from
         schema:
           type: string
@@ -37,13 +54,45 @@ paths:
           minimum: 1
         description: System Administrator only.
       - in: query
+        name: entity_id_max
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: entity_id_min
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: entity_type
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: ip_address
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: ordering
+        schema:
+          type: string
+        description: 'Comma-separated columns, `-` for descending: user_name, action_text,
+          entity_type, entity_id, ip_address, created_at'
+      - in: query
         name: user
         schema:
           type: integer
           minimum: 1
+      - in: query
+        name: user_name
+        schema:
+          type: string
+        description: Column filter (text).
       tags:
       - activity-log
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -60,6 +109,7 @@ paths:
       tags:
       - activity-log
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -74,6 +124,40 @@ paths:
       summary: FR-ARC-02 Search the archive of completed and rejected requests, within
         the caller's scope
       parameters:
+      - in: query
+        name: archived_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: archived_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: citizen_name
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: citizen_national_id
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: closed_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: closed_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
       - in: query
         name: closed_from
         schema:
@@ -90,12 +174,29 @@ paths:
           type: integer
         description: System Administrator only.
       - in: query
+        name: ordering
+        schema:
+          type: string
+        description: 'Comma-separated columns, `-` for descending: reference_number,
+          citizen_name, citizen_national_id, service_name, submitted_at, closed_at,
+          archived_at'
+      - in: query
+        name: reference_number
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
         name: search
         schema:
           type: string
           minLength: 1
           maxLength: 150
         description: Reference number, citizen name or national ID, service name.
+      - in: query
+        name: service_name
+        schema:
+          type: string
+        description: Column filter (text).
       - in: query
         name: status
         schema:
@@ -107,9 +208,22 @@ paths:
         description: |-
           * `COMPLETED` - Completed
           * `REJECTED` - Rejected
+      - in: query
+        name: submitted_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: submitted_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
       tags:
       - archive
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -132,6 +246,7 @@ paths:
       tags:
       - archive
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -140,6 +255,237 @@ paths:
               schema:
                 $ref: '#/components/schemas/ArchivedRequestResponse'
           description: ''
+  /api/v1/archive/monthly/:
+    get:
+      operationId: monthly_archives_list
+      summary: The monthly archive packages, filtered by any column
+      parameters:
+      - in: query
+        name: finished_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: finished_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: ordering
+        schema:
+          type: string
+        description: 'Comma-separated columns, `-` for descending: period, status,
+          trigger, total_records, package_size, started_at, finished_at'
+      - in: query
+        name: package_size_max
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: package_size_min
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: period_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: period_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: started_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: started_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Column filter (choice).
+      - in: query
+        name: total_records_max
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: total_records_min
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: trigger
+        schema:
+          type: string
+        description: Column filter (choice).
+      tags:
+      - archive
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MonthlyArchiveListResponse'
+          description: ''
+  /api/v1/archive/monthly/{archive_id}/:
+    get:
+      operationId: api_v1_archive_monthly_retrieve
+      summary: A monthly archive package
+      parameters:
+      - in: path
+        name: archive_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - archive
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MonthlyArchiveResponse'
+          description: ''
+  /api/v1/archive/monthly/{archive_id}/download/:
+    get:
+      operationId: api_v1_archive_monthly_download_retrieve
+      summary: Download a package (ZIP of JSON Lines with its manifest); every download
+        is recorded
+      parameters:
+      - in: path
+        name: archive_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - archive
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/archive/monthly/{archive_id}/verify/:
+    post:
+      operationId: api_v1_archive_monthly_verify_create
+      summary: 'Verify a package: its hash, every dataset''s hash, and its link to
+        the previous month'
+      parameters:
+      - in: path
+        name: archive_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - archive
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArchiveVerificationResponse'
+          description: ''
+  /api/v1/archive/monthly/run/:
+    post:
+      operationId: api_v1_archive_monthly_run_create
+      summary: Archive a finished month now, outside the rest window (recorded in
+        the activity log)
+      tags:
+      - archive
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MonthlyArchiveRunRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MonthlyArchiveRunRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MonthlyArchiveRunRequest'
+        required: true
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MonthlyArchiveResponse'
+          description: ''
+  /api/v1/archive/monthly/schedule/:
+    get:
+      operationId: api_v1_archive_monthly_schedule_retrieve
+      summary: 'When the archive may run: the policy, whether now is a rest window,
+        the next one, months due'
+      tags:
+      - archive
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArchiveScheduleResponse'
+          description: ''
+    put:
+      operationId: api_v1_archive_monthly_schedule_update
+      summary: Set the quiet window and the rest conditions of the monthly archive
+      tags:
+      - archive
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArchivePolicyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ArchivePolicyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ArchivePolicyRequest'
+        required: true
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArchiveScheduleUpdateResponse'
+          description: ''
   /api/v1/auth/csrf/:
     get:
       operationId: api_v1_auth_csrf_retrieve
@@ -147,6 +493,7 @@ paths:
       tags:
       - auth
       security:
+      - sessionToken: []
       - sessionAuth: []
       - {}
       responses:
@@ -175,6 +522,7 @@ paths:
               $ref: '#/components/schemas/LoginRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       - {}
       responses:
@@ -191,6 +539,7 @@ paths:
       tags:
       - auth
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -206,6 +555,7 @@ paths:
       tags:
       - auth
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -231,6 +581,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedProfileUpdateRequest'
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -260,6 +611,7 @@ paths:
               $ref: '#/components/schemas/IdentityImageRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -287,6 +639,7 @@ paths:
               $ref: '#/components/schemas/ChangePasswordRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -305,6 +658,7 @@ paths:
       tags:
       - profile
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -329,6 +683,7 @@ paths:
               $ref: '#/components/schemas/PhotoRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -346,6 +701,7 @@ paths:
       tags:
       - profile
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -353,6 +709,53 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PhotoResponse'
+          description: ''
+  /api/v1/auth/mobile/login/:
+    post:
+      operationId: auth_mobile_login
+      description: |-
+        The Android app's login: the same checks as UC-02 (lockout, deactivated account), and the
+        session key comes back as the app's token (sent as `Authorization: Session <token>`).
+      summary: 'UC-02 from the Android app: log in and get a session token (no cookies,
+        no CSRF)'
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileLoginResponse'
+          description: ''
+  /api/v1/auth/mobile/logout/:
+    post:
+      operationId: auth_mobile_logout
+      summary: 'UC-06 from the Android app: end the session of the token'
+      tags:
+      - auth
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileLogoutResponse'
           description: ''
   /api/v1/auth/register/:
     post:
@@ -370,6 +773,7 @@ paths:
               $ref: '#/components/schemas/RegisterRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '201':
@@ -384,25 +788,63 @@ paths:
       summary: UC-18 Browse users within the manager's scope
       parameters:
       - in: query
+        name: created_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: created_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
         name: department_id
         schema:
           type: integer
           minimum: 1
       - in: query
+        name: department_name
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: email
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: full_name
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: job_title
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: national_id
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: ordering
+        schema:
+          type: string
+        description: 'Comma-separated columns, `-` for descending: full_name, email,
+          phone, national_id, job_title, role, status, department_name, created_at'
+      - in: query
+        name: phone
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
         name: role
         schema:
-          enum:
-          - CITIZEN
-          - EMPLOYEE
-          - DEPT_MANAGER
-          - SYSTEM_ADMIN
           type: string
-          minLength: 1
-        description: |-
-          * `CITIZEN` - Citizen
-          * `EMPLOYEE` - Employee
-          * `DEPT_MANAGER` - Department Manager
-          * `SYSTEM_ADMIN` - System Administrator
+        description: Column filter (choice).
       - in: query
         name: search
         schema:
@@ -412,17 +854,12 @@ paths:
       - in: query
         name: status
         schema:
-          enum:
-          - ACTIVE
-          - DISABLED
           type: string
-          minLength: 1
-        description: |-
-          * `ACTIVE` - Active
-          * `DISABLED` - Disabled
+        description: Column filter (choice).
       tags:
       - users
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -449,6 +886,7 @@ paths:
               $ref: '#/components/schemas/StaffCreateRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '201':
@@ -470,6 +908,7 @@ paths:
       tags:
       - users
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -501,6 +940,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedStaffUpdateRequest'
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -529,6 +969,7 @@ paths:
       tags:
       - users
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -554,6 +995,7 @@ paths:
       tags:
       - users
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -584,6 +1026,7 @@ paths:
               $ref: '#/components/schemas/PhotoRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -607,6 +1050,7 @@ paths:
       tags:
       - users
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -640,6 +1084,7 @@ paths:
               $ref: '#/components/schemas/ResetPasswordRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -672,6 +1117,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedUserStatusRequest'
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -705,6 +1151,7 @@ paths:
               $ref: '#/components/schemas/TransferRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -721,6 +1168,7 @@ paths:
       tags:
       - center-settings
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -747,6 +1195,7 @@ paths:
               $ref: '#/components/schemas/CenterSettingsRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -754,6 +1203,246 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CenterSettingsResponse'
+          description: ''
+  /api/v1/center-settings/calendar/:
+    get:
+      operationId: api_v1_center_settings_calendar_retrieve
+      summary: 'The working calendar of a month: working days, weekends, holidays
+        (public)'
+      parameters:
+      - in: query
+        name: month
+        schema:
+          type: integer
+          maximum: 12
+          minimum: 1
+        required: true
+      - in: query
+        name: year
+        schema:
+          type: integer
+          maximum: 2100
+          minimum: 2000
+        required: true
+      tags:
+      - calendar
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarMonthResponse'
+          description: ''
+  /api/v1/center-settings/calendar/entries/:
+    get:
+      operationId: calendar_entries_list
+      summary: Holidays and exceptional working days, filtered by any column
+      parameters:
+      - in: query
+        name: created_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: created_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: end_date_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: end_date_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: entry_type
+        schema:
+          type: string
+        description: Column filter (choice).
+      - in: query
+        name: name
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: ordering
+        schema:
+          type: string
+        description: 'Comma-separated columns, `-` for descending: name, entry_type,
+          start_date, end_date, repeats_yearly, created_at'
+      - in: query
+        name: repeats_yearly
+        schema:
+          type: string
+        description: Column filter (boolean).
+      - in: query
+        name: start_date_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: start_date_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      tags:
+      - calendar
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarEntryListResponse'
+          description: ''
+    post:
+      operationId: api_v1_center_settings_calendar_entries_create
+      summary: Add an official holiday, a feast or an exceptional working day
+      tags:
+      - calendar
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalendarEntryWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CalendarEntryWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CalendarEntryWriteRequest'
+        required: true
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarEntryResponse'
+          description: ''
+  /api/v1/center-settings/calendar/entries/{entry_id}/:
+    get:
+      operationId: api_v1_center_settings_calendar_entries_retrieve
+      summary: A calendar entry
+      parameters:
+      - in: path
+        name: entry_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - calendar
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarEntryResponse'
+          description: ''
+    patch:
+      operationId: api_v1_center_settings_calendar_entries_partial_update
+      summary: Change a calendar entry
+      parameters:
+      - in: path
+        name: entry_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - calendar
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCalendarEntryUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCalendarEntryUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCalendarEntryUpdateRequest'
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarEntryResponse'
+          description: ''
+    delete:
+      operationId: api_v1_center_settings_calendar_entries_destroy
+      summary: Remove a calendar entry
+      parameters:
+      - in: path
+        name: entry_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - calendar
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarEntryDeletedResponse'
+          description: ''
+  /api/v1/center-settings/calendar/expected-date/:
+    get:
+      operationId: api_v1_center_settings_calendar_expected_date_retrieve
+      summary: When N working days end, counting holidays, weekends and working hours
+        (public)
+      parameters:
+      - in: query
+        name: days
+        schema:
+          type: integer
+          maximum: 365
+          minimum: 1
+        description: Working days, as a service declares them.
+        required: true
+      - in: query
+        name: start
+        schema:
+          type: string
+          format: date-time
+        description: Now by default.
+      tags:
+      - calendar
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpectedDateResponse'
           description: ''
   /api/v1/center-settings/integrations/:
     get:
@@ -763,6 +1452,7 @@ paths:
       tags:
       - center-settings
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -789,6 +1479,7 @@ paths:
               $ref: '#/components/schemas/IntegrationSettingsWriteRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -800,8 +1491,57 @@ paths:
   /api/v1/departments/:
     get:
       operationId: departments_list
-      summary: UC-14 Browse departments (archived ones only with ?status=ARCHIVED)
+      summary: UC-14 Browse departments, filtered by any column (archived ones only
+        with ?status=ARCHIVED)
       parameters:
+      - in: query
+        name: authority
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: created_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: created_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: employee_count_max
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: employee_count_min
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: featured_order_max
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: featured_order_min
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: name
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: ordering
+        schema:
+          type: string
+        description: 'Comma-separated columns, `-` for descending: name, authority,
+          status, employee_count, featured_order, created_at'
       - in: query
         name: search
         schema:
@@ -811,19 +1551,12 @@ paths:
       - in: query
         name: status
         schema:
-          enum:
-          - ACTIVE
-          - SUSPENDED
-          - ARCHIVED
           type: string
-          minLength: 1
-        description: |-
-          * `ACTIVE` - Active
-          * `SUSPENDED` - Suspended
-          * `ARCHIVED` - Archived
+        description: Column filter (choice).
       tags:
       - departments
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -851,6 +1584,7 @@ paths:
               $ref: '#/components/schemas/DepartmentCreateRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '201':
@@ -872,6 +1606,7 @@ paths:
       tags:
       - departments
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -903,6 +1638,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedDepartmentUpdateRequest'
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -923,6 +1659,7 @@ paths:
       tags:
       - departments
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -944,6 +1681,7 @@ paths:
       tags:
       - departments
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -951,6 +1689,140 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DepartmentResponse'
+          description: ''
+  /api/v1/departments/{department_id}/closure/:
+    post:
+      operationId: api_v1_departments_closure_create
+      summary: 'Schedule the closure: deadline for the open requests, reason, staff
+        destination, notice'
+      parameters:
+      - in: path
+        name: department_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - departments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleClosureRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ScheduleClosureRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ScheduleClosureRequest'
+        required: true
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepartmentClosureResponse'
+          description: ''
+    patch:
+      operationId: api_v1_departments_closure_partial_update
+      summary: Move the deadline (everyone is told again) or correct the reason
+      parameters:
+      - in: path
+        name: department_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - departments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateClosureRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateClosureRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateClosureRequest'
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepartmentClosureResponse'
+          description: ''
+    delete:
+      operationId: api_v1_departments_closure_destroy
+      summary: 'Cancel the closure: the department returns to its previous status'
+      parameters:
+      - in: path
+        name: department_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - departments
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepartmentClosureResponse'
+          description: ''
+  /api/v1/departments/{department_id}/closure/complete/:
+    post:
+      operationId: api_v1_departments_closure_complete_create
+      summary: 'Complete the closure now (no open request left): archive, move or
+        deactivate the staff'
+      parameters:
+      - in: path
+        name: department_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - departments
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepartmentClosureResponse'
+          description: ''
+  /api/v1/departments/{department_id}/closure/preview/:
+    get:
+      operationId: api_v1_departments_closure_preview_retrieve
+      summary: 'Before closing: open requests by status and employee, citizens affected,
+        suggested deadline'
+      parameters:
+      - in: path
+        name: department_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - departments
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClosurePreviewResponse'
           description: ''
   /api/v1/departments/{department_id}/managers/{user_id}/remove/:
     post:
@@ -982,6 +1854,7 @@ paths:
               $ref: '#/components/schemas/RemoveManagerRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -989,6 +1862,62 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RemoveManagerResponse'
+          description: ''
+  /api/v1/departments/{department_id}/notice/:
+    put:
+      operationId: api_v1_departments_notice_update
+      summary: Write the notice citizens see while the department is suspended, closing
+        or closed
+      parameters:
+      - in: path
+        name: department_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - departments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoticeWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/NoticeWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NoticeWriteRequest'
+        required: true
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepartmentNoticeResponse'
+          description: ''
+    delete:
+      operationId: api_v1_departments_notice_destroy
+      summary: Remove the notice
+      parameters:
+      - in: path
+        name: department_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - departments
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepartmentNoticeRemovedResponse'
           description: ''
   /api/v1/departments/{department_id}/status/:
     patch:
@@ -1014,6 +1943,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedDepartmentStatusRequest'
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1022,6 +1952,71 @@ paths:
               schema:
                 $ref: '#/components/schemas/DepartmentResponse'
           description: ''
+  /api/v1/departments/featured/:
+    get:
+      operationId: departments_featured_list
+      description: The departments on the landing page (at most three, active only),
+        in their display order.
+      summary: The departments featured on the landing page, in display order
+      tags:
+      - departments
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeaturedDepartmentsResponse'
+          description: ''
+    put:
+      operationId: departments_featured_update
+      description: The departments on the landing page (at most three, active only),
+        in their display order.
+      summary: Choose the featured departments (0 – 3 active ones; the order of the
+        list is the display order)
+      tags:
+      - departments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeaturedDepartmentsWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FeaturedDepartmentsWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FeaturedDepartmentsWriteRequest'
+        required: true
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeaturedDepartmentsResponse'
+          description: ''
+  /api/v1/departments/mine/closure/:
+    get:
+      operationId: api_v1_departments_mine_closure_retrieve
+      summary: 'Employee and manager: the closure of my department, if one is scheduled
+        (the banner)'
+      tags:
+      - departments
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyClosureResponse'
+          description: ''
   /api/v1/feedback/complaints/:
     get:
       operationId: complaints_list
@@ -1029,22 +2024,67 @@ paths:
         center (System Administrator)
       parameters:
       - in: query
+        name: citizen
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: closed_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: closed_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: created_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: created_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
         name: department
         schema:
           type: integer
           minimum: 1
         description: System Administrator only.
       - in: query
+        name: handled_by
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: number
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: ordering
+        schema:
+          type: string
+        description: 'Comma-separated columns, `-` for descending: number, reference_number,
+          citizen, subject_user, subject_type, routed_to, status, text, handled_by,
+          created_at, closed_at'
+      - in: query
+        name: reference_number
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
         name: routed_to
         schema:
-          enum:
-          - DEPT_MANAGER
-          - SYSTEM_ADMIN
           type: string
-          minLength: 1
-        description: |-
-          * `DEPT_MANAGER` - Department Manager
-          * `SYSTEM_ADMIN` - System Administrator
+        description: Column filter (choice).
       - in: query
         name: search
         schema:
@@ -1053,30 +2093,27 @@ paths:
       - in: query
         name: status
         schema:
-          enum:
-          - OPEN
-          - IN_REVIEW
-          - CLOSED
           type: string
-          minLength: 1
-        description: |-
-          * `OPEN` - Open
-          * `IN_REVIEW` - In Review
-          * `CLOSED` - Closed
+        description: Column filter (choice).
       - in: query
         name: subject_type
         schema:
-          enum:
-          - EMPLOYEE
-          - DEPT_MANAGER
           type: string
-          minLength: 1
-        description: |-
-          * `EMPLOYEE` - The employee who handled the request
-          * `DEPT_MANAGER` - The department's manager
+        description: Column filter (choice).
+      - in: query
+        name: subject_user
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: text
+        schema:
+          type: string
+        description: Column filter (text).
       tags:
       - complaints
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1098,6 +2135,7 @@ paths:
       tags:
       - complaints
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1132,6 +2170,7 @@ paths:
               $ref: '#/components/schemas/CloseComplaintRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1154,6 +2193,7 @@ paths:
       tags:
       - complaints
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1168,21 +2208,59 @@ paths:
       summary: UC-57 My complaints, newest first
       parameters:
       - in: query
+        name: closed_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: closed_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: created_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: created_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: number
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: ordering
+        schema:
+          type: string
+        description: 'Comma-separated columns, `-` for descending: number, reference_number,
+          subject_type, status, created_at, closed_at'
+      - in: query
+        name: reference_number
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
         name: status
         schema:
-          enum:
-          - OPEN
-          - IN_REVIEW
-          - CLOSED
           type: string
-          minLength: 1
-        description: |-
-          * `OPEN` - Open
-          * `IN_REVIEW` - In Review
-          * `CLOSED` - Closed
+        description: Column filter (choice).
+      - in: query
+        name: subject_type
+        schema:
+          type: string
+        description: Column filter (choice).
       tags:
       - feedback
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1209,6 +2287,7 @@ paths:
               $ref: '#/components/schemas/ComplaintCreateRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '201':
@@ -1230,6 +2309,7 @@ paths:
       tags:
       - feedback
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1251,6 +2331,7 @@ paths:
       tags:
       - feedback
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1273,6 +2354,7 @@ paths:
       tags:
       - feedback
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1305,6 +2387,7 @@ paths:
               $ref: '#/components/schemas/RatingCreateRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '201':
@@ -1325,12 +2408,63 @@ paths:
       summary: UC-52 My notifications, newest first, with the unread count
       parameters:
       - in: query
+        name: created_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: created_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: email_status
+        schema:
+          type: string
+        description: Column filter (choice).
+      - in: query
+        name: event
+        schema:
+          type: string
+        description: Column filter (choice).
+      - in: query
+        name: ordering
+        schema:
+          type: string
+        description: 'Comma-separated columns, `-` for descending: event, title, reference_number,
+          email_status, created_at, read_at'
+      - in: query
+        name: read_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: read_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: reference_number
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: title
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
         name: unread
         schema:
           type: boolean
       tags:
       - notifications
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1353,6 +2487,7 @@ paths:
       tags:
       - notifications
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1361,6 +2496,50 @@ paths:
               schema:
                 $ref: '#/components/schemas/OpenNotificationResponse'
           description: ''
+  /api/v1/notifications/delay-policy/:
+    get:
+      operationId: api_v1_notifications_delay_policy_retrieve
+      summary: 'When the delay alerts go out: due soon, escalation to the administrator,
+        reminders'
+      tags:
+      - notifications
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DelayAlertPolicyResponse'
+          description: ''
+    put:
+      operationId: api_v1_notifications_delay_policy_update
+      summary: Tune the delay alert ladder (working hours of the center's calendar)
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DelayAlertPolicyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DelayAlertPolicyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DelayAlertPolicyRequest'
+        required: true
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DelayAlertPolicyResponse'
+          description: ''
   /api/v1/notifications/read-all/:
     post:
       operationId: api_v1_notifications_read_all_create
@@ -1368,6 +2547,7 @@ paths:
       tags:
       - notifications
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1383,6 +2563,7 @@ paths:
       tags:
       - notifications
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1404,6 +2585,7 @@ paths:
       tags:
       - notifications
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1436,6 +2618,7 @@ paths:
               $ref: '#/components/schemas/TemplateUpdateRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1457,6 +2640,7 @@ paths:
       tags:
       - notifications
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1465,6 +2649,34 @@ paths:
               schema:
                 $ref: '#/components/schemas/NotificationTemplateResponse'
           description: ''
+  /api/v1/notifications/test-email/:
+    post:
+      operationId: notifications_test_email
+      summary: FR-SET-03 Send one test email through the saved mail server
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestEmailRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TestEmailRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TestEmailRequest'
+        required: true
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestEmailResponse'
+          description: ''
   /api/v1/notifications/unread-count/:
     get:
       operationId: api_v1_notifications_unread_count_retrieve
@@ -1472,6 +2684,7 @@ paths:
       tags:
       - notifications
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1493,6 +2706,7 @@ paths:
       tags:
       - payments
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1521,6 +2735,7 @@ paths:
               $ref: '#/components/schemas/CheckoutRequestRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1558,6 +2773,150 @@ paths:
               schema:
                 $ref: '#/components/schemas/WebhookResponse'
           description: ''
+  /api/v1/regions/:
+    get:
+      operationId: regions_list
+      summary: The five regions (tail feathers), each with its governorates in feather
+        order (public)
+      tags:
+      - regions
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegionListResponse'
+          description: ''
+  /api/v1/regions/governorates/:
+    get:
+      operationId: regions_governorates_list
+      summary: 'The fourteen governorates (wing feathers): LEFT wing 1 – 7, then RIGHT
+        wing 1 – 7 (public)'
+      tags:
+      - regions
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GovernorateListResponse'
+          description: ''
+  /api/v1/regions/governorates/{slug}/:
+    get:
+      operationId: regions_governorate_detail
+      summary: 'A governorate''s article: paragraphs, landmarks, photo with its credit,
+        previous and next (public)'
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - regions
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GovernorateResponse'
+          description: ''
+    patch:
+      operationId: regions_governorate_update
+      summary: 'Edit a governorate: text, landmarks, region, wing and feather (System
+        Administrator)'
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - regions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedGovernorateUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedGovernorateUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedGovernorateUpdateRequest'
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GovernorateResponse'
+          description: ''
+  /api/v1/regions/governorates/{slug}/image/:
+    get:
+      operationId: regions_governorate_image
+      summary: The governorate's photo (public); credit it with the author, licence
+        and source of the article
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - regions
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+          description: ''
+    put:
+      operationId: regions_governorate_image_update
+      summary: 'Replace the photo with its credit: author, licence and source required
+        (System Administrator)'
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - regions
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GovernorateImageUploadRequest'
+        required: true
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GovernorateResponse'
+          description: ''
   /api/v1/reports/dashboard/:
     get:
       operationId: api_v1_reports_dashboard_retrieve
@@ -1593,6 +2952,7 @@ paths:
       tags:
       - reports
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1666,6 +3026,7 @@ paths:
       tags:
       - reports
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1683,6 +3044,7 @@ paths:
       tags:
       - reports
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1690,6 +3052,296 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ReportFilterOptionsResponse'
+          description: ''
+  /api/v1/reports/oversight/staff/:
+    get:
+      operationId: api_v1_reports_oversight_staff_retrieve
+      summary: 'Each employee and manager: work held now, late, paused, finished in
+        the period, last activity'
+      parameters:
+      - in: query
+        name: actions_max
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: actions_min
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: completed_max
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: completed_min
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: department
+        schema:
+          type: string
+        description: Column filter (id).
+      - in: query
+        name: full_name
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: last_activity_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: last_activity_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: open_requests_max
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: open_requests_min
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: ordering
+        schema:
+          type: string
+        description: 'Comma-separated columns, `-` for descending: full_name, role,
+          department, status, open_requests, overdue_requests, paused_requests, completed,
+          rejected, actions, last_activity_at'
+      - in: query
+        name: overdue_requests_max
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: overdue_requests_min
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: paused_requests_max
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: paused_requests_min
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: rejected_max
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: rejected_min
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: role
+        schema:
+          type: string
+        description: Column filter (choice).
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Column filter (choice).
+      tags:
+      - oversight
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffWorkloadResponse'
+          description: ''
+  /api/v1/reports/oversight/summary/:
+    get:
+      operationId: api_v1_reports_oversight_summary_retrieve
+      summary: 'Where the open work stands now: unassigned, paused, due soon, overdue,
+        escalated, closures'
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: department
+        schema:
+          type: integer
+          minimum: 1
+        description: System Administrator only.
+      tags:
+      - oversight
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OversightSummaryResponse'
+          description: ''
+  /api/v1/reports/oversight/work/:
+    get:
+      operationId: api_v1_reports_oversight_work_retrieve
+      summary: 'The work register: every request done or in progress, who holds it,
+        its last action, filterable'
+      parameters:
+      - in: query
+        name: assigned_to
+        schema:
+          type: string
+        description: Column filter (id).
+      - in: query
+        name: citizen
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: closed_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: closed_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: delay_alert_count_max
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: delay_alert_count_min
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: delay_level
+        schema:
+          type: string
+        description: Column filter (choice).
+      - in: query
+        name: department
+        schema:
+          type: string
+        description: Column filter (id).
+      - in: query
+        name: last_action
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: last_action_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: last_action_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: ordering
+        schema:
+          type: string
+        description: 'Comma-separated columns, `-` for descending: reference_number,
+          service, department, citizen, assigned_to, status, delay_level, paused,
+          submitted_at, taken_at, closed_at, due_at, last_action, last_action_at,
+          delay_alert_count'
+      - in: query
+        name: paused
+        schema:
+          type: string
+        description: Column filter (boolean).
+      - in: query
+        name: reference_number
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: service
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Column filter (choice).
+      - in: query
+        name: submitted_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: submitted_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: taken_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: taken_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      tags:
+      - oversight
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkRegisterResponse'
           description: ''
   /api/v1/reports/revenue/:
     get:
@@ -1726,6 +3378,7 @@ paths:
       tags:
       - reports
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1786,6 +3439,7 @@ paths:
       tags:
       - reports
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1829,6 +3483,7 @@ paths:
       tags:
       - reports
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1836,6 +3491,65 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StalledRequestsResponse'
+          description: ''
+  /api/v1/reports/trends/:
+    get:
+      operationId: api_v1_reports_trends_retrieve
+      summary: UC-60, UC-62, UC-63 The indicators per day, week or month of the period
+        (the line charts)
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: department
+        schema:
+          type: integer
+          minimum: 1
+        description: System Administrator only.
+      - in: query
+        name: employee
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: interval
+        schema:
+          enum:
+          - day
+          - week
+          - month
+          type: string
+          minLength: 1
+        description: |-
+          Chosen from the length of the period if omitted.
+
+          * `day` - day
+          * `week` - week
+          * `month` - month
+      - in: query
+        name: service
+        schema:
+          type: integer
+          minimum: 1
+      tags:
+      - reports
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrendsResponse'
           description: ''
   /api/v1/requests/:
     get:
@@ -1846,17 +3560,51 @@ paths:
       - in: query
         name: assigned_to
         schema:
-          type: integer
-        description: An employee, for following the department.
+          type: string
+        description: Column filter (id).
       - in: query
         name: assigned_to_me
         schema:
           type: boolean
       - in: query
+        name: citizen
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: closed_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: closed_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: delay_level
+        schema:
+          type: string
+        description: Column filter (choice).
+      - in: query
         name: department
         schema:
-          type: integer
-        description: 'System Administrator: one department.'
+          type: string
+        description: Column filter (id).
+      - in: query
+        name: ordering
+        schema:
+          type: string
+        description: 'Comma-separated columns, `-` for descending: reference_number,
+          service, citizen, department, status, assigned_to, delay_level, submitted_at,
+          closed_at, due_at'
+      - in: query
+        name: reference_number
+        schema:
+          type: string
+        description: Column filter (text).
       - in: query
         name: search
         schema:
@@ -1865,26 +3613,27 @@ paths:
           maxLength: 150
         description: Reference number, applicant name or service name.
       - in: query
+        name: service
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
         name: status
         schema:
-          enum:
-          - DRAFT
-          - NEW
-          - IN_PROGRESS
-          - AWAITING_DOCUMENTS
-          - COMPLETED
-          - REJECTED
-          - CANCELLED
           type: string
-          minLength: 1
-        description: |-
-          * `DRAFT` - Draft
-          * `NEW` - New
-          * `IN_PROGRESS` - In Progress
-          * `AWAITING_DOCUMENTS` - Awaiting Documents
-          * `COMPLETED` - Completed
-          * `REJECTED` - Rejected
-          * `CANCELLED` - Cancelled
+        description: Column filter (choice).
+      - in: query
+        name: submitted_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: submitted_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
       - in: query
         name: unassigned
         schema:
@@ -1892,6 +3641,7 @@ paths:
       tags:
       - requests
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1914,6 +3664,7 @@ paths:
       tags:
       - requests
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1936,6 +3687,7 @@ paths:
       tags:
       - requests
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1964,6 +3716,7 @@ paths:
       tags:
       - requests
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -1992,6 +3745,7 @@ paths:
             schema:
               $ref: '#/components/schemas/CompleteRequest'
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2020,6 +3774,7 @@ paths:
       tags:
       - requests
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2054,6 +3809,7 @@ paths:
               $ref: '#/components/schemas/NoteRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '201':
@@ -2088,6 +3844,7 @@ paths:
               $ref: '#/components/schemas/ReassignRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2121,6 +3878,7 @@ paths:
               $ref: '#/components/schemas/RejectRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2154,6 +3912,7 @@ paths:
               $ref: '#/components/schemas/RequestDocumentsRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2177,6 +3936,7 @@ paths:
       tags:
       - requests
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2200,6 +3960,7 @@ paths:
       tags:
       - requests
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2214,29 +3975,71 @@ paths:
       summary: FR-REQ-07 My requests and drafts with their status, newest first
       parameters:
       - in: query
+        name: closed_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: closed_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: created_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: created_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: department
+        schema:
+          type: string
+        description: Column filter (id).
+      - in: query
+        name: ordering
+        schema:
+          type: string
+        description: 'Comma-separated columns, `-` for descending: reference_number,
+          service, department, status, created_at, submitted_at, closed_at, due_at'
+      - in: query
+        name: reference_number
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: service
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
         name: status
         schema:
-          enum:
-          - DRAFT
-          - NEW
-          - IN_PROGRESS
-          - AWAITING_DOCUMENTS
-          - COMPLETED
-          - REJECTED
-          - CANCELLED
           type: string
-          minLength: 1
-        description: |-
-          * `DRAFT` - Draft
-          * `NEW` - New
-          * `IN_PROGRESS` - In Progress
-          * `AWAITING_DOCUMENTS` - Awaiting Documents
-          * `COMPLETED` - Completed
-          * `REJECTED` - Rejected
-          * `CANCELLED` - Cancelled
+        description: Column filter (choice).
+      - in: query
+        name: submitted_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: submitted_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
       tags:
       - my-requests
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2264,6 +4067,7 @@ paths:
               $ref: '#/components/schemas/DraftCreateRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '201':
@@ -2286,6 +4090,7 @@ paths:
       tags:
       - my-requests
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2317,6 +4122,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedDraftUpdateRequest'
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2337,6 +4143,7 @@ paths:
       tags:
       - my-requests
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2365,6 +4172,7 @@ paths:
               $ref: '#/components/schemas/AttachmentUploadRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '201':
@@ -2391,6 +4199,7 @@ paths:
       tags:
       - my-requests
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2417,6 +4226,7 @@ paths:
       tags:
       - my-requests
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2450,6 +4260,7 @@ paths:
             schema:
               $ref: '#/components/schemas/CancelRequest'
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2483,6 +4294,7 @@ paths:
               $ref: '#/components/schemas/RequestedDocumentUploadRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '201':
@@ -2510,6 +4322,7 @@ paths:
       tags:
       - my-requests
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2531,6 +4344,7 @@ paths:
       tags:
       - my-requests
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2554,6 +4368,7 @@ paths:
       tags:
       - my-requests
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2575,6 +4390,7 @@ paths:
       tags:
       - my-requests
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2600,6 +4416,7 @@ paths:
       tags:
       - my-requests
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2615,11 +4432,75 @@ paths:
         (administrator)
       parameters:
       - in: query
+        name: completion_days_max
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: completion_days_min
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: created_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: created_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: current_version_max
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: current_version_min
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
         name: department_id
         schema:
           type: integer
           minimum: 1
         description: System Administrator only.
+      - in: query
+        name: department_name
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: description
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: fee_max
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: fee_min
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: name
+        schema:
+          type: string
+        description: Column filter (text).
+      - in: query
+        name: ordering
+        schema:
+          type: string
+        description: 'Comma-separated columns, `-` for descending: name, description,
+          department_name, status, completion_days, fee, stamp_value, current_version,
+          created_at, updated_at'
       - in: query
         name: search
         schema:
@@ -2627,21 +4508,36 @@ paths:
           minLength: 1
           maxLength: 150
       - in: query
+        name: stamp_value_max
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
+        name: stamp_value_min
+        schema:
+          type: string
+        description: Column filter (number).
+      - in: query
         name: status
         schema:
-          enum:
-          - DRAFT
-          - ACTIVE
-          - SUSPENDED
           type: string
-          minLength: 1
-        description: |-
-          * `DRAFT` - Draft
-          * `ACTIVE` - Active
-          * `SUSPENDED` - Suspended
+        description: Column filter (choice).
+      - in: query
+        name: updated_at_from
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
+      - in: query
+        name: updated_at_to
+        schema:
+          type: string
+          format: date
+        description: Column filter (date).
       tags:
       - services
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2668,6 +4564,7 @@ paths:
               $ref: '#/components/schemas/ServiceWriteRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '201':
@@ -2689,6 +4586,7 @@ paths:
       tags:
       - services
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2720,6 +4618,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedServiceUpdateRequest'
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2753,6 +4652,7 @@ paths:
               $ref: '#/components/schemas/RequiredAttachmentWriteRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '201':
@@ -2790,6 +4690,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedRequiredAttachmentUpdateRequest'
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2815,6 +4716,7 @@ paths:
       tags:
       - services
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2848,6 +4750,7 @@ paths:
               $ref: '#/components/schemas/ServiceFieldWriteRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '201':
@@ -2885,6 +4788,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedServiceFieldUpdateRequest'
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2910,6 +4814,7 @@ paths:
       tags:
       - services
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2943,6 +4848,7 @@ paths:
               $ref: '#/components/schemas/FieldOrderRequest'
         required: true
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2964,6 +4870,7 @@ paths:
       tags:
       - services
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -2985,6 +4892,7 @@ paths:
       tags:
       - services
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -3018,6 +4926,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedServiceStatusRequest'
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -3029,7 +4938,8 @@ paths:
   /api/v1/services/catalog/:
     get:
       operationId: catalog_list
-      summary: UC-27 Browse the service catalog (public)
+      summary: UC-27 Browse the service catalog (public); services of a closed department
+        appear as a guide
       parameters:
       - in: query
         name: department_id
@@ -3045,6 +4955,7 @@ paths:
       tags:
       - catalog
       security:
+      - sessionToken: []
       - sessionAuth: []
       - {}
       responses:
@@ -3067,6 +4978,7 @@ paths:
       tags:
       - catalog
       security:
+      - sessionToken: []
       - sessionAuth: []
       - {}
       responses:
@@ -3078,12 +4990,13 @@ paths:
           description: ''
   /api/v1/services/catalog/departments/:
     get:
-      operationId: api_v1_services_catalog_departments_retrieve
-      summary: 'The active departments with their number of services (public: landing
-        page, UC-27 filter)'
+      operationId: catalog_departments_list
+      summary: The departments with their number of services (public); unavailable
+        ones carry their notice
       tags:
       - catalog
       security:
+      - sessionToken: []
       - sessionAuth: []
       - {}
       responses:
@@ -3093,13 +5006,59 @@ paths:
               schema:
                 $ref: '#/components/schemas/CatalogDepartmentsResponse'
           description: ''
+  /api/v1/services/catalog/departments/{department_id}/:
+    get:
+      operationId: api_v1_services_catalog_departments_retrieve
+      summary: 'A department''s page: its notice if it is not active, and its services
+        (or none when hidden)'
+      parameters:
+      - in: path
+        name: department_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - catalog
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogDepartmentResponse'
+          description: ''
+  /api/v1/services/catalog/featured-departments/:
+    get:
+      operationId: catalog_featured_departments_list
+      summary: The departments featured on the landing page (at most three, public),
+        in display order
+      tags:
+      - catalog
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogFeaturedDepartmentsResponse'
+          description: ''
   /api/v1/services/stamp-types/:
     get:
       operationId: api_v1_services_stamp_types_retrieve
+      description: |-
+        GET: the kinds a manager may choose (FR-SRV-04): a Department Manager sees the active ones,
+        the System Administrator all of them with their use. POST: a new kind (System Administrator).
       summary: FR-SRV-04 The stamp kinds and their unit prices (new Syrian pounds)
       tags:
       - services
       security:
+      - sessionToken: []
       - sessionAuth: []
       responses:
         '200':
@@ -3107,6 +5066,252 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StampTypeListResponse'
+          description: ''
+    post:
+      operationId: services_stamp_types_create
+      description: |-
+        GET: the kinds a manager may choose (FR-SRV-04): a Department Manager sees the active ones,
+        the System Administrator all of them with their use. POST: a new kind (System Administrator).
+      summary: Add a stamp kind; its English is machine-translated unless given (System
+        Administrator)
+      tags:
+      - services
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StampTypeWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StampTypeWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StampTypeWriteRequest'
+        required: true
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StampTypeResponse'
+          description: ''
+  /api/v1/services/stamp-types/{stamp_id}/:
+    patch:
+      operationId: services_stamp_types_update
+      summary: Edit a stamp kind; a new price is applied to every service that uses
+        it (System Administrator)
+      parameters:
+      - in: path
+        name: stamp_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - services
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedStampTypeUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedStampTypeUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedStampTypeUpdateRequest'
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StampTypeResponse'
+          description: ''
+    delete:
+      operationId: services_stamp_types_delete
+      summary: Delete a stamp kind no service uses; a used kind is deactivated instead
+        (System Administrator)
+      parameters:
+      - in: path
+        name: stamp_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - services
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StampTypeDeletedResponse'
+          description: ''
+  /api/v1/services/stamp-types/{stamp_id}/image/:
+    get:
+      operationId: services_stamp_types_image
+      summary: The photo of a stamp kind (public)
+      parameters:
+      - in: path
+        name: stamp_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - services
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+          description: ''
+    put:
+      operationId: services_stamp_types_image_update
+      summary: Replace the photo of a stamp kind (System Administrator)
+      parameters:
+      - in: path
+        name: stamp_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - services
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StampTypeImageRequest'
+        required: true
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StampTypeResponse'
+          description: ''
+    delete:
+      operationId: services_stamp_types_image_delete
+      summary: Remove the photo; the stamp is drawn instead (System Administrator)
+      parameters:
+      - in: path
+        name: stamp_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - services
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StampTypeResponse'
+          description: ''
+  /api/v1/services/stamp-types/{stamp_id}/status/:
+    post:
+      operationId: services_stamp_types_status
+      summary: Activate or deactivate a stamp kind (System Administrator)
+      parameters:
+      - in: path
+        name: stamp_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - services
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StampTypeStatusRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StampTypeStatusRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StampTypeStatusRequest'
+        required: true
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StampTypeResponse'
+          description: ''
+  /api/v1/services/stamp-types/{stamp_id}/usage/:
+    get:
+      operationId: services_stamp_types_usage
+      summary: The services that require a stamp kind, with the quantity (System Administrator)
+      parameters:
+      - in: path
+        name: stamp_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - services
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StampUsageResponse'
+          description: ''
+  /api/v1/translation/preview/:
+    post:
+      operationId: translation_preview
+      description: 'The English the engine suggests, before saving: shown in the form
+        for the author to correct.'
+      summary: Suggest the English of Arabic texts, nothing is saved (Department Manager,
+        System Administrator)
+      tags:
+      - translation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TranslationPreviewRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TranslationPreviewRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TranslationPreviewRequest'
+        required: true
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TranslationPreviewResponse'
           description: ''
 components:
   schemas:
@@ -3271,6 +5476,9 @@ components:
       properties:
         pagination:
           $ref: '#/components/schemas/ActivityLogListResponsePagination'
+        filters:
+          description: 'Tables with column filters: {columns: [{key, type, params,
+            sortable, choices}], applied: {param: value}}.'
       required:
       - pagination
     ActivityLogListResponsePagination:
@@ -3324,11 +5532,13 @@ components:
       - AVAILABLE
       - LOGIN_REQUIRED
       - CITIZENS_ONLY
+      - DEPARTMENT_UNAVAILABLE
       type: string
       description: |-
         * `AVAILABLE` - AVAILABLE
         * `LOGIN_REQUIRED` - LOGIN_REQUIRED
         * `CITIZENS_ONLY` - CITIZENS_ONLY
+        * `DEPARTMENT_UNAVAILABLE` - DEPARTMENT_UNAVAILABLE
     ArchiveListResponse:
       type: object
       properties:
@@ -3359,6 +5569,9 @@ components:
       properties:
         pagination:
           $ref: '#/components/schemas/ArchiveListResponsePagination'
+        filters:
+          description: 'Tables with column filters: {columns: [{key, type, params,
+            sortable, choices}], applied: {param: value}}.'
       required:
       - pagination
     ArchiveListResponsePagination:
@@ -3377,6 +5590,146 @@ components:
       - page_size
       - total_items
       - total_pages
+    ArchivePolicy:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        quiet_start:
+          type: string
+          format: time
+        quiet_end:
+          type: string
+          format: time
+        idle_minutes:
+          type: integer
+          maximum: 240
+          minimum: 5
+        max_recent_actions:
+          type: integer
+          maximum: 100
+          minimum: 0
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - enabled
+      - idle_minutes
+      - max_recent_actions
+      - quiet_end
+      - quiet_start
+      - updated_at
+    ArchivePolicyRequest:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        quiet_start:
+          type: string
+          format: time
+        quiet_end:
+          type: string
+          format: time
+        idle_minutes:
+          type: integer
+          maximum: 240
+          minimum: 5
+        max_recent_actions:
+          type: integer
+          maximum: 100
+          minimum: 0
+      required:
+      - enabled
+      - idle_minutes
+      - max_recent_actions
+      - quiet_end
+      - quiet_start
+    ArchiveSchedule:
+      type: object
+      properties:
+        policy:
+          $ref: '#/components/schemas/ArchivePolicy'
+        may_run_now:
+          type: boolean
+        reason:
+          type: string
+        next_window:
+          type: string
+          format: date-time
+          nullable: true
+        pending_periods:
+          type: array
+          items:
+            type: string
+            format: date
+      required:
+      - may_run_now
+      - next_window
+      - pending_periods
+      - policy
+      - reason
+    ArchiveScheduleResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/ArchiveScheduleResponseData'
+      required:
+      - data
+      - message
+    ArchiveScheduleResponseData:
+      type: object
+      properties:
+        schedule:
+          $ref: '#/components/schemas/ArchiveSchedule'
+      required:
+      - schedule
+    ArchiveScheduleUpdateResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/ArchiveScheduleUpdateResponseData'
+      required:
+      - data
+      - message
+    ArchiveScheduleUpdateResponseData:
+      type: object
+      properties:
+        schedule:
+          $ref: '#/components/schemas/ArchiveSchedule'
+      required:
+      - schedule
+    ArchiveVerificationResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/ArchiveVerificationResponseData'
+      required:
+      - data
+      - message
+    ArchiveVerificationResponseData:
+      type: object
+      properties:
+        verification:
+          $ref: '#/components/schemas/Verification'
+      required:
+      - verification
     ArchivedRequest:
       type: object
       description: A row of the archive search.
@@ -3396,7 +5749,13 @@ components:
         service_name:
           type: string
           maxLength: 150
+        service_name_en:
+          type: string
+          readOnly: true
         department_name:
+          type: string
+          readOnly: true
+        department_name_en:
           type: string
           readOnly: true
         final_status:
@@ -3413,11 +5772,13 @@ components:
       - citizen_name
       - closed_at
       - department_name
+      - department_name_en
       - final_status
       - id
       - reference_number
       - request_id
       - service_name
+      - service_name_en
       - submitted_at
     ArchivedRequestDetail:
       type: object
@@ -3440,7 +5801,13 @@ components:
         service_name:
           type: string
           maxLength: 150
+        service_name_en:
+          type: string
+          readOnly: true
         department_name:
+          type: string
+          readOnly: true
+        department_name_en:
           type: string
           readOnly: true
         final_status:
@@ -3467,12 +5834,14 @@ components:
       - citizen_name
       - closed_at
       - department_name
+      - department_name_en
       - final_status
       - id
       - record
       - reference_number
       - request_id
       - service_name
+      - service_name_en
       - submitted_at
     ArchivedRequestResponse:
       type: object
@@ -3542,6 +5911,273 @@ components:
       required:
       - file
       - requirement_id
+    CalendarDay:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        weekday:
+          type: integer
+          description: Monday 0 … Sunday 6.
+        kind:
+          $ref: '#/components/schemas/CalendarDayKindEnum'
+        entries:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - date
+      - entries
+      - kind
+      - weekday
+    CalendarDayKindEnum:
+      enum:
+      - WORKING
+      - WEEKEND
+      - HOLIDAY
+      - EXTRA_WORKDAY
+      type: string
+      description: |-
+        * `WORKING` - WORKING
+        * `WEEKEND` - WEEKEND
+        * `HOLIDAY` - HOLIDAY
+        * `EXTRA_WORKDAY` - EXTRA_WORKDAY
+    CalendarEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 150
+        name_en:
+          type: string
+          maxLength: 200
+        entry_type:
+          $ref: '#/components/schemas/CalendarEntryTypeEnum'
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        days:
+          type: integer
+          readOnly: true
+        repeats_yearly:
+          type: boolean
+        notes:
+          type: string
+          maxLength: 300
+        created_by_name:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - created_by_name
+      - days
+      - end_date
+      - id
+      - name
+      - start_date
+      - updated_at
+    CalendarEntryDeletedResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/CalendarEntryDeletedResponseData'
+      required:
+      - data
+      - message
+    CalendarEntryDeletedResponseData:
+      type: object
+      properties:
+        requests_rescheduled:
+          type: integer
+      required:
+      - requests_rescheduled
+    CalendarEntryListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/CalendarEntryListResponseData'
+        meta:
+          $ref: '#/components/schemas/CalendarEntryListResponseMeta'
+      required:
+      - data
+      - message
+      - meta
+    CalendarEntryListResponseData:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarEntry'
+      required:
+      - entries
+    CalendarEntryListResponseMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/CalendarEntryListResponsePagination'
+        filters:
+          description: 'Tables with column filters: {columns: [{key, type, params,
+            sortable, choices}], applied: {param: value}}.'
+      required:
+      - pagination
+    CalendarEntryListResponsePagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total_items:
+          type: integer
+        total_pages:
+          type: integer
+      required:
+      - page
+      - page_size
+      - total_items
+      - total_pages
+    CalendarEntryResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/CalendarEntryResponseData'
+      required:
+      - data
+      - message
+    CalendarEntryResponseData:
+      type: object
+      properties:
+        entry:
+          $ref: '#/components/schemas/CalendarEntry'
+        requests_rescheduled:
+          type: integer
+          description: Open requests whose due date moved.
+      required:
+      - entry
+      - requests_rescheduled
+    CalendarEntryTypeEnum:
+      enum:
+      - HOLIDAY
+      - WORKDAY
+      type: string
+      description: |-
+        * `HOLIDAY` - Holiday
+        * `WORKDAY` - Exceptional working day
+    CalendarEntryWriteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        name_en:
+          type: string
+          description: Omit to translate.
+          maxLength: 200
+        entry_type:
+          allOf:
+          - $ref: '#/components/schemas/CalendarEntryTypeEnum'
+          default: HOLIDAY
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          description: The same as start_date for a single day.
+        repeats_yearly:
+          type: boolean
+          default: false
+        notes:
+          type: string
+          default: ''
+          maxLength: 300
+      required:
+      - name
+      - start_date
+    CalendarMonth:
+      type: object
+      properties:
+        year:
+          type: integer
+        month:
+          type: integer
+        work_start:
+          type: string
+          format: time
+        work_end:
+          type: string
+          format: time
+        weekend_days:
+          type: array
+          items:
+            type: integer
+        working_days:
+          type: integer
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarDay'
+      required:
+      - days
+      - month
+      - weekend_days
+      - work_end
+      - work_start
+      - working_days
+      - year
+    CalendarMonthResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/CalendarMonthResponseData'
+      required:
+      - data
+      - message
+    CalendarMonthResponseData:
+      type: object
+      properties:
+        calendar:
+          $ref: '#/components/schemas/CalendarMonth'
+      required:
+      - calendar
     CancelRequest:
       type: object
       properties:
@@ -3551,8 +6187,9 @@ components:
           maxLength: 500
     CatalogDepartment:
       type: object
-      description: 'A department as visitors see it: what it offers and how many active
-        services it has.'
+      description: |-
+        A department as visitors see it: what it offers and how many active services it has; a department
+        that is not active comes with the notice its administrator wrote.
       properties:
         id:
           type: integer
@@ -3566,15 +6203,67 @@ components:
         authority:
           type: string
           readOnly: true
+        name_en:
+          type: string
+          readOnly: true
+        description_en:
+          type: string
+          readOnly: true
+        authority_en:
+          type: string
+          readOnly: true
+        icon:
+          allOf:
+          - $ref: '#/components/schemas/IconEnum'
+          readOnly: true
         service_count:
           type: integer
           readOnly: true
+        available:
+          type: boolean
+          readOnly: true
+        notice:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          readOnly: true
       required:
       - authority
+      - authority_en
+      - available
       - description
+      - description_en
+      - icon
       - id
       - name
+      - name_en
+      - notice
       - service_count
+    CatalogDepartmentResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/CatalogDepartmentResponseData'
+      required:
+      - data
+      - message
+    CatalogDepartmentResponseData:
+      type: object
+      properties:
+        department:
+          $ref: '#/components/schemas/CatalogDepartment'
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogService'
+      required:
+      - department
+      - services
     CatalogDepartmentsResponse:
       type: object
       properties:
@@ -3619,14 +6308,95 @@ components:
           allOf:
           - $ref: '#/components/schemas/ApplyEnum'
           description: |-
-            What the Apply button leads to (UC-28 step 4, 4a, 4b).
+            What the Apply button leads to (UC-28 step 4, 4a, 4b; a closed department: none).
 
             * `AVAILABLE` - AVAILABLE
             * `LOGIN_REQUIRED` - LOGIN_REQUIRED
             * `CITIZENS_ONLY` - CITIZENS_ONLY
+            * `DEPARTMENT_UNAVAILABLE` - DEPARTMENT_UNAVAILABLE
       required:
       - apply
       - service
+    CatalogFeaturedDepartment:
+      type: object
+      description: A department featured on the landing page, with its place (1 –
+        3).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        authority:
+          type: string
+          readOnly: true
+        name_en:
+          type: string
+          readOnly: true
+        description_en:
+          type: string
+          readOnly: true
+        authority_en:
+          type: string
+          readOnly: true
+        icon:
+          allOf:
+          - $ref: '#/components/schemas/IconEnum'
+          readOnly: true
+        service_count:
+          type: integer
+          readOnly: true
+        available:
+          type: boolean
+          readOnly: true
+        notice:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          readOnly: true
+        featured_order:
+          type: integer
+          readOnly: true
+          nullable: true
+      required:
+      - authority
+      - authority_en
+      - available
+      - description
+      - description_en
+      - featured_order
+      - icon
+      - id
+      - name
+      - name_en
+      - notice
+      - service_count
+    CatalogFeaturedDepartmentsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/CatalogFeaturedDepartmentsResponseData'
+      required:
+      - data
+      - message
+    CatalogFeaturedDepartmentsResponseData:
+      type: object
+      properties:
+        departments:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogFeaturedDepartment'
+      required:
+      - departments
     CatalogListResponse:
       type: object
       properties:
@@ -3657,6 +6427,9 @@ components:
       properties:
         pagination:
           $ref: '#/components/schemas/CatalogListResponsePagination'
+        filters:
+          description: 'Tables with column filters: {columns: [{key, type, params,
+            sortable, choices}], applied: {param: value}}.'
       required:
       - pagination
     CatalogListResponsePagination:
@@ -3675,6 +6448,14 @@ components:
       - page_size
       - total_items
       - total_pages
+    CatalogModeEnum:
+      enum:
+      - GUIDE
+      - HIDDEN
+      type: string
+      description: |-
+        * `GUIDE` - Services stay visible as a guide, without applying
+        * `HIDDEN` - Services are hidden; only the notice is shown
     CatalogService:
       type: object
       description: A service as the citizen sees it (UC-27 list, UC-23 preview, UC-28
@@ -3688,10 +6469,18 @@ components:
           maxLength: 150
         description:
           type: string
+        name_en:
+          type: string
+          maxLength: 200
+        description_en:
+          type: string
         department_id:
           type: integer
           readOnly: true
         department_name:
+          type: string
+          readOnly: true
+        department_name_en:
           type: string
           readOnly: true
         completion_days:
@@ -3715,10 +6504,23 @@ components:
         is_free:
           type: boolean
           readOnly: true
+        available:
+          type: boolean
+          readOnly: true
+          description: 'False: shown as a guide only, because its department is not
+            active (read department_notice).'
+        department_notice:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          readOnly: true
       required:
+      - available
       - completion_days
       - department_id
       - department_name
+      - department_name_en
+      - department_notice
       - description
       - id
       - is_free
@@ -3737,10 +6539,18 @@ components:
           maxLength: 150
         description:
           type: string
+        name_en:
+          type: string
+          maxLength: 200
+        description_en:
+          type: string
         department_id:
           type: integer
           readOnly: true
         department_name:
+          type: string
+          readOnly: true
+        department_name_en:
           type: string
           readOnly: true
         completion_days:
@@ -3763,6 +6573,16 @@ components:
           description: Fee + stamps, new Syrian pounds.
         is_free:
           type: boolean
+          readOnly: true
+        available:
+          type: boolean
+          readOnly: true
+          description: 'False: shown as a guide only, because its department is not
+            active (read department_notice).'
+        department_notice:
+          type: object
+          additionalProperties: {}
+          nullable: true
           readOnly: true
         version:
           type: integer
@@ -3783,9 +6603,12 @@ components:
             $ref: '#/components/schemas/RequiredAttachment'
           readOnly: true
       required:
+      - available
       - completion_days
       - department_id
       - department_name
+      - department_name_en
+      - department_notice
       - description
       - form_fields
       - id
@@ -3814,6 +6637,18 @@ components:
         work_end:
           type: string
           format: time
+        weekend_days:
+          type: array
+          items:
+            type: integer
+            maximum: 6
+            minimum: 0
+          default:
+          - 4
+          - 5
+          description: The weekly days off, Monday 0 … Sunday 6 (Friday 4 and Saturday
+            5 by default).
+          maxItems: 3
       required:
       - address
       - contact_phones
@@ -3842,6 +6677,18 @@ components:
         work_end:
           type: string
           format: time
+        weekend_days:
+          type: array
+          items:
+            type: integer
+            maximum: 6
+            minimum: 0
+          default:
+          - 4
+          - 5
+          description: The weekly days off, Monday 0 … Sunday 6 (Friday 4 and Saturday
+            5 by default).
+          maxItems: 3
       required:
       - address
       - contact_phones
@@ -4045,7 +6892,13 @@ components:
         service_name:
           type: string
           readOnly: true
+        service_name_en:
+          type: string
+          readOnly: true
         department_name:
+          type: string
+          readOnly: true
+        department_name_en:
           type: string
           readOnly: true
         amount_due:
@@ -4072,10 +6925,12 @@ components:
       - amount_due
       - created_at
       - department_name
+      - department_name_en
       - id
       - payment_state
       - service_id
       - service_name
+      - service_name_en
     CitizenRequestDetail:
       type: object
       description: |-
@@ -4098,7 +6953,13 @@ components:
         service_name:
           type: string
           readOnly: true
+        service_name_en:
+          type: string
+          readOnly: true
         department_name:
+          type: string
+          readOnly: true
+        department_name_en:
           type: string
           readOnly: true
         amount_due:
@@ -4184,6 +7045,7 @@ components:
       - cost
       - created_at
       - department_name
+      - department_name_en
       - document_requests
       - form_answers
       - has_result_document
@@ -4194,6 +7056,7 @@ components:
       - required_attachments
       - service_id
       - service_name
+      - service_name_en
       - service_version
     CitizenRequestListResponse:
       type: object
@@ -4225,6 +7088,9 @@ components:
       properties:
         pagination:
           $ref: '#/components/schemas/CitizenRequestListResponsePagination'
+        filters:
+          description: 'Tables with column filters: {columns: [{key, type, params,
+            sortable, choices}], applied: {param: value}}.'
       required:
       - pagination
     CitizenRequestListResponsePagination:
@@ -4270,6 +7136,62 @@ components:
           type: string
       required:
       - action
+    ClosurePreview:
+      type: object
+      properties:
+        open_requests:
+          type: integer
+        by_status:
+          type: object
+          additionalProperties:
+            type: integer
+        by_employee:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        citizens_affected:
+          type: integer
+        drafts:
+          type: integer
+        staff:
+          type: integer
+        latest_due_at:
+          type: string
+          format: date-time
+          nullable: true
+        suggested_deadline:
+          type: string
+          format: date-time
+      required:
+      - by_employee
+      - by_status
+      - citizens_affected
+      - drafts
+      - latest_due_at
+      - open_requests
+      - staff
+      - suggested_deadline
+    ClosurePreviewResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/ClosurePreviewResponseData'
+      required:
+      - data
+      - message
+    ClosurePreviewResponseData:
+      type: object
+      properties:
+        preview:
+          $ref: '#/components/schemas/ClosurePreview'
+      required:
+      - preview
     Column:
       type: object
       properties:
@@ -4317,10 +7239,16 @@ components:
         service_name:
           type: string
           readOnly: true
+        service_name_en:
+          type: string
+          readOnly: true
         department_id:
           type: integer
           readOnly: true
         department_name:
+          type: string
+          readOnly: true
+        department_name_en:
           type: string
           readOnly: true
         citizen_name:
@@ -4369,6 +7297,7 @@ components:
       - created_at
       - department_id
       - department_name
+      - department_name_en
       - handled_by_name
       - id
       - reference_number
@@ -4376,6 +7305,7 @@ components:
       - request_id
       - routed_to
       - service_name
+      - service_name_en
       - subject_name
       - subject_type
       - text
@@ -4443,6 +7373,9 @@ components:
       properties:
         pagination:
           $ref: '#/components/schemas/ComplaintListResponsePagination'
+        filters:
+          description: 'Tables with column filters: {columns: [{key, type, params,
+            sortable, choices}], applied: {param: value}}.'
       required:
       - pagination
     ComplaintListResponsePagination:
@@ -4555,10 +7488,16 @@ components:
         service_name:
           type: string
           readOnly: true
+        service_name_en:
+          type: string
+          readOnly: true
         department_id:
           type: integer
           readOnly: true
         department_name:
+          type: string
+          readOnly: true
+        department_name_en:
           type: string
           readOnly: true
         citizen_name:
@@ -4587,11 +7526,13 @@ components:
       - created_at
       - department_id
       - department_name
+      - department_name_en
       - id
       - reference_number
       - request_id
       - routed_to
       - service_name
+      - service_name_en
       - subject_name
       - subject_type
     ComplaintStatusEnum:
@@ -4731,6 +7672,76 @@ components:
           additionalProperties: {}
       required:
       - dashboard
+    DelayAlertPolicy:
+      type: object
+      properties:
+        due_soon_hours:
+          type: integer
+          maximum: 200
+          minimum: 0
+          description: Working hours before the due date; 0 turns the warning off.
+        escalate_after_hours:
+          type: integer
+          maximum: 500
+          minimum: 0
+          description: Working hours late before the System Administrator is alerted.
+        repeat_every_hours:
+          type: integer
+          maximum: 500
+          minimum: 0
+          description: Working hours between reminders while late; 0 = no reminders.
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - due_soon_hours
+      - escalate_after_hours
+      - repeat_every_hours
+      - updated_at
+    DelayAlertPolicyRequest:
+      type: object
+      properties:
+        due_soon_hours:
+          type: integer
+          maximum: 200
+          minimum: 0
+          description: Working hours before the due date; 0 turns the warning off.
+        escalate_after_hours:
+          type: integer
+          maximum: 500
+          minimum: 0
+          description: Working hours late before the System Administrator is alerted.
+        repeat_every_hours:
+          type: integer
+          maximum: 500
+          minimum: 0
+          description: Working hours between reminders while late; 0 = no reminders.
+      required:
+      - due_soon_hours
+      - escalate_after_hours
+      - repeat_every_hours
+    DelayAlertPolicyResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/DelayAlertPolicyResponseData'
+      required:
+      - data
+      - message
+    DelayAlertPolicyResponseData:
+      type: object
+      properties:
+        policy:
+          $ref: '#/components/schemas/DelayAlertPolicy'
+      required:
+      - policy
     Department:
       type: object
       description: A row of the departments list (UC-14 step 2).
@@ -4746,8 +7757,23 @@ components:
         authority:
           type: string
           maxLength: 150
+        name_en:
+          type: string
+          maxLength: 200
+        description_en:
+          type: string
+        authority_en:
+          type: string
+          maxLength: 200
+        icon:
+          $ref: '#/components/schemas/IconEnum'
         status:
           $ref: '#/components/schemas/DepartmentStatusEnum'
+        featured_order:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -4776,6 +7802,92 @@ components:
       - managers
       - name
       - service_count
+    DepartmentClosure:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/DepartmentClosureStatusEnum'
+        reason:
+          type: string
+        deadline:
+          type: string
+          format: date-time
+          description: The end of the working day by which open requests must be finished.
+        previous_status:
+          type: string
+          maxLength: 20
+        staff_destination:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          readOnly: true
+        scheduled_by_name:
+          type: string
+          readOnly: true
+        scheduled_at:
+          type: string
+          format: date-time
+          readOnly: true
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        reminders_sent:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        last_reminder_at:
+          type: string
+          format: date-time
+          nullable: true
+        overdue_alerted_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - deadline
+      - id
+      - previous_status
+      - reason
+      - scheduled_at
+      - scheduled_by_name
+      - staff_destination
+    DepartmentClosureResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/DepartmentClosureResponseData'
+      required:
+      - data
+      - message
+    DepartmentClosureResponseData:
+      type: object
+      properties:
+        closure:
+          $ref: '#/components/schemas/DepartmentClosure'
+        department:
+          $ref: '#/components/schemas/DepartmentDetail'
+      required:
+      - closure
+      - department
+    DepartmentClosureStatusEnum:
+      enum:
+      - SCHEDULED
+      - COMPLETED
+      - CANCELLED
+      type: string
+      description: |-
+        * `SCHEDULED` - Scheduled
+        * `COMPLETED` - Completed
+        * `CANCELLED` - Cancelled
     DepartmentCreateRequest:
       type: object
       properties:
@@ -4790,6 +7902,68 @@ components:
         description:
           type: string
           default: ''
+        icon:
+          allOf:
+          - $ref: '#/components/schemas/IconEnum'
+          default: general
+          description: |-
+            The department's sign on the public pages.
+
+            * `general` - general
+            * `civil_registry` - civil_registry
+            * `family` - family
+            * `identity` - identity
+            * `passports` - passports
+            * `traffic` - traffic
+            * `transport` - transport
+            * `municipality` - municipality
+            * `housing` - housing
+            * `construction` - construction
+            * `engineering` - engineering
+            * `technical_services` - technical_services
+            * `real_estate` - real_estate
+            * `land_registry` - land_registry
+            * `finance` - finance
+            * `tax` - tax
+            * `stamps` - stamps
+            * `justice` - justice
+            * `notary` - notary
+            * `health` - health
+            * `insurance` - insurance
+            * `pensions` - pensions
+            * `social_affairs` - social_affairs
+            * `childhood` - childhood
+            * `education` - education
+            * `labor` - labor
+            * `commerce` - commerce
+            * `industry` - industry
+            * `agriculture` - agriculture
+            * `water` - water
+            * `electricity` - electricity
+            * `telecom` - telecom
+            * `post` - post
+            * `environment` - environment
+            * `tourism` - tourism
+            * `culture` - culture
+            * `religious_affairs` - religious_affairs
+            * `youth_sports` - youth_sports
+            * `security` - security
+            * `military_service` - military_service
+            * `documents` - documents
+            * `certificates` - certificates
+            * `licenses` - licenses
+            * `complaints` - complaints
+            * `translation` - translation
+            * `statistics` - statistics
+        name_en:
+          type: string
+          description: Omit to translate.
+          maxLength: 200
+        authority_en:
+          type: string
+          maxLength: 200
+        description_en:
+          type: string
       required:
       - authority
       - name
@@ -4808,8 +7982,9 @@ components:
       - message
     DepartmentDetail:
       type: object
-      description: The department page (UC-14 step 4), with the actions allowed for
-        its status.
+      description: |-
+        The department page (UC-14 step 4), with the actions allowed for its status, its closure
+        in progress and its notice for the citizens.
       properties:
         id:
           type: integer
@@ -4822,8 +7997,23 @@ components:
         authority:
           type: string
           maxLength: 150
+        name_en:
+          type: string
+          maxLength: 200
+        description_en:
+          type: string
+        authority_en:
+          type: string
+          maxLength: 200
+        icon:
+          $ref: '#/components/schemas/IconEnum'
         status:
           $ref: '#/components/schemas/DepartmentStatusEnum'
+        featured_order:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -4857,9 +8047,27 @@ components:
           items:
             type: string
           readOnly: true
+        closure:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          readOnly: true
+        closure_history:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        notice:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          readOnly: true
       required:
       - actions
       - authority
+      - closure
+      - closure_history
       - created_at
       - employee_count
       - employees
@@ -4867,6 +8075,7 @@ components:
       - id
       - managers
       - name
+      - notice
       - open_request_count
       - service_count
     DepartmentListResponse:
@@ -4899,6 +8108,9 @@ components:
       properties:
         pagination:
           $ref: '#/components/schemas/DepartmentListResponsePagination'
+        filters:
+          description: 'Tables with column filters: {columns: [{key, type, params,
+            sortable, choices}], applied: {param: value}}.'
       required:
       - pagination
     DepartmentListResponsePagination:
@@ -4917,6 +8129,92 @@ components:
       - page_size
       - total_items
       - total_pages
+    DepartmentNotice:
+      type: object
+      description: The guidance shown to citizens about a department that is not active
+        (public).
+      properties:
+        kind:
+          $ref: '#/components/schemas/DepartmentNoticeKindEnum'
+        title:
+          type: string
+          maxLength: 150
+        message:
+          type: string
+        redirect_department:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          readOnly: true
+        catalog_mode:
+          $ref: '#/components/schemas/CatalogModeEnum'
+        expected_return_on:
+          type: string
+          format: date
+          nullable: true
+        show_until:
+          type: string
+          format: date
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - kind
+      - message
+      - redirect_department
+      - title
+      - updated_at
+    DepartmentNoticeKindEnum:
+      enum:
+      - MERGED
+      - MOVED
+      - MANUAL_ONLY
+      - MAINTENANCE
+      - CLOSED
+      - OTHER
+      type: string
+      description: |-
+        * `MERGED` - Merged into another department
+        * `MOVED` - Procedures moved to another department
+        * `MANUAL_ONLY` - At the counter only (manual procedures)
+        * `MAINTENANCE` - Under maintenance, back later
+        * `CLOSED` - Closed
+        * `OTHER` - Other
+    DepartmentNoticeRemovedResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          nullable: true
+      required:
+      - data
+      - message
+    DepartmentNoticeResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/DepartmentNoticeResponseData'
+      required:
+      - data
+      - message
+    DepartmentNoticeResponseData:
+      type: object
+      properties:
+        notice:
+          $ref: '#/components/schemas/DepartmentNotice'
+      required:
+      - notice
     DepartmentRef:
       type: object
       properties:
@@ -4924,6 +8222,9 @@ components:
           type: integer
         name:
           type: string
+        name_en:
+          type: string
+          default: ''
         status:
           type: string
       required:
@@ -4962,11 +8263,13 @@ components:
       enum:
       - ACTIVE
       - SUSPENDED
+      - CLOSING
       - ARCHIVED
       type: string
       description: |-
         * `ACTIVE` - Active
         * `SUSPENDED` - Suspended
+        * `CLOSING` - Closing
         * `ARCHIVED` - Archived
     DocumentRequest:
       type: object
@@ -5002,6 +8305,26 @@ components:
           description: Answers by field id.
       required:
       - service_id
+    EmblemEnum:
+      enum:
+      - eagle
+      - crescent
+      - star
+      - tower
+      - scales
+      - shield
+      - book
+      - column
+      type: string
+      description: |-
+        * `eagle` - Eagle
+        * `crescent` - Crescent
+        * `star` - Star
+        * `tower` - Tower
+        * `scales` - Scales
+        * `shield` - Shield
+        * `book` - Book
+        * `column` - Column
     Empty:
       type: object
       properties:
@@ -5015,6 +8338,123 @@ components:
       required:
       - data
       - message
+    ExpectedDate:
+      type: object
+      properties:
+        start:
+          type: string
+          format: date-time
+        working_days:
+          type: integer
+        due_at:
+          type: string
+          format: date-time
+        calendar_days:
+          type: integer
+        daily_working_minutes:
+          type: integer
+      required:
+      - calendar_days
+      - daily_working_minutes
+      - due_at
+      - start
+      - working_days
+    ExpectedDateResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/ExpectedDateResponseData'
+      required:
+      - data
+      - message
+    ExpectedDateResponseData:
+      type: object
+      properties:
+        expected:
+          $ref: '#/components/schemas/ExpectedDate'
+      required:
+      - expected
+    FeaturedDepartment:
+      type: object
+      description: A department chosen for the landing page, as the System Administrator's
+        screen shows it.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        name_en:
+          type: string
+          readOnly: true
+        authority:
+          type: string
+          readOnly: true
+        authority_en:
+          type: string
+          readOnly: true
+        icon:
+          allOf:
+          - $ref: '#/components/schemas/IconEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DepartmentStatusEnum'
+          readOnly: true
+        featured_order:
+          type: integer
+          readOnly: true
+          nullable: true
+      required:
+      - authority
+      - authority_en
+      - featured_order
+      - icon
+      - id
+      - name
+      - name_en
+      - status
+    FeaturedDepartmentsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/FeaturedDepartmentsResponseData'
+      required:
+      - data
+      - message
+    FeaturedDepartmentsResponseData:
+      type: object
+      properties:
+        departments:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeaturedDepartment'
+      required:
+      - departments
+    FeaturedDepartmentsWriteRequest:
+      type: object
+      properties:
+        department_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: 0 – 3 active departments, without repeats; the order is the
+            display order on the landing page.
+          maxItems: 3
+      required:
+      - department_ids
     FieldOrderRequest:
       type: object
       properties:
@@ -5081,6 +8521,356 @@ components:
       description: |-
         * `COMPLETED` - Completed
         * `REJECTED` - Rejected
+    GovernorateCard:
+      type: object
+      description: 'A wing feather: what the landing page needs to draw it and name
+        it on hover.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        region:
+          allOf:
+          - $ref: '#/components/schemas/RegionRef'
+          readOnly: true
+        wing:
+          allOf:
+          - $ref: '#/components/schemas/GovernorateWingEnum'
+          readOnly: true
+        feather_order:
+          type: integer
+          readOnly: true
+        summary:
+          type: string
+          readOnly: true
+        summary_en:
+          type: string
+          readOnly: true
+        image_url:
+          type: string
+          nullable: true
+          readOnly: true
+      required:
+      - feather_order
+      - id
+      - image_url
+      - name
+      - region
+      - slug
+      - summary
+      - summary_en
+      - wing
+    GovernorateDetail:
+      type: object
+      description: 'The article opened from a feather: text, landmarks, the photo
+        with its credit, and the way on.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        region:
+          allOf:
+          - $ref: '#/components/schemas/RegionRef'
+          readOnly: true
+        wing:
+          allOf:
+          - $ref: '#/components/schemas/GovernorateWingEnum'
+          readOnly: true
+        feather_order:
+          type: integer
+          readOnly: true
+        summary:
+          type: string
+          readOnly: true
+        summary_en:
+          type: string
+          readOnly: true
+        image_url:
+          type: string
+          nullable: true
+          readOnly: true
+        article:
+          type: string
+          readOnly: true
+        paragraphs:
+          type: array
+          items:
+            type: string
+          readOnly: true
+          description: The article split into its paragraphs.
+        landmarks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Landmark'
+          readOnly: true
+        article_en:
+          type: string
+          readOnly: true
+        paragraphs_en:
+          type: array
+          items:
+            type: string
+          readOnly: true
+          description: The English article split into its paragraphs.
+        landmarks_en:
+          type: array
+          items:
+            $ref: '#/components/schemas/Landmark'
+          readOnly: true
+        image:
+          allOf:
+          - $ref: '#/components/schemas/GovernorateImage'
+          nullable: true
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        previous:
+          allOf:
+          - $ref: '#/components/schemas/Neighbour'
+          nullable: true
+          readOnly: true
+          description: The previous feather (going round).
+        next:
+          allOf:
+          - $ref: '#/components/schemas/Neighbour'
+          nullable: true
+          readOnly: true
+          description: The next feather (going round).
+      required:
+      - article
+      - article_en
+      - feather_order
+      - id
+      - image
+      - image_url
+      - landmarks
+      - landmarks_en
+      - name
+      - next
+      - paragraphs
+      - paragraphs_en
+      - previous
+      - region
+      - slug
+      - summary
+      - summary_en
+      - updated_at
+      - wing
+    GovernorateImage:
+      type: object
+      properties:
+        url:
+          type: string
+        alt:
+          type: string
+        author:
+          type: string
+        license:
+          type: string
+          description: e.g. CC BY-SA 4.0, Public domain
+        source_url:
+          type: string
+          format: uri
+          description: The file page the photo comes from (Wikimedia Commons).
+      required:
+      - alt
+      - author
+      - license
+      - source_url
+      - url
+    GovernorateImageUploadRequest:
+      type: object
+      properties:
+        image:
+          type: string
+          format: binary
+          description: JPG, PNG or WebP, at most 8 MB; stored at most 2000 pixels
+            wide.
+        image_author:
+          type: string
+          minLength: 1
+          maxLength: 200
+        image_license:
+          type: string
+          minLength: 1
+          description: e.g. CC BY-SA 4.0, CC BY 4.0, Public domain
+          maxLength: 60
+        image_source_url:
+          type: string
+          format: uri
+          minLength: 1
+          maxLength: 500
+        image_alt:
+          type: string
+          default: ''
+          maxLength: 200
+      required:
+      - image
+      - image_author
+      - image_license
+      - image_source_url
+    GovernorateListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/GovernorateListResponseData'
+      required:
+      - data
+      - message
+    GovernorateListResponseData:
+      type: object
+      properties:
+        governorates:
+          type: array
+          items:
+            $ref: '#/components/schemas/GovernorateCard'
+      required:
+      - governorates
+    GovernorateResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/GovernorateResponseData'
+      required:
+      - data
+      - message
+    GovernorateResponseData:
+      type: object
+      properties:
+        governorate:
+          $ref: '#/components/schemas/GovernorateDetail'
+      required:
+      - governorate
+    GovernorateWingEnum:
+      enum:
+      - LEFT
+      - RIGHT
+      type: string
+      description: |-
+        * `LEFT` - Left wing
+        * `RIGHT` - Right wing
+    IconEnum:
+      enum:
+      - general
+      - civil_registry
+      - family
+      - identity
+      - passports
+      - traffic
+      - transport
+      - municipality
+      - housing
+      - construction
+      - engineering
+      - technical_services
+      - real_estate
+      - land_registry
+      - finance
+      - tax
+      - stamps
+      - justice
+      - notary
+      - health
+      - insurance
+      - pensions
+      - social_affairs
+      - childhood
+      - education
+      - labor
+      - commerce
+      - industry
+      - agriculture
+      - water
+      - electricity
+      - telecom
+      - post
+      - environment
+      - tourism
+      - culture
+      - religious_affairs
+      - youth_sports
+      - security
+      - military_service
+      - documents
+      - certificates
+      - licenses
+      - complaints
+      - translation
+      - statistics
+      type: string
+      description: |-
+        * `general` - general
+        * `civil_registry` - civil_registry
+        * `family` - family
+        * `identity` - identity
+        * `passports` - passports
+        * `traffic` - traffic
+        * `transport` - transport
+        * `municipality` - municipality
+        * `housing` - housing
+        * `construction` - construction
+        * `engineering` - engineering
+        * `technical_services` - technical_services
+        * `real_estate` - real_estate
+        * `land_registry` - land_registry
+        * `finance` - finance
+        * `tax` - tax
+        * `stamps` - stamps
+        * `justice` - justice
+        * `notary` - notary
+        * `health` - health
+        * `insurance` - insurance
+        * `pensions` - pensions
+        * `social_affairs` - social_affairs
+        * `childhood` - childhood
+        * `education` - education
+        * `labor` - labor
+        * `commerce` - commerce
+        * `industry` - industry
+        * `agriculture` - agriculture
+        * `water` - water
+        * `electricity` - electricity
+        * `telecom` - telecom
+        * `post` - post
+        * `environment` - environment
+        * `tourism` - tourism
+        * `culture` - culture
+        * `religious_affairs` - religious_affairs
+        * `youth_sports` - youth_sports
+        * `security` - security
+        * `military_service` - military_service
+        * `documents` - documents
+        * `certificates` - certificates
+        * `licenses` - licenses
+        * `complaints` - complaints
+        * `translation` - translation
+        * `statistics` - statistics
     IdentityImageRequest:
       type: object
       properties:
@@ -5142,7 +8932,17 @@ components:
           type: string
           format: email
           maxLength: 150
+        smtp_from_name:
+          type: string
+          description: The name recipients see.
+          maxLength: 150
+        smtp_configured:
+          type: boolean
+          readOnly: true
+          description: The server, the sender address and the password are saved,
+            so emails can go out.
       required:
+      - smtp_configured
       - smtp_password_set
       - stripe_secret_key_hint
       - stripe_secret_key_set
@@ -5204,6 +9004,10 @@ components:
           type: string
           format: email
           maxLength: 150
+        smtp_from_name:
+          type: string
+          default: ''
+          maxLength: 150
       required:
       - smtp_from_email
       - smtp_host
@@ -5232,6 +9036,32 @@ components:
       - created_at
       - id
       - text
+    Landmark:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 500
+      required:
+      - description
+      - name
+    LandmarkRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - description
+      - name
     LogFilterOption:
       type: object
       properties:
@@ -5345,6 +9175,42 @@ components:
       required:
       - attachments
       - fields
+    MobileLoginResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/MobileLoginResponseData'
+      required:
+      - data
+      - message
+    MobileLoginResponseData:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: '#/components/schemas/CurrentUser'
+      required:
+      - token
+      - user
+    MobileLogoutResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          nullable: true
+      required:
+      - data
+      - message
     ModeEnum:
       enum:
       - DEACTIVATE
@@ -5353,6 +9219,207 @@ components:
       description: |-
         * `DEACTIVATE` - DEACTIVATE
         * `TRANSFER` - TRANSFER
+    MonthlyArchive:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        period:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/MonthlyArchiveStatusEnum'
+        trigger:
+          $ref: '#/components/schemas/TriggerEnum'
+        started_by_name:
+          type: string
+          readOnly: true
+        started_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        counts: {}
+        total_records:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        package_size:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        sha256:
+          type: string
+          maxLength: 64
+        previous_sha256:
+          type: string
+          maxLength: 64
+        error:
+          type: string
+          maxLength: 500
+        attempts:
+          type: integer
+          maximum: 32767
+          minimum: 0
+      required:
+      - id
+      - period
+      - started_at
+      - started_by_name
+    MonthlyArchiveListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/MonthlyArchiveListResponseData'
+        meta:
+          $ref: '#/components/schemas/MonthlyArchiveListResponseMeta'
+      required:
+      - data
+      - message
+      - meta
+    MonthlyArchiveListResponseData:
+      type: object
+      properties:
+        archives:
+          type: array
+          items:
+            $ref: '#/components/schemas/MonthlyArchive'
+      required:
+      - archives
+    MonthlyArchiveListResponseMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/MonthlyArchiveListResponsePagination'
+        filters:
+          description: 'Tables with column filters: {columns: [{key, type, params,
+            sortable, choices}], applied: {param: value}}.'
+      required:
+      - pagination
+    MonthlyArchiveListResponsePagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total_items:
+          type: integer
+        total_pages:
+          type: integer
+      required:
+      - page
+      - page_size
+      - total_items
+      - total_pages
+    MonthlyArchiveResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/MonthlyArchiveResponseData'
+      required:
+      - data
+      - message
+    MonthlyArchiveResponseData:
+      type: object
+      properties:
+        archive:
+          $ref: '#/components/schemas/MonthlyArchive'
+      required:
+      - archive
+    MonthlyArchiveRunRequest:
+      type: object
+      properties:
+        period:
+          type: string
+          format: date
+          description: Any day of the month to archive; the month must have ended.
+      required:
+      - period
+    MonthlyArchiveStatusEnum:
+      enum:
+      - RUNNING
+      - COMPLETED
+      - FAILED
+      type: string
+      description: |-
+        * `RUNNING` - Running
+        * `COMPLETED` - Completed
+        * `FAILED` - Failed
+    MyClosure:
+      type: object
+      properties:
+        department_id:
+          type: integer
+        department_name:
+          type: string
+        department_name_en:
+          type: string
+          default: ''
+        deadline:
+          type: string
+          format: date-time
+        reason:
+          type: string
+        remaining:
+          type: string
+          description: Working time left, in words.
+        remaining_working_minutes:
+          type: integer
+        open_requests:
+          type: integer
+        my_open_requests:
+          type: integer
+        staff_destination:
+          type: object
+          additionalProperties: {}
+          nullable: true
+      required:
+      - deadline
+      - department_id
+      - department_name
+      - my_open_requests
+      - open_requests
+      - reason
+      - remaining
+      - remaining_working_minutes
+      - staff_destination
+    MyClosureResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/MyClosureResponseData'
+      required:
+      - data
+      - message
+    MyClosureResponseData:
+      type: object
+      properties:
+        closure:
+          allOf:
+          - $ref: '#/components/schemas/MyClosure'
+          nullable: true
+      required:
+      - closure
     MyComplaint:
       type: object
       description: 'What the citizen sees: never the name of a member of staff (UC-57).'
@@ -5371,6 +9438,9 @@ components:
           type: string
           readOnly: true
         service_name:
+          type: string
+          readOnly: true
+        service_name_en:
           type: string
           readOnly: true
         subject_type:
@@ -5395,6 +9465,7 @@ components:
       - reference_number
       - request_id
       - service_name
+      - service_name_en
       - subject_type
       - text
     MyComplaintListResponse:
@@ -5427,6 +9498,9 @@ components:
       properties:
         pagination:
           $ref: '#/components/schemas/MyComplaintListResponsePagination'
+        filters:
+          description: 'Tables with column filters: {columns: [{key, type, params,
+            sortable, choices}], applied: {param: value}}.'
       required:
       - pagination
     MyComplaintListResponsePagination:
@@ -5465,6 +9539,16 @@ components:
           $ref: '#/components/schemas/MyComplaint'
       required:
       - complaint
+    Neighbour:
+      type: object
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+      required:
+      - name
+      - slug
     NoteRequest:
       type: object
       properties:
@@ -5473,6 +9557,40 @@ components:
           maxLength: 5000
       required:
       - text
+    NoticeWriteRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/DepartmentNoticeKindEnum'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 150
+        message:
+          type: string
+          minLength: 1
+          description: '20 – 2000 characters: what the citizens should do.'
+          maxLength: 2000
+        redirect_department_id:
+          type: integer
+          nullable: true
+          description: Required when kind is MERGED or MOVED.
+        catalog_mode:
+          allOf:
+          - $ref: '#/components/schemas/CatalogModeEnum'
+          default: GUIDE
+        expected_return_on:
+          type: string
+          format: date
+          nullable: true
+        show_until:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - kind
+      - message
+      - title
     Notification:
       type: object
       description: The result of the email stays in the activity log; the user sees
@@ -5523,6 +9641,16 @@ components:
       - REQUEST_OVERDUE
       - COMPLAINT_RECEIVED
       - COMPLAINT_CLOSED
+      - REQUEST_DUE_SOON
+      - REQUEST_ESCALATED
+      - DEPARTMENT_CLOSING
+      - DEPARTMENT_CLOSING_STAFF
+      - DEPARTMENT_CLOSURE_REMINDER
+      - DEPARTMENT_CLOSURE_CANCELLED
+      - DEPARTMENT_CLOSED
+      - MONTHLY_ARCHIVE_DONE
+      - MONTHLY_ARCHIVE_FAILED
+      - STAMP_TYPE_CHANGED
       type: string
       description: |-
         * `REQUEST_SUBMITTED` - Request submitted
@@ -5535,6 +9663,16 @@ components:
         * `REQUEST_OVERDUE` - Request overdue
         * `COMPLAINT_RECEIVED` - Complaint received
         * `COMPLAINT_CLOSED` - Complaint closed
+        * `REQUEST_DUE_SOON` - Request due soon
+        * `REQUEST_ESCALATED` - Overdue request escalated
+        * `DEPARTMENT_CLOSING` - Department closing (citizen)
+        * `DEPARTMENT_CLOSING_STAFF` - Department closing (staff)
+        * `DEPARTMENT_CLOSURE_REMINDER` - Department closure reminder
+        * `DEPARTMENT_CLOSURE_CANCELLED` - Department closure cancelled
+        * `DEPARTMENT_CLOSED` - Department closed
+        * `MONTHLY_ARCHIVE_DONE` - Monthly archive completed
+        * `MONTHLY_ARCHIVE_FAILED` - Monthly archive failed
+        * `STAMP_TYPE_CHANGED` - Stamp price changed
     NotificationListResponse:
       type: object
       properties:
@@ -5565,6 +9703,9 @@ components:
       properties:
         pagination:
           $ref: '#/components/schemas/NotificationListResponsePagination'
+        filters:
+          description: 'Tables with column filters: {columns: [{key, type, params,
+            sortable, choices}], applied: {param: value}}.'
       required:
       - pagination
     NotificationListResponsePagination:
@@ -5674,6 +9815,99 @@ components:
           $ref: '#/components/schemas/OpenNotification'
       required:
       - opened
+    OversightSummary:
+      type: object
+      properties:
+        open:
+          type: integer
+        unassigned:
+          type: integer
+        waiting_for_payment:
+          type: integer
+          description: 'Paid services not paid yet: their clock has not started.'
+        paused:
+          type: integer
+          description: 'Waiting for the citizen''s documents: the clock is stopped.'
+        due_soon:
+          type: integer
+        overdue:
+          type: integer
+        escalated:
+          type: integer
+        latest_due_at:
+          type: string
+          format: date-time
+          nullable: true
+        delay_alerts_today:
+          type: integer
+        delay_alerts_week:
+          type: integer
+        closures:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        last_monthly_archive:
+          type: object
+          additionalProperties: {}
+          nullable: true
+      required:
+      - closures
+      - delay_alerts_today
+      - delay_alerts_week
+      - due_soon
+      - escalated
+      - latest_due_at
+      - open
+      - overdue
+      - paused
+      - unassigned
+      - waiting_for_payment
+    OversightSummaryResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/OversightSummaryResponseData'
+      required:
+      - data
+      - message
+    OversightSummaryResponseData:
+      type: object
+      properties:
+        summary:
+          $ref: '#/components/schemas/OversightSummary'
+      required:
+      - summary
+    PatchedCalendarEntryUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        name_en:
+          type: string
+          description: Omit to translate.
+          maxLength: 200
+        entry_type:
+          $ref: '#/components/schemas/CalendarEntryTypeEnum'
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          description: The same as start_date for a single day.
+        repeats_yearly:
+          type: boolean
+        notes:
+          type: string
+          maxLength: 300
     PatchedDepartmentStatusRequest:
       type: object
       properties:
@@ -5692,6 +9926,16 @@ components:
           maxLength: 150
         description:
           type: string
+        icon:
+          $ref: '#/components/schemas/IconEnum'
+        name_en:
+          type: string
+          maxLength: 200
+        authority_en:
+          type: string
+          maxLength: 200
+        description_en:
+          type: string
     PatchedDraftUpdateRequest:
       type: object
       properties:
@@ -5700,6 +9944,56 @@ components:
           additionalProperties:
             nullable: true
           description: Answers by field id; null or empty removes one.
+    PatchedGovernorateUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 300
+        article:
+          type: string
+          minLength: 1
+          description: Paragraphs separated by a blank line.
+        landmarks:
+          type: array
+          items:
+            $ref: '#/components/schemas/LandmarkRequest'
+        image_alt:
+          type: string
+          maxLength: 200
+        summary_en:
+          type: string
+          description: Omit to translate.
+          maxLength: 400
+        article_en:
+          type: string
+        landmarks_en:
+          type: array
+          items:
+            $ref: '#/components/schemas/LandmarkRequest'
+        image_alt_en:
+          type: string
+          maxLength: 250
+        region:
+          type: string
+          minLength: 1
+          description: The region's slug.
+          pattern: ^[-a-zA-Z0-9_]+$
+        wing:
+          $ref: '#/components/schemas/GovernorateWingEnum'
+        feather_order:
+          type: integer
+          maximum: 7
+          minimum: 1
+        swap:
+          type: boolean
+          default: false
+          description: If the feather is taken, exchange it with its holder.
     PatchedProfileUpdateRequest:
       type: object
       description: Email and phone only; any other submitted key is refused by AuthService
@@ -5735,6 +10029,12 @@ components:
           minimum: 1
         is_required:
           type: boolean
+        name_en:
+          type: string
+          maxLength: 200
+        description_en:
+          type: string
+          maxLength: 400
     PatchedServiceFieldUpdateRequest:
       type: object
       properties:
@@ -5754,6 +10054,18 @@ components:
           items:
             type: string
             maxLength: 100
+        label_en:
+          type: string
+          maxLength: 200
+        help_text_en:
+          type: string
+          maxLength: 400
+        options_en:
+          type: array
+          items:
+            type: string
+            maxLength: 150
+          description: Same order.
     PatchedServiceStatusRequest:
       type: object
       properties:
@@ -5788,6 +10100,15 @@ components:
             $ref: '#/components/schemas/StampChoiceRequest'
         is_free:
           type: boolean
+        name_en:
+          type: string
+          maxLength: 200
+        description_en:
+          type: string
+        translation_reviewed:
+          type: boolean
+          description: 'True: every English text of the service has been read (needed
+            to publish).'
     PatchedStaffUpdateRequest:
       type: object
       properties:
@@ -5808,6 +10129,46 @@ components:
         job_title:
           type: string
           maxLength: 100
+    PatchedStampTypeUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        name_en:
+          type: string
+          maxLength: 150
+        price:
+          type: integer
+          maximum: 10000000
+          minimum: 1
+        description:
+          type: string
+          maxLength: 300
+        description_en:
+          type: string
+          maxLength: 400
+        color:
+          type: string
+          minLength: 1
+          maxLength: 7
+        emblem:
+          $ref: '#/components/schemas/EmblemEnum'
+        order:
+          type: integer
+          maximum: 999
+          minimum: 0
+    PatchedUpdateClosureRequest:
+      type: object
+      properties:
+        deadline:
+          type: string
+          format: date
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
     PatchedUserStatusRequest:
       type: object
       properties:
@@ -6086,6 +10447,81 @@ components:
       - name
       - price
       - quantity
+    Region:
+      type: object
+      description: A tail feather (region) with the governorates it groups.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        description:
+          type: string
+          readOnly: true
+        order:
+          type: integer
+          readOnly: true
+        governorates:
+          type: array
+          items:
+            $ref: '#/components/schemas/GovernorateCard'
+          readOnly: true
+      required:
+      - description
+      - governorates
+      - id
+      - name
+      - order
+      - slug
+    RegionListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/RegionListResponseData'
+      required:
+      - data
+      - message
+    RegionListResponseData:
+      type: object
+      properties:
+        regions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Region'
+      required:
+      - regions
+    RegionRef:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        order:
+          type: integer
+          readOnly: true
+      required:
+      - id
+      - name
+      - order
+      - slug
     RegisterRequest:
       type: object
       properties:
@@ -6178,6 +10614,9 @@ components:
         service_name:
           type: string
           readOnly: true
+        service_name_en:
+          type: string
+          readOnly: true
         status:
           $ref: '#/components/schemas/RequestStatusEnum'
         is_open:
@@ -6200,6 +10639,7 @@ components:
       - id
       - is_open
       - service_name
+      - service_name_en
     RemoveManagerRequest:
       type: object
       properties:
@@ -6334,7 +10774,13 @@ components:
         service_name:
           type: string
           readOnly: true
+        service_name_en:
+          type: string
+          readOnly: true
         department_name:
+          type: string
+          readOnly: true
+        department_name_en:
           type: string
           readOnly: true
         citizen_name:
@@ -6380,10 +10826,12 @@ components:
       - assigned_to
       - citizen_name
       - department_name
+      - department_name_en
       - id
       - is_overdue
       - payment_state
       - service_name
+      - service_name_en
     RequestAttachment:
       type: object
       properties:
@@ -6435,7 +10883,13 @@ components:
         service_name:
           type: string
           readOnly: true
+        service_name_en:
+          type: string
+          readOnly: true
         department_name:
+          type: string
+          readOnly: true
+        department_name_en:
           type: string
           readOnly: true
         citizen_name:
@@ -6542,6 +10996,7 @@ components:
       - citizen_name
       - decisions
       - department_name
+      - department_name_en
       - document_requests
       - form_answers
       - has_result_document
@@ -6552,6 +11007,7 @@ components:
       - payment_state
       - service_id
       - service_name
+      - service_name_en
       - service_version
       - status_history
     RequestDocumentsRequest:
@@ -6598,6 +11054,9 @@ components:
       properties:
         pagination:
           $ref: '#/components/schemas/RequestListResponsePagination'
+        filters:
+          description: 'Tables with column filters: {columns: [{key, type, params,
+            sortable, choices}], applied: {param: value}}.'
       required:
       - pagination
     RequestListResponsePagination:
@@ -6676,9 +11135,15 @@ components:
         name:
           type: string
           maxLength: 150
+        name_en:
+          type: string
+          maxLength: 200
         description:
           type: string
           maxLength: 300
+        description_en:
+          type: string
+          maxLength: 400
         allowed_types: {}
         max_size_mb:
           type: integer
@@ -6716,6 +11181,12 @@ components:
         is_required:
           type: boolean
           default: true
+        name_en:
+          type: string
+          maxLength: 200
+        description_en:
+          type: string
+          maxLength: 400
       required:
       - allowed_types
       - max_size_mb
@@ -6795,6 +11266,30 @@ components:
         * `EMPLOYEE` - Employee
         * `DEPT_MANAGER` - Department Manager
         * `SYSTEM_ADMIN` - System Administrator
+    ScheduleClosureRequest:
+      type: object
+      properties:
+        deadline:
+          type: string
+          format: date
+          description: The last day; the deadline is the end of that working day.
+        reason:
+          type: string
+          minLength: 1
+          description: 10 – 1000 characters, shown to the staff.
+          maxLength: 1000
+        staff_destination_id:
+          type: integer
+          nullable: true
+          description: Where the staff move at the end; none = deactivated.
+        notice:
+          allOf:
+          - $ref: '#/components/schemas/NoticeWriteRequest'
+          description: What citizens will read about the department.
+      required:
+      - deadline
+      - notice
+      - reason
     Service:
       type: object
       description: A row of the services list (UC-26 step 2 and the department's services
@@ -6808,10 +11303,20 @@ components:
           maxLength: 150
         description:
           type: string
+        name_en:
+          type: string
+          maxLength: 200
+        description_en:
+          type: string
+        translation_status:
+          $ref: '#/components/schemas/TranslationStatusEnum'
         department_id:
           type: integer
           readOnly: true
         department_name:
+          type: string
+          readOnly: true
+        department_name_en:
           type: string
           readOnly: true
         completion_days:
@@ -6867,6 +11372,7 @@ components:
       - created_at
       - department_id
       - department_name
+      - department_name_en
       - description
       - id
       - is_free
@@ -6888,10 +11394,20 @@ components:
           maxLength: 150
         description:
           type: string
+        name_en:
+          type: string
+          maxLength: 200
+        description_en:
+          type: string
+        translation_status:
+          $ref: '#/components/schemas/TranslationStatusEnum'
         department_id:
           type: integer
           readOnly: true
         department_name:
+          type: string
+          readOnly: true
+        department_name_en:
           type: string
           readOnly: true
         completion_days:
@@ -6968,6 +11484,7 @@ components:
       - created_at
       - department_id
       - department_name
+      - department_name_en
       - description
       - form_fields
       - id
@@ -6988,6 +11505,9 @@ components:
         label:
           type: string
           maxLength: 150
+        label_en:
+          type: string
+          maxLength: 200
         field_type:
           $ref: '#/components/schemas/FieldTypeEnum'
         is_required:
@@ -6995,8 +11515,12 @@ components:
         help_text:
           type: string
           maxLength: 300
+        help_text_en:
+          type: string
+          maxLength: 400
         options:
           description: Choices of a drop-down list.
+        options_en: {}
         order:
           type: integer
           maximum: 2147483647
@@ -7027,6 +11551,18 @@ components:
             type: string
             maxLength: 100
           description: Drop-down list only.
+        label_en:
+          type: string
+          maxLength: 200
+        help_text_en:
+          type: string
+          maxLength: 400
+        options_en:
+          type: array
+          items:
+            type: string
+            maxLength: 150
+          description: Same order.
       required:
       - field_type
       - label
@@ -7060,6 +11596,9 @@ components:
       properties:
         pagination:
           $ref: '#/components/schemas/ServiceListResponsePagination'
+        filters:
+          description: 'Tables with column filters: {columns: [{key, type, params,
+            sortable, choices}], applied: {param: value}}.'
       required:
       - pagination
     ServiceListResponsePagination:
@@ -7132,6 +11671,9 @@ components:
         name:
           type: string
           readOnly: true
+        name_en:
+          type: string
+          readOnly: true
         unit_price:
           type: integer
           readOnly: true
@@ -7142,9 +11684,27 @@ components:
         total:
           type: integer
           readOnly: true
+        image_url:
+          type: string
+          nullable: true
+          readOnly: true
+        color:
+          type: string
+          readOnly: true
+        emblem:
+          type: string
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
       required:
       - code
+      - color
+      - emblem
+      - image_url
+      - is_active
       - name
+      - name_en
       - quantity
       - stamp_type_id
       - total
@@ -7188,6 +11748,15 @@ components:
         is_free:
           type: boolean
           default: false
+        name_en:
+          type: string
+          minLength: 1
+          description: Omit to machine-translate.
+          maxLength: 200
+        description_en:
+          type: string
+          minLength: 1
+          description: Omit to machine-translate.
       required:
       - completion_days
       - description
@@ -7263,6 +11832,104 @@ components:
       description: |-
         * `EMPLOYEE` - Employee
         * `DEPT_MANAGER` - Department Manager
+    StaffWorkload:
+      type: object
+      properties:
+        id:
+          type: integer
+        full_name:
+          type: string
+        role:
+          type: string
+        status:
+          type: string
+        department_id:
+          type: integer
+          nullable: true
+        department_name:
+          type: string
+        department_name_en:
+          type: string
+        open_requests:
+          type: integer
+        overdue_requests:
+          type: integer
+        paused_requests:
+          type: integer
+        completed:
+          type: integer
+        rejected:
+          type: integer
+        actions:
+          type: integer
+        last_activity_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - actions
+      - completed
+      - department_id
+      - full_name
+      - id
+      - last_activity_at
+      - open_requests
+      - overdue_requests
+      - paused_requests
+      - rejected
+      - role
+      - status
+    StaffWorkloadResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/StaffWorkloadResponseData'
+        meta:
+          $ref: '#/components/schemas/StaffWorkloadResponseMeta'
+      required:
+      - data
+      - message
+      - meta
+    StaffWorkloadResponseData:
+      type: object
+      properties:
+        staff:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffWorkload'
+      required:
+      - staff
+    StaffWorkloadResponseMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/StaffWorkloadResponsePagination'
+        filters:
+          description: 'Tables with column filters: {columns: [{key, type, params,
+            sortable, choices}], applied: {param: value}}.'
+      required:
+      - pagination
+    StaffWorkloadResponsePagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total_items:
+          type: integer
+        total_pages:
+          type: integer
+      required:
+      - page
+      - page_size
+      - total_items
+      - total_pages
     StalledRequestsResponse:
       type: object
       properties:
@@ -7302,8 +11969,10 @@ components:
       required:
       - quantity
       - stamp_type_id
-    StampType:
+    StampTypeAdmin:
       type: object
+      description: 'A stamp kind on the administrator''s page: how many services use
+        it.'
       properties:
         id:
           type: integer
@@ -7311,9 +11980,13 @@ components:
         code:
           type: string
           maxLength: 30
+          pattern: ^[-a-zA-Z0-9_]+$
         name:
           type: string
           maxLength: 100
+        name_en:
+          type: string
+          maxLength: 150
         price:
           type: integer
           maximum: 2147483647
@@ -7322,11 +11995,69 @@ components:
         description:
           type: string
           maxLength: 300
+        description_en:
+          type: string
+          maxLength: 400
+        image_url:
+          type: string
+          nullable: true
+          readOnly: true
+        color:
+          type: string
+          description: '#RRGGBB of the drawing.'
+          maxLength: 7
+        emblem:
+          $ref: '#/components/schemas/EmblemEnum'
+        is_active:
+          type: boolean
+        order:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        service_count:
+          type: integer
+          readOnly: true
+          default: 0
+        active_service_count:
+          type: integer
+          readOnly: true
+          default: 0
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
       required:
+      - active_service_count
       - code
       - id
+      - image_url
       - name
       - price
+      - service_count
+      - updated_at
+    StampTypeDeletedResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          nullable: true
+      required:
+      - data
+      - message
+    StampTypeImageRequest:
+      type: object
+      properties:
+        image:
+          type: string
+          format: binary
+          description: JPG, PNG or WebP, at most 2 MB; stored at most 600 pixels.
+      required:
+      - image
     StampTypeListResponse:
       type: object
       properties:
@@ -7346,9 +12077,119 @@ components:
         stamp_types:
           type: array
           items:
-            $ref: '#/components/schemas/StampType'
+            $ref: '#/components/schemas/StampTypeAdmin'
       required:
       - stamp_types
+    StampTypeResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/StampTypeResponseData'
+      required:
+      - data
+      - message
+    StampTypeResponseData:
+      type: object
+      properties:
+        stamp_type:
+          $ref: '#/components/schemas/StampTypeAdmin'
+      required:
+      - stamp_type
+    StampTypeStatusRequest:
+      type: object
+      properties:
+        is_active:
+          type: boolean
+      required:
+      - is_active
+    StampTypeWriteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        name_en:
+          type: string
+          description: Omit to translate.
+          maxLength: 150
+        code:
+          type: string
+          description: Omit to make one from the English name.
+          maxLength: 24
+        price:
+          type: integer
+          maximum: 10000000
+          minimum: 1
+          description: New Syrian pounds.
+        description:
+          type: string
+          default: ''
+          maxLength: 300
+        description_en:
+          type: string
+          maxLength: 400
+        color:
+          type: string
+          minLength: 1
+          default: '#0B5D3B'
+          maxLength: 7
+        emblem:
+          allOf:
+          - $ref: '#/components/schemas/EmblemEnum'
+          default: eagle
+      required:
+      - name
+      - price
+    StampUsage:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        name_en:
+          type: string
+        department_name:
+          type: string
+        status:
+          type: string
+        quantity:
+          type: integer
+      required:
+      - department_name
+      - id
+      - name
+      - name_en
+      - quantity
+      - status
+    StampUsageResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/StampUsageResponseData'
+      required:
+      - data
+      - message
+    StampUsageResponseData:
+      type: object
+      properties:
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/StampUsage'
+      required:
+      - services
     StatusChange:
       type: object
       properties:
@@ -7412,12 +12253,18 @@ components:
           allOf:
           - $ref: '#/components/schemas/Preview'
           description: The text filled with sample data.
+        sample_values:
+          type: object
+          additionalProperties:
+            type: string
+          description: The sample value of each allowed placeholder, for a live preview.
       required:
       - allowed_placeholders
       - body
       - event
       - is_default
       - preview
+      - sample_values
       - subject
       - updated_at
     TemplateUpdateRequest:
@@ -7430,6 +12277,38 @@ components:
       required:
       - body
       - subject
+    TestEmailRequest:
+      type: object
+      properties:
+        to:
+          type: string
+          format: email
+          minLength: 1
+          description: The address the test email goes to.
+          maxLength: 150
+      required:
+      - to
+    TestEmailResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/TestEmailResponseData'
+      required:
+      - data
+      - message
+    TestEmailResponseData:
+      type: object
+      properties:
+        to:
+          type: string
+          format: email
+      required:
+      - to
     Timeline:
       type: object
       properties:
@@ -7544,6 +12423,9 @@ components:
         service_name:
           type: string
           readOnly: true
+        service_name_en:
+          type: string
+          readOnly: true
         status:
           $ref: '#/components/schemas/RequestStatusEnum'
         submitted_at:
@@ -7573,6 +12455,7 @@ components:
       - id
       - payment_state
       - service_name
+      - service_name_en
     TrackingResponse:
       type: object
       properties:
@@ -7601,6 +12484,97 @@ components:
           minimum: 1
       required:
       - department_id
+    TranslationPreviewRequest:
+      type: object
+      properties:
+        texts:
+          type: array
+          items:
+            type: string
+            maxLength: 5000
+          description: Arabic texts, in order.
+          maxItems: 60
+      required:
+      - texts
+    TranslationPreviewResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/TranslationPreviewResponseData'
+      required:
+      - data
+      - message
+    TranslationPreviewResponseData:
+      type: object
+      properties:
+        result:
+          $ref: '#/components/schemas/TranslationPreviewResult'
+      required:
+      - result
+    TranslationPreviewResult:
+      type: object
+      properties:
+        translations:
+          type: array
+          items:
+            type: string
+        status:
+          $ref: '#/components/schemas/TranslationPreviewResultStatusEnum'
+      required:
+      - status
+      - translations
+    TranslationPreviewResultStatusEnum:
+      enum:
+      - MACHINE
+      - FAILED
+      type: string
+      description: |-
+        * `MACHINE` - MACHINE
+        * `FAILED` - FAILED
+    TranslationStatusEnum:
+      enum:
+      - MACHINE
+      - REVIEWED
+      - FAILED
+      type: string
+      description: |-
+        * `MACHINE` - Machine translation
+        * `REVIEWED` - Reviewed
+        * `FAILED` - Translation failed
+    TrendsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/TrendsResponseData'
+      required:
+      - data
+      - message
+    TrendsResponseData:
+      type: object
+      properties:
+        trends:
+          type: object
+          additionalProperties: {}
+      required:
+      - trends
+    TriggerEnum:
+      enum:
+      - SCHEDULED
+      - MANUAL
+      type: string
+      description: |-
+        * `SCHEDULED` - Scheduled (rest window)
+        * `MANUAL` - Started by the administrator
     UnreadCountResponse:
       type: object
       properties:
@@ -7775,6 +12749,9 @@ components:
       properties:
         pagination:
           $ref: '#/components/schemas/UserListResponsePagination'
+        filters:
+          description: 'Tables with column filters: {columns: [{key, type, params,
+            sortable, choices}], applied: {param: value}}.'
       required:
       - pagination
     UserListResponsePagination:
@@ -7853,6 +12830,18 @@ components:
           $ref: '#/components/schemas/UserDetail'
       required:
       - user
+    Verification:
+      type: object
+      properties:
+        valid:
+          type: boolean
+        checks:
+          type: object
+          additionalProperties:
+            type: boolean
+      required:
+      - checks
+      - valid
     WebhookResponse:
       type: object
       properties:
@@ -7866,8 +12855,172 @@ components:
       required:
       - data
       - message
+    WorkItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        reference_number:
+          type: string
+        service_name:
+          type: string
+        service_name_en:
+          type: string
+        department_id:
+          type: integer
+        department_name:
+          type: string
+        department_name_en:
+          type: string
+        citizen_name:
+          type: string
+        assigned_to_id:
+          type: integer
+          nullable: true
+        assigned_to_name:
+          type: string
+        status:
+          type: string
+        delay_level:
+          type: integer
+        delay_alert_count:
+          type: integer
+        paused:
+          type: boolean
+        submitted_at:
+          type: string
+          format: date-time
+        taken_at:
+          type: string
+          format: date-time
+          nullable: true
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+        due_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_action:
+          type: string
+          nullable: true
+        last_action_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_actor_name:
+          type: string
+          nullable: true
+      required:
+      - assigned_to_id
+      - citizen_name
+      - closed_at
+      - delay_alert_count
+      - delay_level
+      - department_id
+      - department_name
+      - department_name_en
+      - due_at
+      - id
+      - last_action
+      - last_action_at
+      - last_actor_name
+      - paused
+      - reference_number
+      - service_name
+      - service_name_en
+      - status
+      - submitted_at
+      - taken_at
+    WorkMeasure:
+      type: object
+      properties:
+        spent_working_minutes:
+          type: integer
+        spent:
+          type: string
+        spent_en:
+          type: string
+        late_working_minutes:
+          type: integer
+        late:
+          type: string
+        late_en:
+          type: string
+        left_working_minutes:
+          type: integer
+      required:
+      - late
+      - late_en
+      - late_working_minutes
+      - left_working_minutes
+      - spent
+      - spent_en
+      - spent_working_minutes
+    WorkRegisterResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/WorkRegisterResponseData'
+        meta:
+          $ref: '#/components/schemas/WorkRegisterResponseMeta'
+      required:
+      - data
+      - message
+      - meta
+    WorkRegisterResponseData:
+      type: object
+      properties:
+        work:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkItem'
+        measures:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkMeasure'
+      required:
+      - measures
+      - work
+    WorkRegisterResponseMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/WorkRegisterResponsePagination'
+        filters:
+          description: 'Tables with column filters: {columns: [{key, type, params,
+            sortable, choices}], applied: {param: value}}.'
+      required:
+      - pagination
+    WorkRegisterResponsePagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total_items:
+          type: integer
+        total_pages:
+          type: integer
+      required:
+      - page
+      - page_size
+      - total_items
+      - total_pages
   securitySchemes:
     sessionAuth:
       type: apiKey
       in: cookie
       name: sessionid
+    sessionToken:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Session <key>

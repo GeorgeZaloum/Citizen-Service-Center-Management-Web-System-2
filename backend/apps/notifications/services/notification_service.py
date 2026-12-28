@@ -4,12 +4,11 @@ from django.utils import timezone
 from apps.audit.models import ActivityLog
 from apps.audit.services import AuditService
 from apps.notifications.clients import MailDeliveryError, MailSender
-from apps.notifications.models import Notification
+from apps.notifications.models import STATUS_NAMES, Notification
 from apps.notifications.repositories import NotificationRepository
 from apps.notifications.selectors import related_request, unread_count
 from shared.exceptions import ResourceNotFound
 
-from .default_templates import STATUS_NAMES
 from .template_service import TemplateService
 
 
@@ -58,6 +57,25 @@ class NotificationService:
         else:
             NotificationRepository.save(notification, email_status=Notification.EMAIL_SENT)
         return notification
+
+    @staticmethod
+    def notify_people(people, event, context, *, request=None, email=True, name_key="recipient_name"):
+        """One message per person with their own name filled in, sent after the caller's transaction
+        commits: by email with its in-system copy, or in the system only."""
+        messages = []
+        for person in people:
+            subject, body = TemplateService.render(event, {**context, name_key: person.full_name})
+            messages.append((person, subject, body))
+
+        def send():
+            for person, subject, body in messages:
+                if email:
+                    NotificationService.deliver(person, request, event, subject, body)
+                else:
+                    NotificationRepository.create(user=person, request=request, event=event, title=subject, body=body)
+
+        transaction.on_commit(send, robust=True)
+        return len(messages)
 
     @staticmethod
     def notify_in_system(users, request, event, title, body):

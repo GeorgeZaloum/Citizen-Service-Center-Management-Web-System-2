@@ -8,9 +8,10 @@ import type {
   ServiceStamp,
   ServiceStatus,
   StampChoice,
+  StampEmblem,
 } from "@/api/contracts";
 
-import { db, type MockService, type MockUser } from "../db";
+import { db, type MockService, type MockStampType, type MockUser } from "../db";
 import {
   FieldErrors,
   errors,
@@ -24,7 +25,14 @@ import {
   type MockResponse,
 } from "../core";
 import type { Route } from "../router";
+import { en } from "../english";
 import { snapshot } from "../seed-sprint2";
+
+/** The mock's "engine": the reviewed memory, else the Arabic marked as untranslated. */
+export function mockTranslate(text: string): string {
+  const trimmed = text.trim();
+  return trimmed ? en(trimmed) || `[EN] ${trimmed}` : "";
+}
 
 const FILE_TYPES: FileType[] = ["PDF", "JPG", "PNG"];
 const OPEN_STATUSES = ["NEW", "IN_PROGRESS", "AWAITING_DOCUMENTS"];
@@ -51,9 +59,14 @@ function stampsOf(service: MockService): ServiceStamp[] {
             stamp_type_id: stamp.id,
             code: stamp.code,
             name: stamp.name,
+            name_en: stamp.name_en,
             unit_price: stamp.price,
             quantity: choice.quantity,
             total: stamp.price * choice.quantity,
+            image_url: stamp.image_url,
+            color: stamp.color,
+            emblem: stamp.emblem,
+            is_active: stamp.is_active,
           },
         ]
       : [];
@@ -66,8 +79,11 @@ function base(service: MockService) {
     id: service.id,
     name: service.name,
     description: service.description,
+    name_en: service.name_en ?? en(service.name),
+    description_en: service.description_en ?? en(service.description),
     department_id: service.department_id,
     department_name: findDepartment(service.department_id)?.name ?? "",
+    department_name_en: en(findDepartment(service.department_id)?.name),
     completion_days: service.completion_days,
     fee: service.fee,
     stamp_value: stampValue,
@@ -79,6 +95,7 @@ function base(service: MockService) {
 function toService(service: MockService): Service {
   return {
     ...base(service),
+    translation_status: service.translation_status ?? "REVIEWED",
     status: service.status,
     suspended_by_admin: service.suspended_by_admin,
     suspension_reason: service.suspension_reason,
@@ -106,21 +123,45 @@ function toDetail(service: MockService, actor: MockUser): ServiceDetail {
   return {
     ...toService(service),
     stamps: stampsOf(service),
-    form_fields: service.fields,
-    required_attachments: service.attachments,
+    form_fields: englishFields(service),
+    required_attachments: englishAttachments(service),
     actions: allowedActions(service, actor),
   };
 }
 
-const toCatalog = (service: MockService): CatalogService => base(service);
+/** Fields and attachments with their English (the seed's from the translation memory). */
+function englishFields(service: MockService) {
+  return service.fields.map((field) => ({
+    ...field,
+    label_en: field.label_en ?? en(field.label),
+    help_text_en: field.help_text_en ?? en(field.help_text),
+    options_en: field.options_en ?? field.options.map((option) => en(option)),
+  }));
+}
+
+function englishAttachments(service: MockService) {
+  return service.attachments.map((attachment) => ({
+    ...attachment,
+    name_en: attachment.name_en ?? en(attachment.name),
+    description_en: attachment.description_en ?? en(attachment.description),
+  }));
+}
+
+const toCatalog = (service: MockService): CatalogService => ({
+  ...base(service),
+  available: true,
+  department_notice: null,
+});
 
 function toCatalogDetail(service: MockService): CatalogServiceDetail {
   return {
     ...base(service),
+    available: true,
+    department_notice: null,
     version: service.current_version,
     stamps: stampsOf(service),
-    form_fields: service.fields,
-    required_attachments: service.attachments,
+    form_fields: englishFields(service),
+    required_attachments: englishAttachments(service),
   };
 }
 
@@ -236,9 +277,29 @@ function serviceValues(body: Record<string, unknown>, partial: boolean, current?
     fee = 0;
     stamps = [];
   }
+  const name = "name" in body ? str(body, "name") : (current?.name ?? "");
+  const description = "description" in body ? str(body, "description") : (current?.description ?? "");
+  // Like TranslationService.fill: English the manager wrote is kept; a new or changed Arabic is translated.
+  const english = (key: "name" | "description", arabic: string) => {
+    const given = `${key}_en`;
+    if (given in body) return str(body, given);
+    if (!current || current[key] !== arabic) return mockTranslate(arabic);
+    return current[`${key}_en`] ?? en(arabic);
+  };
+  const retranslated =
+    !!current &&
+    (("name" in body && !("name_en" in body) && current.name !== name) ||
+      ("description" in body && !("description_en" in body) && current.description !== description));
+  let translation_status: MockService["translation_status"] = current?.translation_status ?? "REVIEWED";
+  if (!current || retranslated) translation_status = "MACHINE";
+  if (body.translation_reviewed === true) translation_status = "REVIEWED";
+  if (body.translation_reviewed === false) translation_status = "MACHINE";
   return {
-    name: "name" in body ? str(body, "name") : (current?.name ?? ""),
-    description: "description" in body ? str(body, "description") : (current?.description ?? ""),
+    name,
+    description,
+    name_en: english("name", name),
+    description_en: english("description", description),
+    translation_status,
     completion_days: days,
     fee,
     stamps,
@@ -335,12 +396,36 @@ function fieldValues(
     problems.options = ["A drop-down list needs at least two distinct options."];
   }
   if (Object.keys(problems).length) errors.validation(problems);
+  const helpText = str(merged, "help_text");
+  const finalOptions = type === "LIST" ? options : [];
+  // English: what the manager wrote, else a translation of a new or changed Arabic text.
+  const englishOf = (key: "label" | "help_text", arabic: string) =>
+    `${key}_en` in body
+      ? str(body, `${key}_en`)
+      : current && current[key] === arabic
+        ? (current[`${key}_en`] ?? en(arabic))
+        : mockTranslate(arabic);
+  const optionsEn =
+    "options_en" in body && Array.isArray(body.options_en)
+      ? (body.options_en as unknown[]).map(String)
+      : finalOptions.map((option, index) =>
+          (current?.options as string[] | undefined)?.[index] === option
+            ? ((current?.options_en as string[] | undefined)?.[index] ?? en(option))
+            : mockTranslate(option),
+        );
+  const retranslated =
+    !current ||
+    (["label", "help_text", "options"] as const).some((key) => key in body && !(`${key}_en` in body));
+  if (retranslated) service.translation_status = "MACHINE";
   return {
     label,
     field_type: type as MockService["fields"][number]["field_type"],
     is_required: merged.is_required !== false,
-    help_text: str(merged, "help_text"),
-    options: type === "LIST" ? options : [],
+    help_text: helpText,
+    options: finalOptions,
+    label_en: englishOf("label", label),
+    help_text_en: englishOf("help_text", helpText),
+    options_en: optionsEn,
   };
 }
 
@@ -411,12 +496,23 @@ function attachmentValues(
   ) {
     errors.validation({ name: ["Another attachment of this service has the same name."] });
   }
+  const description = str(merged, "description");
+  const englishOf = (key: "name" | "description", arabic: string) =>
+    `${key}_en` in body
+      ? str(body, `${key}_en`)
+      : current && current[key] === arabic
+        ? (current[`${key}_en`] ?? en(arabic))
+        : mockTranslate(arabic);
+  if (!current || (["name", "description"] as const).some((key) => key in body && !(`${key}_en` in body)))
+    service.translation_status = "MACHINE";
   return {
     name,
-    description: str(merged, "description"),
+    description,
     allowed_types: [...new Set(types)].sort() as FileType[],
     max_size_mb: size,
     is_required: merged.is_required !== false,
+    name_en: englishOf("name", name),
+    description_en: englishOf("description", description),
   };
 }
 
@@ -474,6 +570,11 @@ function publish(_request: MockRequest, params: string[]): MockResponse {
       "department_not_active",
       "Services cannot be published while the department is suspended.",
     );
+  }
+  if ((service.translation_status ?? "REVIEWED") !== "REVIEWED") {
+    errors.conflict("translation_not_reviewed", "Review the English translation before publishing.", {
+      translation_status: service.translation_status,
+    });
   }
   service.status = "ACTIVE";
   service.current_version = 1;
@@ -540,14 +641,29 @@ function catalogDepartments(): MockResponse {
   const departments = db.state.departments
     .filter((department) => department.status === "ACTIVE")
     .sort((a, b) => a.name.localeCompare(b.name, "ar"))
-    .map(({ id, name, description, authority }) => ({
+    .map(({ id, name, description, authority, icon }) => ({
       id,
       name,
       description,
       authority,
+      icon,
       service_count: services.filter((service) => service.department_id === id).length,
+      available: true,
+      notice: null,
     }));
   return ok({ departments }, "Departments");
+}
+
+/** The landing page's departments: the mock has no admin choice yet, so the three with most services. */
+function featuredDepartments(): MockResponse {
+  const { departments } = (
+    catalogDepartments().body as { data: { departments: { service_count: number }[] } }
+  ).data;
+  const featured = [...departments]
+    .sort((a, b) => b.service_count - a.service_count)
+    .slice(0, 3)
+    .map((department, index) => ({ ...department, featured_order: index + 1 }));
+  return ok({ departments: featured }, "Featured departments");
 }
 
 function catalogDetail(_request: MockRequest, params: string[]): MockResponse {
@@ -558,15 +674,172 @@ function catalogDetail(_request: MockRequest, params: string[]): MockResponse {
   return ok({ service: toCatalogDetail(service), apply }, "Service details");
 }
 
+// ---------------------------------------------------------------------- stamp kinds (System Administrator)
+function withUsage(stamp: MockStampType): MockStampType {
+  const using = db.state.services.filter((service) =>
+    service.stamps.some((choice) => choice.stamp_type_id === stamp.id),
+  );
+  return {
+    ...stamp,
+    service_count: using.length,
+    active_service_count: using.filter((service) => service.status === "ACTIVE").length,
+  };
+}
+
+function stampOr404(id: string): MockStampType {
+  const stamp = db.state.stampTypes.find((candidate) => candidate.id === Number(id));
+  if (!stamp) errors.notFound("Stamp kind not found.");
+  return stamp;
+}
+
 function stampTypes(): MockResponse {
+  const actor = requireRole("DEPT_MANAGER", "SYSTEM_ADMIN");
+  const kinds =
+    actor.role === "SYSTEM_ADMIN"
+      ? db.state.stampTypes.map(withUsage)
+      : db.state.stampTypes.filter((stamp) => stamp.is_active);
+  return ok({ stamp_types: kinds }, "Stamp types");
+}
+
+function stampValues(body: Record<string, unknown>, current?: MockStampType) {
+  const fieldErrors = new FieldErrors();
+  const name = "name" in body ? str(body, "name") : (current?.name ?? "");
+  if (name.length < 2) fieldErrors.add("name", "Enter the stamp's name.");
+  if (db.state.stampTypes.some((stamp) => stamp.id !== current?.id && stamp.name === name))
+    fieldErrors.add("name", "Another stamp kind has the same name.");
+  const price = intValue(body, "price", 1, 10_000_000, fieldErrors, current?.price);
+  const color = "color" in body ? str(body, "color") : (current?.color ?? "#0B5D3B");
+  if (!/^#[0-9A-Fa-f]{6}$/.test(color)) fieldErrors.add("color", "A colour like #0B5D3B.");
+  fieldErrors.throwIfAny();
+  const description = "description" in body ? str(body, "description") : (current?.description ?? "");
+  const translated = (key: "name" | "description", arabic: string) =>
+    `${key}_en` in body
+      ? str(body, `${key}_en`)
+      : !current || current[key] !== arabic
+        ? mockTranslate(arabic)
+        : current[`${key}_en`];
+  return {
+    name,
+    name_en: translated("name", name),
+    price,
+    description,
+    description_en: translated("description", description),
+    color,
+    emblem: ("emblem" in body ? str(body, "emblem") : (current?.emblem ?? "eagle")) as StampEmblem,
+  };
+}
+
+function createStamp({ body }: MockRequest): MockResponse {
+  requireRole("SYSTEM_ADMIN");
+  const values = stampValues(body);
+  const base = (values.name_en || "STAMP")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "_")
+    .replace(/^_|_$/g, "");
+  let code = base.replace(/_STAMP$/, "") || "STAMP";
+  for (let n = 2; db.state.stampTypes.some((stamp) => stamp.code === code); n += 1) code = `${base}_${n}`;
+  const stamp: MockStampType = {
+    id: nextId(),
+    code,
+    ...values,
+    image_url: null,
+    is_active: true,
+    order: db.state.stampTypes.length + 1,
+    service_count: 0,
+    active_service_count: 0,
+    updated_at: new Date().toISOString(),
+  };
+  db.state.stampTypes.push(stamp);
+  return ok({ stamp_type: withUsage(stamp) }, "Stamp kind created", 201);
+}
+
+function updateStamp({ body }: MockRequest, params: string[]): MockResponse {
+  requireRole("SYSTEM_ADMIN");
+  const stamp = stampOr404(params[0]);
+  const oldPrice = stamp.price;
+  Object.assign(stamp, stampValues(body, stamp), { updated_at: new Date().toISOString() });
+  let repriced = 0;
+  if (stamp.price !== oldPrice) {
+    for (const service of db.state.services) {
+      if (service.stamps.some((choice) => choice.stamp_type_id === stamp.id)) {
+        repriced += 1;
+        changed(service);
+      }
+    }
+  }
+  return ok({ stamp_type: withUsage(stamp), services_repriced: repriced }, "Stamp kind updated");
+}
+
+function setStampStatus({ body }: MockRequest, params: string[]): MockResponse {
+  requireRole("SYSTEM_ADMIN");
+  const stamp = stampOr404(params[0]);
+  stamp.is_active = body.is_active === true;
+  return ok({ stamp_type: withUsage(stamp) }, "Stamp kind updated");
+}
+
+function deleteStamp(_request: MockRequest, params: string[]): MockResponse {
+  requireRole("SYSTEM_ADMIN");
+  const stamp = stampOr404(params[0]);
+  if (withUsage(stamp).service_count)
+    errors.conflict("stamp_in_use", "Services use this stamp kind: deactivate it instead.");
+  db.state.stampTypes = db.state.stampTypes.filter((candidate) => candidate.id !== stamp.id);
+  return ok({}, "Stamp kind deleted");
+}
+
+function stampUsage(_request: MockRequest, params: string[]): MockResponse {
+  requireRole("SYSTEM_ADMIN");
+  const stamp = stampOr404(params[0]);
+  const services = db.state.services
+    .filter((service) => service.stamps.some((choice) => choice.stamp_type_id === stamp.id))
+    .map((service) => ({
+      id: service.id,
+      name: service.name,
+      name_en: service.name_en ?? en(service.name),
+      department_name: findDepartment(service.department_id)?.name ?? "",
+      status: service.status,
+      quantity: service.stamps.find((choice) => choice.stamp_type_id === stamp.id)?.quantity ?? 0,
+    }));
+  return ok({ services }, "Stamp usage");
+}
+
+/** The mock keeps an uploaded photo as a data URL (in this tab's storage). */
+function setStampImage({ files }: MockRequest, params: string[]): MockResponse {
+  requireRole("SYSTEM_ADMIN");
+  const stamp = stampOr404(params[0]);
+  const file = files.image;
+  if (!file || !file.type.startsWith("image/"))
+    errors.validation({ image: ["Only JPG, PNG and WebP photos are accepted."] }, undefined, "invalid_image");
+  stamp.image_url = URL.createObjectURL(file);
+  return ok({ stamp_type: withUsage(stamp) }, "Photo saved");
+}
+
+function removeStampImage(_request: MockRequest, params: string[]): MockResponse {
+  requireRole("SYSTEM_ADMIN");
+  const stamp = stampOr404(params[0]);
+  stamp.image_url = null;
+  return ok({ stamp_type: withUsage(stamp) }, "Photo removed");
+}
+
+/** POST /translation/preview/: the mock's engine is the reviewed translation memory. */
+function translationPreview({ body }: MockRequest): MockResponse {
   requireRole("DEPT_MANAGER", "SYSTEM_ADMIN");
-  return ok({ stamp_types: db.state.stampTypes }, "Stamp types");
+  const texts = Array.isArray(body.texts) ? (body.texts as unknown[]).map(String) : [];
+  return ok({ result: { translations: texts.map(mockTranslate), status: "MACHINE" } }, "Translation");
 }
 
 export const serviceRoutes: Route[] = [
   ["GET", /^\/services\/stamp-types\/$/, stampTypes],
+  ["POST", /^\/services\/stamp-types\/$/, createStamp],
+  ["PATCH", /^\/services\/stamp-types\/(\d+)\/$/, updateStamp],
+  ["DELETE", /^\/services\/stamp-types\/(\d+)\/$/, deleteStamp],
+  ["POST", /^\/services\/stamp-types\/(\d+)\/status\/$/, setStampStatus],
+  ["GET", /^\/services\/stamp-types\/(\d+)\/usage\/$/, stampUsage],
+  ["PUT", /^\/services\/stamp-types\/(\d+)\/image\/$/, setStampImage],
+  ["DELETE", /^\/services\/stamp-types\/(\d+)\/image\/$/, removeStampImage],
+  ["POST", /^\/translation\/preview\/$/, translationPreview],
   ["GET", /^\/services\/catalog\/$/, catalog],
   ["GET", /^\/services\/catalog\/departments\/$/, catalogDepartments],
+  ["GET", /^\/services\/catalog\/featured-departments\/$/, featuredDepartments],
   ["GET", /^\/services\/catalog\/(\d+)\/$/, catalogDetail],
   ["GET", /^\/services\/$/, list],
   ["POST", /^\/services\/$/, create],

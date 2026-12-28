@@ -3,6 +3,7 @@ from apps.archive.selectors import get_visible_entry
 from apps.audit.models import ActivityLog
 from apps.audit.services import AuditService
 from apps.payments.selectors import amount_due, payment_state, payments_of
+from apps.requests.repositories import DocumentRequestRepository
 from apps.requests.selectors import form_answers
 from shared.exceptions import ResourceNotFound
 
@@ -55,7 +56,7 @@ class ArchiveService:
                     "created_at": document_request.created_at,
                     "fulfilled_at": document_request.fulfilled_at,
                 }
-                for document_request in request.document_requests.order_by("created_at", "id")
+                for document_request in DocumentRequestRepository.of(request.id)
             ],
             "decision": {
                 "rejection_reason": request.rejection_reason,

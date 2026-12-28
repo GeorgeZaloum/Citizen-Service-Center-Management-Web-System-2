@@ -6,6 +6,10 @@ from django.db.models import Q
 SINGLETON_ID = 1
 
 
+def default_weekend_days():
+    return [4, 5]
+
+
 class CenterSettings(models.Model):
     """The center's public information (ERD `center_settings`, FR-SET-01): a single row."""
 
@@ -14,6 +18,8 @@ class CenterSettings(models.Model):
     contact_phones = models.CharField(max_length=100, help_text="Shown when a password is forgotten (UC-02 3a).")
     work_start = models.TimeField()
     work_end = models.TimeField()
+    # The weekly days off, as Python weekday numbers (Monday 0 ... Sunday 6). Friday and Saturday by default.
+    weekend_days = models.JSONField(default=default_weekend_days)
 
     class Meta:
         db_table = "center_settings"
@@ -37,4 +43,5 @@ class CenterSettings(models.Model):
             contact_phones="To be configured",
             work_start=time(8, 0),
             work_end=time(15, 0),
+            weekend_days=default_weekend_days(),
         )

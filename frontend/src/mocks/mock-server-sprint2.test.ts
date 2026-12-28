@@ -74,6 +74,9 @@ describe("mock server: service builder (UC-20 – UC-26)", () => {
       options: ["سكني", "تجاري"],
     });
     expect(withField.form_fields.map((field) => field.options)).toEqual([["سكني", "تجاري"]]);
+    // The English must be reviewed before publishing (apps/translation).
+    expect((await failure(publishService(draft.id))).code).toBe("translation_not_reviewed");
+    await updateService(draft.id, { translation_reviewed: true });
     expect((await publishService(draft.id)).current_version).toBe(1);
     expect((await updateService(draft.id, { fee: 60000 })).current_version).toBe(2);
     expect((await listCatalog()).items.map((service) => service.name)).toContain("رخصة بناء");

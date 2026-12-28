@@ -1,4 +1,4 @@
-import UploadFileRounded from "@mui/icons-material/UploadFileRounded";
+import UploadFileRounded from "@mui/icons-material/UploadFileOutlined";
 import Button from "@mui/material/Button";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";

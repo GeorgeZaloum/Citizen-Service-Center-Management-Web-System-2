@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 
 import type { Pagination } from "@/api/contracts";
 
+import { ColumnHeader, type FilterMeta, type FilterValues } from "./ColumnFilter";
 import { ErrorState } from "./ErrorState";
 
 export interface Column<T> {
@@ -23,6 +24,10 @@ export interface Column<T> {
   hideOnMobile?: boolean;
   width?: number | string;
   align?: "left" | "right" | "center";
+  /** The server's column key for filtering and sorting, when it differs from `key`. */
+  filterKey?: string;
+  /** How a choice value of this column is shown in its filter. */
+  choiceLabel?: (value: string) => string;
 }
 
 interface DataTableProps<T> {
@@ -39,6 +44,10 @@ interface DataTableProps<T> {
   onPageSizeChange?: (pageSize: number) => void;
   onRowClick?: (row: T) => void;
   toolbar?: ReactNode;
+  /** Filtering and sorting by every column, from the server's `meta.filters` (professor's note 6). */
+  filterMeta?: FilterMeta;
+  filterValues?: FilterValues;
+  onFilterChange?: (values: FilterValues) => void;
 }
 
 const PAGE_SIZES = [10, 20, 50];
@@ -58,6 +67,9 @@ export function DataTable<T>({
   onPageSizeChange,
   onRowClick,
   toolbar,
+  filterMeta,
+  filterValues,
+  onFilterChange,
 }: DataTableProps<T>) {
   const { t } = useTranslation("ui");
   const hide = (column: Column<T>) =>
@@ -120,7 +132,19 @@ export function DataTable<T>({
                   align={column.align}
                   sx={{ width: column.width, ...hide(column) }}
                 >
-                  {column.header}
+                  {filterMeta && onFilterChange ? (
+                    <ColumnHeader
+                      header={column.header}
+                      column={filterMeta.columns.find(
+                        (item) => item.key === (column.filterKey ?? column.key),
+                      )}
+                      values={filterValues ?? {}}
+                      onChange={onFilterChange}
+                      choiceLabel={column.choiceLabel}
+                    />
+                  ) : (
+                    column.header
+                  )}
                 </TableCell>
               ))}
             </TableRow>

@@ -3,6 +3,8 @@ from rest_framework import status
 from rest_framework.views import APIView
 
 from apps.feedback.selectors import (
+    COMPLAINT_COLUMNS,
+    MY_COMPLAINT_COLUMNS,
     can_handle,
     citizen_complaints,
     complaints_visible_to,
@@ -11,7 +13,7 @@ from apps.feedback.selectors import (
 )
 from apps.feedback.services import ComplaintService, RatingService
 from shared.constants import ROLE_SYSTEM_ADMIN
-from shared.pagination import paginate
+from shared.filters import filter_and_paginate
 from shared.responses import envelope, success_response
 from shared.utils import client_ip
 
@@ -23,7 +25,6 @@ from .serializers import (
     ComplaintOptionsSerializer,
     ComplaintQuerySerializer,
     ComplaintRowSerializer,
-    MyComplaintQuerySerializer,
     MyComplaintSerializer,
     OpenByDepartmentSerializer,
     RatingCreateSerializer,
@@ -77,13 +78,11 @@ class MyComplaintListView(APIView):
         tags=["feedback"],
         operation_id="my_complaints_list",
         summary="UC-57 My complaints, newest first",
-        parameters=[MyComplaintQuerySerializer],
+        parameters=MY_COMPLAINT_COLUMNS.openapi_parameters(),
         responses={200: envelope("MyComplaintListResponse", {"complaints": MyComplaintSerializer(many=True)}, True)},
     )
     def get(self, request):
-        query = MyComplaintQuerySerializer(data=request.query_params)
-        query.is_valid(raise_exception=True)
-        rows, meta = paginate(request, filter_complaints(citizen_complaints(request.user), **query.validated_data))
+        rows, meta = filter_and_paginate(request, citizen_complaints(request.user), MY_COMPLAINT_COLUMNS)
         return success_response(
             data={"complaints": MyComplaintSerializer(rows, many=True).data}, message="My complaints", meta=meta
         )
@@ -142,7 +141,7 @@ class ComplaintListView(APIView):
         tags=["complaints"],
         operation_id="complaints_list",
         summary="UC-58, UC-59 The complaints routed to me (manager) or of the whole center (System Administrator)",
-        parameters=[ComplaintQuerySerializer],
+        parameters=[ComplaintQuerySerializer, *COMPLAINT_COLUMNS.openapi_parameters()],
         responses={
             200: envelope(
                 "ComplaintListResponse",
@@ -161,7 +160,8 @@ class ComplaintListView(APIView):
         is_admin = request.user.role == ROLE_SYSTEM_ADMIN
         if not is_admin:
             filters.pop("department", None)
-        rows, meta = paginate(request, filter_complaints(complaints_visible_to(request.user), **filters))
+        queryset = filter_complaints(complaints_visible_to(request.user), **filters)
+        rows, meta = filter_and_paginate(request, queryset, COMPLAINT_COLUMNS)
         return success_response(
             data={
                 "complaints": ComplaintRowSerializer(rows, many=True).data,

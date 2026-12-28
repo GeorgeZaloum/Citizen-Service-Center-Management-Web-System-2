@@ -1,125 +1,148 @@
-import { keyframes } from "@emotion/react";
 import Box from "@mui/material/Box";
-import Chip from "@mui/material/Chip";
-import { alpha } from "@mui/material/styles";
+import { useTheme } from "@mui/material/styles";
 import Typography from "@mui/material/Typography";
-import { useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { palette } from "@/app/theme/tokens";
+import { primitives } from "@/app/theme/tokens";
+import { EmblemSvg } from "@/components/eagle/EmblemSvg";
 import { useCurrentUser } from "@/features/auth";
-import { usePointerVars } from "@/hooks/use-pointer-effects";
 import { formatDate } from "@/lib/format";
 
-import { DamascenePattern } from "./DamascenePattern";
-import { LogoMark } from "./Logo";
+const IVORY = "#F1ECDF";
 
-const GOLD = palette.dark.gold.main;
-
-const float = keyframes`
-  0%, 100% { transform: translateY(0) rotateX(var(--rx)) rotateY(var(--ry)); }
-  50% { transform: translateY(-10px) rotateX(var(--rx)) rotateY(var(--ry)); }
-`;
-
-/** The greeting at the top of each role's home; the pattern and the mark follow the pointer. */
+/**
+ * The greeting at the top of each role's home. It shares the public site's plaque: an engraved double
+ * gold frame with corner brackets. By day it is paper (ink text, the eagle a faint gold line); by
+ * night it is velvet. The actions keep the theme's own buttons by day.
+ */
 export function WelcomeBanner({ body, actions }: { body: string; actions?: ReactNode }) {
   const { t } = useTranslation("ui");
   const { t: tc } = useTranslation();
   const user = useCurrentUser();
-  const banner = useRef<HTMLDivElement>(null);
-  usePointerVars(banner);
+  const theme = useTheme();
   if (!user) return null;
+  const night = theme.palette.mode === "dark";
+  const gold = night ? primitives.gold[300] : primitives.gold[700];
+  const corner = (top: boolean, start: boolean) => (
+    <Box
+      aria-hidden="true"
+      sx={{
+        position: "absolute",
+        width: 16,
+        height: 16,
+        [top ? "top" : "bottom"]: 9,
+        [start ? "insetInlineStart" : "insetInlineEnd"]: 9,
+        borderColor: night ? primitives.gold[400] : primitives.gold[500],
+        borderStyle: "solid",
+        borderWidth: 0,
+        [top ? "borderTopWidth" : "borderBottomWidth"]: 1.5,
+        [start ? "borderInlineStartWidth" : "borderInlineEndWidth"]: 1.5,
+        pointerEvents: "none",
+      }}
+    />
+  );
+
   return (
     <Box
-      ref={banner}
-      sx={(theme) => ({
-        "--mx": "80%",
-        "--my": "30%",
-        "--px": "0",
-        "--py": "0",
+      sx={{
         position: "relative",
         overflow: "hidden",
         isolation: "isolate",
-        borderRadius: "24px",
-        p: { xs: 3, md: 4.5 },
-        mb: 4,
-        color: palette.light.background.default,
-        background: `radial-gradient(700px 300px at 10% 0%, ${alpha(GOLD, 0.22)}, transparent 70%), linear-gradient(135deg, #0B5D3B 0%, #073F28 55%, #04261A 100%)`,
-        boxShadow: `0 24px 60px ${alpha("#04261A", theme.palette.mode === "light" ? 0.28 : 0.6)}`,
-      })}
+        borderRadius: `${theme.radii.radius + 2}px`,
+        mb: 3,
+        color: night ? IVORY : "text.primary",
+        bgcolor: night ? primitives.velvet[800] : "background.paper",
+        backgroundImage: night
+          ? `radial-gradient(90% 140% at 100% 0%, ${primitives.velvet[600]}, transparent 60%)`
+          : `radial-gradient(70% 140% at 100% 0%, ${primitives.gold[50]}, transparent 65%)`,
+        border: `1px solid ${night ? theme.palette.divider : "rgba(184,145,58,0.35)"}`,
+        boxShadow: night ? "none" : theme.customShadows.soft,
+        // The engraved inner rule: a certificate's double frame.
+        "&::before": {
+          content: '""',
+          position: "absolute",
+          inset: 5,
+          borderRadius: `${theme.radii.radius - 2}px`,
+          border: `1px solid ${night ? "rgba(217,191,133,0.16)" : "rgba(184,145,58,0.18)"}`,
+          pointerEvents: "none",
+        },
+      }}
     >
-      <DamascenePattern opacity={0.08} sx={{ zIndex: -1, filter: "brightness(4)" }} />
-      <DamascenePattern
-        opacity={0.45}
-        sx={{
-          zIndex: -1,
-          filter: "brightness(4) sepia(1) saturate(3)",
-          maskImage: "radial-gradient(200px circle at var(--mx) var(--my), #000, transparent 70%)",
-          WebkitMaskImage: "radial-gradient(200px circle at var(--mx) var(--my), #000, transparent 70%)",
-        }}
-      />
+      {corner(true, true)}
+      {corner(true, false)}
+      {corner(false, true)}
+      {corner(false, false)}
       <Box
         aria-hidden="true"
         sx={{
           position: "absolute",
-          inset: 0,
           zIndex: -1,
-          background: `radial-gradient(420px circle at var(--mx) var(--my), ${alpha(GOLD, 0.16)}, transparent 60%)`,
-        }}
-      />
-      <Box
-        aria-hidden="true"
-        sx={{
-          display: { xs: "none", lg: "block" },
-          position: "absolute",
-          left: 48,
+          insetInlineEnd: { xs: -60, md: 40 },
           top: "50%",
-          mt: "-70px",
-          zIndex: -1,
-          perspective: "600px",
+          transform: "translateY(-50%)",
+          width: { xs: 200, md: 260 },
+          opacity: night ? 0.45 : 0.35,
         }}
       >
-        <Box
-          sx={{
-            "--rx": "calc(var(--py) * -18deg)",
-            "--ry": "calc(var(--px) * 22deg)",
-            animation: `${float} 6s ease-in-out infinite`,
-            filter: `drop-shadow(0 24px 30px ${alpha("#000", 0.45)})`,
-          }}
-        >
-          <LogoMark size={140} />
-        </Box>
+        <EmblemSvg outline={night ? "rgba(217,191,133,0.45)" : "rgba(154,118,40,0.45)"} />
       </Box>
       <Box
         sx={{
-          position: "relative",
+          px: { xs: 2.75, md: 4 },
+          py: { xs: 2.75, md: 3.25 },
           display: "flex",
           flexDirection: { xs: "column", md: "row" },
           justifyContent: "space-between",
-          alignItems: { md: "center" },
+          alignItems: { md: "flex-end" },
           gap: 2.5,
-          pl: { lg: 24 },
         }}
       >
-        <Box>
-          <Box sx={{ display: "flex", gap: 1, mb: 1.5, flexWrap: "wrap" }}>
-            <Chip
-              size="small"
-              label={tc(`roles.${user.role}`)}
-              sx={{ bgcolor: GOLD, color: palette.light.gold.contrastText, fontWeight: 600 }}
-            />
-            <Chip
-              size="small"
-              label={formatDate(new Date().toISOString())}
-              sx={{ bgcolor: "rgba(255,255,255,0.12)", color: "inherit", backdropFilter: "blur(6px)" }}
-            />
-          </Box>
+        <Box sx={{ maxWidth: 640 }}>
+          <Typography
+            sx={{ fontSize: "0.78rem", fontWeight: 600, color: gold, mb: 1, display: "flex", gap: 1 }}
+          >
+            <span>{tc(`roles.${user.role}`)}</span>
+            <Box component="span" sx={{ opacity: 0.5 }}>
+              ·
+            </Box>
+            <span>{formatDate(new Date().toISOString())}</span>
+          </Typography>
           <Typography variant="h3" component="h1" sx={{ color: "inherit", mb: 0.75 }}>
             {t("home.greeting", { name: user.full_name })}
           </Typography>
-          <Typography sx={{ opacity: 0.85 }}>{body}</Typography>
+          <Typography
+            sx={{ color: night ? "rgba(241,236,223,0.78)" : "text.secondary", fontSize: "0.95rem" }}
+          >
+            {body}
+          </Typography>
         </Box>
-        {actions && <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", flexShrink: 0 }}>{actions}</Box>}
+        {actions && (
+          <Box
+            sx={{
+              display: "flex",
+              gap: 1,
+              flexWrap: "wrap",
+              flexShrink: 0,
+              position: "relative",
+              // On velvet: gold for the main action, an ivory outline for the others.
+              ...(night && {
+                "& .MuiButton-contained": {
+                  bgcolor: primitives.gold[300],
+                  color: "#1A1306",
+                  "&:hover": { bgcolor: primitives.gold[200] },
+                },
+                "& .MuiButton-outlined, & .MuiButton-text": {
+                  color: IVORY,
+                  borderColor: "rgba(241,236,223,0.35)",
+                  "&:hover": { borderColor: IVORY, bgcolor: "rgba(255,255,255,0.06)" },
+                },
+              }),
+            }}
+          >
+            {actions}
+          </Box>
+        )}
       </Box>
     </Box>
   );

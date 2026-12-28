@@ -7,7 +7,7 @@ from .models import Department
 class DepartmentAdmin(admin.ModelAdmin):
     """Read-only view for inspection during development; changes go through the API."""
 
-    list_display = ("id", "name", "authority", "status", "created_at")
+    list_display = ("id", "name", "authority", "status", "featured_order", "created_at")
     list_filter = ("status",)
     search_fields = ("name", "authority")
 

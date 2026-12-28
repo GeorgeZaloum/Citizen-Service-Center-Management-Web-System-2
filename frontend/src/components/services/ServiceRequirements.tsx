@@ -1,5 +1,5 @@
-import AttachFileRounded from "@mui/icons-material/AttachFileRounded";
-import NotesRounded from "@mui/icons-material/NotesRounded";
+import AttachFileRounded from "@mui/icons-material/AttachFileOutlined";
+import NotesRounded from "@mui/icons-material/NotesOutlined";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
 import List from "@mui/material/List";
@@ -10,6 +10,7 @@ import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
 
 import type { RequiredAttachment, ServiceField } from "@/api/contracts";
+import { tx } from "@/lib/data-text";
 
 /** The fields and documents a service asks for, as the citizen reads them (UC-28 step 2). */
 export function ServiceRequirements({
@@ -36,7 +37,7 @@ export function ServiceRequirements({
                 <ListItemText
                   primary={
                     <>
-                      {field.label}
+                      {tx(field, "label")}
                       {field.is_required && (
                         <Box
                           component="span"
@@ -48,7 +49,7 @@ export function ServiceRequirements({
                       )}
                     </>
                   }
-                  secondary={[t(`fieldType.${field.field_type}`), field.help_text]
+                  secondary={[t(`fieldType.${field.field_type}`), tx(field, "help_text")]
                     .filter(Boolean)
                     .join(" · ")}
                 />
@@ -73,7 +74,7 @@ export function ServiceRequirements({
                 <ListItemText
                   primary={
                     <>
-                      {attachment.name}
+                      {tx(attachment)}
                       {attachment.is_required && (
                         <Box component="span" sx={{ color: "error.main" }} aria-label={t("builder.required")}>
                           {" *"}
@@ -83,9 +84,9 @@ export function ServiceRequirements({
                   }
                   secondary={
                     <Box component="span" sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, mt: 0.5 }}>
-                      {attachment.description && (
+                      {tx(attachment, "description") && (
                         <Box component="span" sx={{ width: "100%" }}>
-                          {attachment.description}
+                          {tx(attachment, "description")}
                         </Box>
                       )}
                       {attachment.allowed_types.map((type) => (

@@ -1,11 +1,13 @@
-import ArchiveRounded from "@mui/icons-material/ArchiveRounded";
-import DeleteRounded from "@mui/icons-material/DeleteRounded";
-import EditRounded from "@mui/icons-material/EditRounded";
-import PauseCircleRounded from "@mui/icons-material/PauseCircleRounded";
-import PersonAddRounded from "@mui/icons-material/PersonAddRounded";
-import PersonRemoveRounded from "@mui/icons-material/PersonRemoveRounded";
-import PlayCircleRounded from "@mui/icons-material/PlayCircleRounded";
-import SearchOffRounded from "@mui/icons-material/SearchOffRounded";
+import CampaignRounded from "@mui/icons-material/CampaignOutlined";
+import EventBusyRounded from "@mui/icons-material/EventBusyOutlined";
+import ArchiveRounded from "@mui/icons-material/ArchiveOutlined";
+import DeleteRounded from "@mui/icons-material/DeleteOutlined";
+import EditRounded from "@mui/icons-material/EditOutlined";
+import PauseCircleRounded from "@mui/icons-material/PauseCircleOutlined";
+import PersonAddRounded from "@mui/icons-material/PersonAddOutlined";
+import PersonRemoveRounded from "@mui/icons-material/PersonRemoveOutlined";
+import PlayCircleRounded from "@mui/icons-material/PlayCircleOutlined";
+import SearchOffRounded from "@mui/icons-material/SearchOffOutlined";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -35,6 +37,8 @@ import { StatusChip } from "@/components/common/StatusChip";
 import { useDepartment } from "@/features/departments/hooks";
 import { formatDate, formatNumber } from "@/lib/format";
 
+import { ClosureCard, NoticeDialog, ScheduleClosureDialog } from "./ClosureDialogs";
+
 import {
   ArchiveDepartmentDialog,
   DeleteDepartmentDialog,
@@ -43,7 +47,7 @@ import {
   RemoveManagerDialog,
 } from "./DepartmentDialogs";
 
-type OpenDialog = "edit" | "status" | "delete" | "archive" | null;
+type OpenDialog = "edit" | "status" | "delete" | "archive" | null | "closure" | "notice";
 
 const ACTION_ICONS: Partial<Record<DepartmentAction, ReactNode>> = {
   EDIT: <EditRounded />,
@@ -52,6 +56,8 @@ const ACTION_ICONS: Partial<Record<DepartmentAction, ReactNode>> = {
   ADD_MANAGER: <PersonAddRounded />,
   DELETE: <DeleteRounded />,
   ARCHIVE: <ArchiveRounded />,
+  SCHEDULE_CLOSURE: <EventBusyRounded />,
+  NOTICE: <CampaignRounded />,
 };
 
 function MemberList({
@@ -166,8 +172,13 @@ export default function DepartmentDetailPage() {
     else if (action === "SUSPEND" || action === "ACTIVATE") setDialog("status");
     else if (action === "DELETE") setDialog("delete");
     else if (action === "ARCHIVE") setDialog("archive");
+    else if (action === "SCHEDULE_CLOSURE") setDialog("closure");
+    else if (action === "NOTICE") setDialog("notice");
   };
-  const buttonActions = actions.filter((action) => action !== "REMOVE_MANAGER");
+  // Editing and cancelling a closure are in its card below.
+  const buttonActions = actions.filter(
+    (action) => action !== "REMOVE_MANAGER" && action !== "EDIT_CLOSURE" && action !== "CANCEL_CLOSURE",
+  );
 
   return (
     <>
@@ -199,7 +210,12 @@ export default function DepartmentDetailPage() {
               key={action}
               variant="outlined"
               color={
-                action === "DELETE" || action === "ARCHIVE" || action === "SUSPEND" ? "error" : "primary"
+                action === "DELETE" ||
+                action === "ARCHIVE" ||
+                action === "SUSPEND" ||
+                action === "SCHEDULE_CLOSURE"
+                  ? "error"
+                  : "primary"
               }
               startIcon={ACTION_ICONS[action]}
               onClick={() => open(action)}
@@ -210,6 +226,7 @@ export default function DepartmentDetailPage() {
         )}
       />
 
+      <ClosureCard department={data} />
       {data.status === "ARCHIVED" && (
         <Alert severity="info" sx={{ mb: 3 }}>
           {t("departments.archivedNote")}
@@ -291,6 +308,8 @@ export default function DepartmentDetailPage() {
           onClose={() => setDialog(null)}
         />
       )}
+      {dialog === "closure" && <ScheduleClosureDialog department={data} onClose={() => setDialog(null)} />}
+      {dialog === "notice" && <NoticeDialog department={data} onClose={() => setDialog(null)} />}
       {can("REMOVE_MANAGER") && (
         <RemoveManagerDialog department={data} manager={removing} onClose={() => setRemoving(null)} />
       )}

@@ -8,7 +8,7 @@ class IntegrationSettings(models.Model):
     """The payment gateway keys and the mail server (ERD `integration_settings`, FR-SET-03): a single row.
 
     Secrets are stored encrypted (shared.utils.encrypt_secret) and never returned by the API.
-    The mail server is used by the notifications of Sprint 4.
+    The mail server is used by the notifications of Sprint 4. An empty user name means the sender address.
     """
 
     stripe_publishable_key = models.CharField(max_length=255, blank=True, default="")
@@ -20,6 +20,7 @@ class IntegrationSettings(models.Model):
     smtp_password = models.TextField(blank=True, default="", help_text="Encrypted.")
     smtp_use_tls = models.BooleanField(default=True)
     smtp_from_email = models.EmailField(max_length=150, blank=True, default="")
+    smtp_from_name = models.CharField(max_length=150, blank=True, default="", help_text="The name recipients see.")
     updated_at = models.DateTimeField(auto_now=True)
 
     SECRET_FIELDS = ["stripe_secret_key", "stripe_webhook_secret", "smtp_password"]

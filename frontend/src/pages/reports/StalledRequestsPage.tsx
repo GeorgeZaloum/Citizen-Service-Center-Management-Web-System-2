@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { RequestStatusChip } from "@/components/services/StatusChips";
 import { useStalled } from "@/features/reports/hooks";
 import { formatDate } from "@/lib/format";
+import { tx } from "@/lib/data-text";
 
 import { ScopeFilters } from "./parts";
 import { AREA_BASE, useScopeParams, type ReportScopeName } from "./scope";
@@ -30,12 +31,21 @@ export default function StalledRequestsPage({ scope }: { scope: ReportScopeName 
       header: t("stalled.reference"),
       render: (row) => (
         <Box>
-          <Typography fontWeight={600} dir="ltr" sx={{ textAlign: "start" }}>
+          <Typography
+            fontWeight={600}
+            dir="ltr"
+            sx={{
+              textAlign: "start",
+              whiteSpace: "nowrap",
+              fontFamily: "ui-monospace, Consolas, monospace",
+              fontSize: "0.86rem",
+            }}
+          >
             {row.reference_number}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {row.service_name}
-            {scope === "admin" ? ` · ${row.department_name}` : ""}
+            {tx(row, "service_name")}
+            {scope === "admin" ? ` · ${tx(row, "department_name")}` : ""}
           </Typography>
         </Box>
       ),

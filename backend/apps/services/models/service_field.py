@@ -23,6 +23,10 @@ class ServiceField(models.Model):
     is_required = models.BooleanField(default=True)
     help_text = models.CharField(max_length=300, blank=True, default="")
     options = models.JSONField(default=list, blank=True, help_text="Choices of a drop-down list.")
+    label_en = models.CharField(max_length=200, blank=True, default="")
+    help_text_en = models.CharField(max_length=400, blank=True, default="")
+    # The English of each option, in the same order; the citizen's answer is always the Arabic option.
+    options_en = models.JSONField(default=list, blank=True)
     order = models.PositiveIntegerField(default=0)
 
     class Meta:

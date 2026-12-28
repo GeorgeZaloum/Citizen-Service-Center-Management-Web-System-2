@@ -8,6 +8,7 @@ from .payment_selectors import (
     amount_due,
     get_citizen_payment,
     is_payment_settled,
+    payment_settled_at,
     payment_state,
     payments_of,
 )
@@ -22,6 +23,7 @@ __all__ = [
     "amount_due",
     "get_citizen_payment",
     "is_payment_settled",
+    "payment_settled_at",
     "payment_state",
     "payments_of",
 ]

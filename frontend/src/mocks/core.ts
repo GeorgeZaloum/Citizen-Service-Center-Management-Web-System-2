@@ -14,6 +14,7 @@ import type {
 } from "@/api/contracts";
 
 import { db, type MockDepartment, type MockUser } from "./db";
+import { en } from "./english";
 
 export interface MockRequest {
   method: string;
@@ -158,7 +159,9 @@ export function activeDepartmentAccounts(departmentId: number): MockUser[] {
 // ---------------------------------------------------------------------- serializers
 function departmentRef(id: number | null) {
   const department = id ? findDepartment(id) : undefined;
-  return department ? { id: department.id, name: department.name, status: department.status } : null;
+  return department
+    ? { id: department.id, name: department.name, name_en: en(department.name), status: department.status }
+    : null;
 }
 
 export function toUser(user: MockUser): User {
@@ -243,6 +246,7 @@ export function toDepartment(department: MockDepartment): Department {
     name: department.name,
     description: department.description,
     authority: department.authority,
+    icon: department.icon as Department["icon"],
     status: department.status,
     created_at: department.created_at,
     managers: managers.map(toMember),
@@ -275,6 +279,9 @@ export function allowedActions(department: MockDepartment): DepartmentAction[] {
 export function toDepartmentDetail(department: MockDepartment): DepartmentDetail {
   return {
     ...toDepartment(department),
+    closure: null,
+    closure_history: [],
+    notice: null,
     employees: departmentEmployees(department.id).map(toMember),
     open_request_count: db.state.requests.filter(
       (request) =>

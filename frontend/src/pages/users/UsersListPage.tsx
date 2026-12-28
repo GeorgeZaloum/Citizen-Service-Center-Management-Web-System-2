@@ -1,4 +1,4 @@
-import PersonAddRounded from "@mui/icons-material/PersonAddRounded";
+import PersonAddRounded from "@mui/icons-material/PersonAddOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import MenuItem from "@mui/material/MenuItem";
@@ -20,6 +20,8 @@ import { useDepartments } from "@/features/departments/hooks";
 import { useUsers } from "@/features/users/hooks";
 import { useDebounce } from "@/hooks/use-debounce";
 import { formatDate } from "@/lib/format";
+import { tx } from "@/lib/data-text";
+import { useColumnFilters, useRememberFilters } from "@/hooks/use-column-filters";
 
 import { USERS_BASE, type ManagerScope } from "./scope";
 
@@ -45,7 +47,9 @@ export default function UsersListPage({ scope }: { scope: ManagerScope }) {
     page: Number(params.get("page")) || 1,
     page_size: Number(params.get("page_size")) || 20,
   };
-  const users = useUsers(query);
+  const columnFilters = useColumnFilters("users");
+  const users = useUsers({ ...query, ...columnFilters.params });
+  useRememberFilters("users", users.data?.filters, columnFilters.remember);
   const departments = useDepartments({ page_size: 100 }, admin);
 
   const update = (changes: Record<string, string | number | undefined>, resetPage = true) => {
@@ -74,6 +78,7 @@ export default function UsersListPage({ scope }: { scope: ManagerScope }) {
   const columns: Column<User>[] = [
     {
       key: "name",
+      filterKey: "full_name",
       header: t("fields.full_name"),
       render: (row) => (
         <Box sx={{ minWidth: 0 }}>
@@ -94,17 +99,25 @@ export default function UsersListPage({ scope }: { scope: ManagerScope }) {
     },
     ...(admin
       ? [
-          { key: "role", header: t("fields.role"), render: (row: User) => tc(`roles.${row.role}`) },
+          {
+            key: "role",
+            filterKey: "role",
+            choiceLabel: (value: string) => tc(`roles.${value}`),
+            header: t("fields.role"),
+            render: (row: User) => tc(`roles.${row.role}`),
+          },
           {
             key: "department",
+            filterKey: "department_name",
             header: t("fields.department"),
             hideOnMobile: true,
-            render: (row: User) => row.department?.name ?? "—",
+            render: (row: User) => tx(row.department) || "—",
           },
         ]
       : [
           {
             key: "job",
+            filterKey: "job_title",
             header: t("fields.job_title"),
             hideOnMobile: true,
             render: (row: User) => row.job_title ?? "—",
@@ -112,11 +125,14 @@ export default function UsersListPage({ scope }: { scope: ManagerScope }) {
         ]),
     {
       key: "status",
+      filterKey: "status",
+      choiceLabel: (value: string) => tc(`accountStatus.${value}`),
       header: t("fields.status"),
       render: (row) => <StatusChip kind="account" status={row.status ?? "ACTIVE"} />,
     },
     {
       key: "created",
+      filterKey: "created_at",
       header: t("fields.created_at"),
       hideOnMobile: true,
       render: (row) => formatDate(row.created_at),
@@ -151,7 +167,7 @@ export default function UsersListPage({ scope }: { scope: ManagerScope }) {
         description={
           admin
             ? t("users.adminListSubtitle")
-            : t("users.managerListSubtitle", { department: user?.department?.name ?? "" })
+            : t("users.managerListSubtitle", { department: tx(user?.department) })
         }
         actions={
           <Button
@@ -168,6 +184,7 @@ export default function UsersListPage({ scope }: { scope: ManagerScope }) {
         caption={title}
         columns={columns}
         rows={users.data?.items}
+        {...columnFilters.tableProps(users.data?.filters)}
         getRowId={(row) => row.id}
         loading={users.isPending}
         error={users.isError ? users.error : undefined}
@@ -227,7 +244,7 @@ export default function UsersListPage({ scope }: { scope: ManagerScope }) {
                 <MenuItem value="">{t("users.allDepartments")}</MenuItem>
                 {departments.data?.items.map((department) => (
                   <MenuItem key={department.id} value={String(department.id)}>
-                    {department.name}
+                    {tx(department)}
                   </MenuItem>
                 ))}
               </TextField>

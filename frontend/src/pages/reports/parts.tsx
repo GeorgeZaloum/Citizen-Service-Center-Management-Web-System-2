@@ -17,6 +17,8 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useReportFilters } from "@/features/reports/hooks";
+import { numericSx } from "@/app/theme/theme";
+import { tx } from "@/lib/data-text";
 import { formatNumber } from "@/lib/format";
 
 import { today, type ReportScopeName, type useScopeParams } from "./scope";
@@ -43,7 +45,22 @@ export function ScopeFilters({
     (employee) => !department || String(employee.department_id) === department,
   );
   return (
-    <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap", alignItems: "flex-start" }}>
+    <Box
+      sx={{
+        display: "flex",
+        gap: 1.5,
+        flexWrap: "wrap",
+        alignItems: "flex-start",
+        p: 1.5,
+        mb: 0.5,
+        borderRadius: 1,
+        border: 1,
+        borderColor: "divider",
+        bgcolor: "background.paper",
+        // One row of compact fields on wide screens, two per row on phones.
+        "& > .MuiTextField-root": { width: "auto", flex: "1 1 150px", maxWidth: { sm: 220 } },
+      }}
+    >
       <TextField
         type="date"
         size="small"
@@ -74,7 +91,7 @@ export function ScopeFilters({
           <MenuItem value="">{t("period.allDepartments")}</MenuItem>
           {options.data?.departments?.map((item) => (
             <MenuItem key={item.id} value={String(item.id)}>
-              {item.name}
+              {tx(item)}
             </MenuItem>
           ))}
         </TextField>
@@ -91,7 +108,7 @@ export function ScopeFilters({
           <MenuItem value="">{t("period.allServices")}</MenuItem>
           {services.map((item) => (
             <MenuItem key={item.id} value={String(item.id)}>
-              {item.name}
+              {tx(item)}
             </MenuItem>
           ))}
         </TextField>
@@ -144,36 +161,58 @@ export function KpiCard({
         ? theme.palette.error.main
         : theme.palette.primary.main;
   return (
-    <Card>
-      <CardContent sx={{ display: "flex", gap: 2, alignItems: "center", p: 2.5 }}>
-        <Box
-          aria-hidden="true"
-          sx={{
-            width: 48,
-            height: 48,
-            borderRadius: "14px",
-            display: "grid",
-            placeItems: "center",
-            flexShrink: 0,
-            color,
-            bgcolor: alpha(color, 0.12),
-          }}
-        >
-          {icon}
-        </Box>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant="body2" color="text.secondary">
+    <Card sx={{ height: "100%", position: "relative" }}>
+      <Box
+        aria-hidden="true"
+        sx={{
+          position: "absolute",
+          insetInlineStart: 18,
+          top: 0,
+          width: 28,
+          height: 3,
+          borderRadius: "0 0 3px 3px",
+          bgcolor: color,
+        }}
+      />
+      <CardContent sx={{ p: 2.25, "&:last-child": { pb: 2.25 }, display: "grid", gap: 1.25 }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
+          <Box
+            aria-hidden="true"
+            sx={{
+              width: 34,
+              height: 34,
+              borderRadius: `${theme.radii.radiusSmall}px`,
+              display: "grid",
+              placeItems: "center",
+              flexShrink: 0,
+              color: "text.secondary",
+              bgcolor: "surface.sunken",
+              "& svg": { fontSize: 19 },
+            }}
+          >
+            {icon}
+          </Box>
+          <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500, lineHeight: 1.4 }}>
             {label}
           </Typography>
-          <Typography variant="h5" component="p" fontWeight={700} sx={{ lineHeight: 1.3 }}>
-            {loading ? <Skeleton width={60} /> : value}
-          </Typography>
-          {hint && (
-            <Typography variant="caption" color="text.secondary">
-              {hint}
-            </Typography>
-          )}
         </Box>
+        <Typography
+          component="p"
+          sx={{
+            fontFamily: theme.typography.h1.fontFamily,
+            fontWeight: 600,
+            fontSize: "1.6rem",
+            lineHeight: 1.15,
+            ...numericSx,
+          }}
+        >
+          {loading ? <Skeleton width={60} /> : value}
+        </Typography>
+        {hint && (
+          <Typography variant="caption" color="text.secondary" component="div">
+            {hint}
+          </Typography>
+        )}
       </CardContent>
     </Card>
   );
@@ -194,14 +233,14 @@ export function Panel({
     <Card sx={{ height: "100%" }}>
       <CardContent sx={{ p: { xs: 2, md: 2.5 } }}>
         <Box
-          sx={{ display: "flex", justifyContent: "space-between", gap: 2, alignItems: "flex-start", mb: 1.5 }}
+          sx={{ display: "flex", justifyContent: "space-between", gap: 2, alignItems: "flex-start", mb: 2 }}
         >
-          <Box>
-            <Typography variant="h6" component="h2">
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="h6" component="h2" sx={{ fontWeight: 600, fontSize: "1rem" }}>
               {title}
             </Typography>
             {hint && (
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
                 {hint}
               </Typography>
             )}

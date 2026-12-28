@@ -5,7 +5,6 @@ from apps.accounts.models import IdentityDocument, User
 from shared.constants import (
     ACCOUNT_STATUS_CHOICES,
     ROLE_CAPABILITIES,
-    ROLE_CHOICES,
     ROLE_CITIZEN,
     STAFF_ROLE_CHOICES,
 )
@@ -25,6 +24,7 @@ def _ensure_match(attrs, field, confirmation):
 class DepartmentRefSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField()
+    name_en = serializers.CharField(default="")
     status = serializers.CharField()
 
 
@@ -138,8 +138,6 @@ class ProfileUpdateSerializer(serializers.Serializer):
 # ---------------------------------------------------------------------- input: account management
 class UserListQuerySerializer(serializers.Serializer):
     search = serializers.CharField(required=False, max_length=150)
-    role = serializers.ChoiceField(choices=ROLE_CHOICES, required=False)
-    status = serializers.ChoiceField(choices=ACCOUNT_STATUS_CHOICES, required=False)
     department_id = serializers.IntegerField(required=False, min_value=1)
 
 

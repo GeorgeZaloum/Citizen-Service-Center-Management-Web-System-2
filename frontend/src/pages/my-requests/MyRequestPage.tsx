@@ -1,9 +1,9 @@
-import CancelRounded from "@mui/icons-material/CancelRounded";
-import DownloadRounded from "@mui/icons-material/DownloadRounded";
-import PaymentRounded from "@mui/icons-material/PaymentRounded";
-import ReceiptLongRounded from "@mui/icons-material/ReceiptLongRounded";
-import ReportProblemRounded from "@mui/icons-material/ReportProblemRounded";
-import SendRounded from "@mui/icons-material/SendRounded";
+import CancelRounded from "@mui/icons-material/CancelOutlined";
+import DownloadRounded from "@mui/icons-material/DownloadOutlined";
+import PaymentRounded from "@mui/icons-material/PaymentOutlined";
+import ReceiptLongRounded from "@mui/icons-material/ReceiptLongOutlined";
+import ReportProblemRounded from "@mui/icons-material/ReportProblemOutlined";
+import SendRounded from "@mui/icons-material/SendOutlined";
 import Alert from "@mui/material/Alert";
 import AlertTitle from "@mui/material/AlertTitle";
 import Box from "@mui/material/Box";
@@ -39,11 +39,13 @@ import { errorMessage, fieldErrorMessages, translateServerMessage } from "@/lib/
 import { formatDateTime } from "@/lib/format";
 import { openProtected } from "@/lib/open-file";
 import { toast } from "@/lib/toast";
+import { tx } from "@/lib/data-text";
 
 import { DraftForm } from "./DraftForm";
 import { ComplaintDialog, RatingSection } from "./FeedbackParts";
 import { AnswersList, FileSlot, PageLoader, Section } from "./RequestParts";
 import { TimelineSection } from "./TimelineSection";
+import { DETAIL_COLUMNS, SIDE_STICKY } from "@/components/common/detail-layout";
 
 /** How long the page waits for the gateway's notification after the citizen comes back. */
 const POLL_MS = 2_000;
@@ -193,7 +195,7 @@ function SubmittedRequest({
           <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.5, flexWrap: "wrap" }}>
             <RequestStatusChip status={status} />
             <Typography variant="body2" color="text.secondary">
-              {request.service_name} · {request.department_name}
+              {tx(request, "service_name")} · {tx(request, "department_name")}
             </Typography>
           </Stack>
         }
@@ -230,7 +232,7 @@ function SubmittedRequest({
         sx={{
           display: "grid",
           gap: 3,
-          gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 2fr) minmax(0, 1fr)" },
+          gridTemplateColumns: DETAIL_COLUMNS,
           alignItems: "start",
         }}
       >
@@ -286,7 +288,7 @@ function SubmittedRequest({
           )}
         </Stack>
 
-        <Stack spacing={3}>
+        <Stack spacing={3} sx={SIDE_STICKY}>
           <PaymentSection request={request} />
           <TimelineSection requestId={request.id} />
           <Section title={t("detail.info")}>
@@ -294,7 +296,7 @@ function SubmittedRequest({
               columns={1}
               items={[
                 { label: t("list.reference"), value: <span dir="ltr">{reference}</span> },
-                { label: t("detail.department"), value: request.department_name },
+                { label: t("detail.department"), value: tx(request, "department_name") },
                 { label: t("detail.submittedAt"), value: formatDateTime(request.submitted_at) },
                 ...(request.closed_at
                   ? [{ label: t("detail.closedAt"), value: formatDateTime(request.closed_at) }]
@@ -478,8 +480,8 @@ function RequestedDocuments({
           return (
             <FileSlot
               key={`${documentRequest.id}-${index}`}
-              name={item.name}
-              description={item.description}
+              name={tx(item)}
+              description={tx(item, "description")}
               allowedTypes={REQUESTED_DOCUMENT_TYPES}
               maxSizeMb={REQUESTED_DOCUMENT_MAX_MB}
               uploadedAt={file?.uploaded_at}

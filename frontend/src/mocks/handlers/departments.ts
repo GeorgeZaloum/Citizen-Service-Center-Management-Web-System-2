@@ -23,6 +23,7 @@ import type { Route } from "../router";
 const ALLOWED_TRANSITIONS: Record<DepartmentStatus, DepartmentStatus[]> = {
   ACTIVE: ["SUSPENDED"],
   SUSPENDED: ["ACTIVE", "ARCHIVED"],
+  CLOSING: [],
   ARCHIVED: [],
 };
 
@@ -94,6 +95,7 @@ function create({ body }: MockRequest): MockResponse {
     name: str(body, "name"),
     authority: str(body, "authority"),
     description: str(body, "description"),
+    icon: str(body, "icon") || "general",
     status: "ACTIVE",
     created_at: new Date().toISOString(),
     request_count: 0,
@@ -118,7 +120,7 @@ function update({ body }: MockRequest, params: string[]): MockResponse {
   fieldErrors.throwIfAny();
   ensureNotArchived(department);
   if ("name" in body) ensureNameAvailable(str(body, "name"), department.id);
-  for (const field of ["name", "authority", "description"] as const) {
+  for (const field of ["name", "authority", "description", "icon"] as const) {
     if (field in body) department[field] = str(body, field);
   }
   return ok({ department: toDepartmentDetail(department) }, "Department updated");

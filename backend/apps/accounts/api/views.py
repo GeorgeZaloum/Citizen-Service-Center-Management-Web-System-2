@@ -1,5 +1,6 @@
 from pathlib import PurePath
 
+from django.conf import settings
 from django.contrib.auth import login, logout, update_session_auth_hash
 from django.http import FileResponse
 from django.middleware.csrf import get_token
@@ -9,10 +10,10 @@ from rest_framework import permissions, serializers, status
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.views import APIView
 
-from apps.accounts.selectors import filter_users, users_visible_to
+from apps.accounts.selectors import USER_COLUMNS, filter_users, users_visible_to
 from apps.accounts.services import AuthService, IdentityDocumentService, ProfilePhotoService, UserService
 from shared.exceptions import ResourceNotFound
-from shared.pagination import paginate
+from shared.filters import filter_and_paginate
 from shared.responses import envelope, success_response
 from shared.utils import client_ip
 
@@ -94,6 +95,54 @@ class LoginView(APIView):
         return success_response(data=_current_user_data(request, user), message="Logged in")
 
 
+class MobileLoginView(APIView):
+    """The Android app's login: the same checks as UC-02 (lockout, deactivated account), and the
+    session key comes back as the app's token (sent as `Authorization: Session <token>`)."""
+
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+
+    @extend_schema(
+        tags=["auth"],
+        operation_id="auth_mobile_login",
+        summary="UC-02 from the Android app: log in and get a session token (no cookies, no CSRF)",
+        request=LoginSerializer,
+        responses={
+            200: envelope("MobileLoginResponse", {"token": serializers.CharField(), "user": CurrentUserSerializer()})
+        },
+    )
+    def post(self, request):
+        serializer = LoginSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = AuthService.login(**serializer.validated_data, ip=client_ip(request))
+        login(request, user, backend=SESSION_BACKEND)
+        request.session.set_expiry(settings.MOBILE_SESSION_DAYS * 24 * 60 * 60)
+        request.session.save()
+        return success_response(
+            data={"token": request.session.session_key, **_current_user_data(request, user)}, message="Logged in"
+        )
+
+
+class MobileLogoutView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    @extend_schema(
+        tags=["auth"],
+        operation_id="auth_mobile_logout",
+        summary="UC-06 from the Android app: end the session of the token",
+        request=None,
+        responses={200: envelope("MobileLogoutResponse")},
+    )
+    def post(self, request):
+        AuthService.record_logout(user=request.user, ip=client_ip(request))
+        session = getattr(request, "mobile_session", None)
+        if session is not None:
+            session.delete()
+        else:
+            logout(request)
+        return success_response(message="Logged out")
+
+
 class LogoutView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -166,14 +215,14 @@ class UserListCreateView(APIView):
         tags=["users"],
         operation_id="users_list",
         summary="UC-18 Browse users within the manager's scope",
-        parameters=[UserListQuerySerializer],
+        parameters=[UserListQuerySerializer, *USER_COLUMNS.openapi_parameters()],
         responses={200: envelope("UserListResponse", {"users": UserSerializer(many=True)}, paginated=True)},
     )
     def get(self, request):
         query = UserListQuerySerializer(data=request.query_params)
         query.is_valid(raise_exception=True)
         queryset = filter_users(users_visible_to(request.user), **query.validated_data)
-        users, meta = paginate(request, queryset)
+        users, meta = filter_and_paginate(request, queryset, USER_COLUMNS)
         return success_response(data={"users": UserSerializer(users, many=True).data}, message="Users list", meta=meta)
 
     @extend_schema(

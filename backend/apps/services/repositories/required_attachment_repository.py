@@ -9,6 +9,11 @@ class RequiredAttachmentRepository:
         return RequiredAttachment.objects.filter(service_id=service_id, id=attachment_id).first()
 
     @staticmethod
+    def of(service):
+        """The required attachments in their display order."""
+        return RequiredAttachment.objects.filter(service=service).order_by("order", "id")
+
+    @staticmethod
     def name_taken(service_id: int, name: str, exclude_id=None) -> bool:
         return (
             RequiredAttachment.objects.filter(service_id=service_id, name__iexact=name.strip())

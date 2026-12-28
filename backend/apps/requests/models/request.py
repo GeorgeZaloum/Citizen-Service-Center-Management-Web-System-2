@@ -11,6 +11,18 @@ def result_document_path(request, filename):
     return f"request_results/{request.id}/{uuid.uuid4().hex}{PurePath(filename).suffix.lower()}"
 
 
+DELAY_NONE = 0
+DELAY_DUE_SOON = 1
+DELAY_OVERDUE = 2
+DELAY_ESCALATED = 3
+DELAY_LEVEL_CHOICES = [
+    (DELAY_NONE, "On time"),
+    (DELAY_DUE_SOON, "Due soon"),
+    (DELAY_OVERDUE, "Overdue"),
+    (DELAY_ESCALATED, "Escalated to the System Administrator"),
+]
+
+
 class Request(models.Model):
     """A citizen's application for a service (ERD `requests`).
 
@@ -59,9 +71,17 @@ class Request(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     submitted_at = models.DateTimeField(null=True, blank=True)
     closed_at = models.DateTimeField(null=True, blank=True)
-    # Submission date + the completion time of the version, in working days (FR-NTF-04).
+    # The completion time of the version, in working time of the center's calendar, counted from
+    # submission (or from payment for a paid service) and paused while the citizen owes documents.
+    # Capped by the deadline of a department closure. RequestDeadlineService keeps it.
     due_at = models.DateTimeField(null=True, blank=True)
     overdue_alerted_at = models.DateTimeField(null=True, blank=True)
+    # Set while the request waits for the citizen's documents: the clock does not run.
+    sla_paused_at = models.DateTimeField(null=True, blank=True)
+    # The delay alert ladder (DelayAlertService): the last level sent, when, and how many alerts.
+    delay_level = models.PositiveSmallIntegerField(choices=DELAY_LEVEL_CHOICES, default=DELAY_NONE)
+    delay_alerted_at = models.DateTimeField(null=True, blank=True)
+    delay_alert_count = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         db_table = "requests"
@@ -76,4 +96,8 @@ class Request(models.Model):
 
     @property
     def is_overdue(self):
-        return self.is_open and self.due_at is not None and self.due_at < timezone.now()
+        return self.is_open and self.sla_paused_at is None and self.due_at is not None and self.due_at < timezone.now()
+
+    @property
+    def is_paused(self):
+        return self.sla_paused_at is not None

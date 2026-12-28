@@ -18,8 +18,15 @@ let nextId = 1;
 
 export const useToastStore = create<ToastState>((set) => ({
   queue: [],
+  // The newest message replaces the earlier ones (seven uploads must not hold back a payment error);
+  // only an error not read yet keeps its place.
   push: (message, severity) =>
-    set((state) => ({ queue: [...state.queue, { id: nextId++, message, severity }] })),
+    set((state) => ({
+      queue: [
+        ...state.queue.filter((toast) => toast.severity === "error"),
+        { id: nextId++, message, severity },
+      ],
+    })),
   dismiss: (id) => set((state) => ({ queue: state.queue.filter((toast) => toast.id !== id) })),
 }));
 

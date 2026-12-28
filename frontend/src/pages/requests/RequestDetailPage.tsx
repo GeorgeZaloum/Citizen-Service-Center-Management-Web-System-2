@@ -1,18 +1,17 @@
-import AttachFileRounded from "@mui/icons-material/AttachFileRounded";
-import CancelRounded from "@mui/icons-material/CancelRounded";
-import DownloadRounded from "@mui/icons-material/DownloadRounded";
-import NoteAddRounded from "@mui/icons-material/NoteAddRounded";
-import OpenInNewRounded from "@mui/icons-material/OpenInNewRounded";
-import PersonAddAltRounded from "@mui/icons-material/PersonAddAltRounded";
-import PanToolAltRounded from "@mui/icons-material/PanToolAltRounded";
-import TaskAltRounded from "@mui/icons-material/TaskAltRounded";
+import AttachFileRounded from "@mui/icons-material/AttachFileOutlined";
+import CancelRounded from "@mui/icons-material/CancelOutlined";
+import DownloadRounded from "@mui/icons-material/DownloadOutlined";
+import NoteAddRounded from "@mui/icons-material/NoteAddOutlined";
+import OpenInNewRounded from "@mui/icons-material/OpenInNewOutlined";
+import PersonAddAltRounded from "@mui/icons-material/PersonAddAltOutlined";
+import PanToolAltRounded from "@mui/icons-material/PanToolAltOutlined";
+import TaskAltRounded from "@mui/icons-material/TaskAltOutlined";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
 import Divider from "@mui/material/Divider";
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
@@ -37,9 +36,12 @@ import { errorMessage } from "@/lib/error-messages";
 import { formatDate, formatDateTime, formatNumber } from "@/lib/format";
 import { openProtected } from "@/lib/open-file";
 import { toast } from "@/lib/toast";
+import { tx } from "@/lib/data-text";
 
 import { CompleteDialog, ReassignDialog, RejectDialog, RequestDocumentsDialog } from "./RequestDialogs";
 import type { RequestsScope } from "./RequestsListPage";
+import { DETAIL_COLUMNS, SIDE_STICKY } from "@/components/common/detail-layout";
+import { EagleLoader } from "@/components/eagle/EagleLoader";
 
 const NOTE_MAX = 1000;
 
@@ -83,8 +85,8 @@ export default function RequestDetailPage({ scope }: { scope: RequestsScope }) {
   }
   if (!request.data) {
     return (
-      <Box role="status" sx={{ py: 10, display: "grid", placeItems: "center" }}>
-        <CircularProgress size={32} />
+      <Box sx={{ py: 10, display: "grid", placeItems: "center" }}>
+        <EagleLoader size={88} />
       </Box>
     );
   }
@@ -111,7 +113,8 @@ function RequestView({ request, scope }: { request: ServiceRequestDetail; scope:
           <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.5, flexWrap: "wrap" }}>
             <RequestStatusChip status={status} />
             <Typography variant="body2" color="text.secondary">
-              {request.service_name} · {t("requests.versionNote", { version: request.service_version })}
+              {tx(request, "service_name")} ·{" "}
+              {t("requests.versionNote", { version: request.service_version })}
             </Typography>
           </Stack>
         }
@@ -125,95 +128,11 @@ function RequestView({ request, scope }: { request: ServiceRequestDetail; scope:
         sx={{
           display: "grid",
           gap: 3,
-          gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 2fr) minmax(0, 1fr)" },
+          gridTemplateColumns: DETAIL_COLUMNS,
           alignItems: "start",
         }}
       >
         <Stack spacing={3}>
-          <Section title={t("requests.decisions")}>
-            {request.actions.includes("TAKE") && (
-              <Stack spacing={1.5} alignItems="flex-start">
-                <Typography color="text.secondary">{tn("assign.takeHint")}</Typography>
-                <Button
-                  variant="contained"
-                  startIcon={<PanToolAltRounded />}
-                  disabled={take.isPending}
-                  onClick={() =>
-                    take.mutate(undefined, {
-                      onSuccess: () => toast.success(tn("assign.taken")),
-                      onError: (error) => toast.error(errorMessage(error)),
-                    })
-                  }
-                >
-                  {tn("assign.take")}
-                </Button>
-              </Stack>
-            )}
-            {request.actions.includes("REASSIGN") && (
-              <Stack spacing={1.5} alignItems="flex-start">
-                <Typography color="text.secondary">{tn("assign.viewOnly")}</Typography>
-                <Button
-                  variant="contained"
-                  startIcon={<PersonAddAltRounded />}
-                  onClick={() => setDialog("reassign")}
-                >
-                  {tn("assign.reassign")}
-                </Button>
-              </Stack>
-            )}
-            {scope === "employee" && !isFinal && !paymentSettled && !request.assigned_to && (
-              <Alert severity="warning">{tn("assign.unpaidHint")}</Alert>
-            )}
-            {!request.actions.length &&
-              !(scope === "employee" && !request.assigned_to && !isFinal) &&
-              (decisions.length ? (
-                <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
-                  {decisions.includes("COMPLETE") && (
-                    <Button
-                      variant="contained"
-                      startIcon={<TaskAltRounded />}
-                      onClick={() => setDialog("complete")}
-                    >
-                      {t("requests.complete")}
-                    </Button>
-                  )}
-                  {decisions.includes("REQUEST_DOCUMENTS") && (
-                    <Button
-                      variant="outlined"
-                      startIcon={<NoteAddRounded />}
-                      onClick={() => setDialog("documents")}
-                    >
-                      {t("requests.requestDocuments")}
-                    </Button>
-                  )}
-                  {decisions.includes("REJECT") && (
-                    <Button
-                      variant="outlined"
-                      color="error"
-                      startIcon={<CancelRounded />}
-                      onClick={() => setDialog("reject")}
-                    >
-                      {t("requests.reject")}
-                    </Button>
-                  )}
-                </Stack>
-              ) : (
-                <Typography color="text.secondary">
-                  {isFinal
-                    ? t("requests.finalNote")
-                    : scope === "employee"
-                      ? t("requests.notAssignedNote")
-                      : tn("assign.viewOnly")}
-                </Typography>
-              ))}
-            {/* FR-PAY-03: the server offers only the rejection until the payment is confirmed. */}
-            {decisions.length > 0 && !paymentSettled && (
-              <Alert severity="warning" sx={{ mt: 2 }}>
-                {tr("staff.rejectOnlyNote")}
-              </Alert>
-            )}
-          </Section>
-
           {(request.rejection_reason || request.has_result_document || request.appointment_at) && (
             <Section title={t("requests.result")}>
               {request.rejection_reason && (
@@ -250,7 +169,7 @@ function RequestView({ request, scope }: { request: ServiceRequestDetail; scope:
             {request.form_answers.length ? (
               <InfoList
                 items={request.form_answers.map((answer) => ({
-                  label: answer.label,
+                  label: tx(answer, "label"),
                   value:
                     answer.value === null || answer.value === ""
                       ? "—"
@@ -336,7 +255,90 @@ function RequestView({ request, scope }: { request: ServiceRequestDetail; scope:
           <NotesSection request={request} canAdd={scope === "employee"} />
         </Stack>
 
-        <Stack spacing={3}>
+        <Stack spacing={3} sx={SIDE_STICKY}>
+          <Section title={t("requests.decisions")}>
+            {request.actions.includes("TAKE") && (
+              <Stack spacing={1.5} alignItems="flex-start">
+                <Typography color="text.secondary">{tn("assign.takeHint")}</Typography>
+                <Button
+                  variant="contained"
+                  startIcon={<PanToolAltRounded />}
+                  disabled={take.isPending}
+                  onClick={() =>
+                    take.mutate(undefined, {
+                      onSuccess: () => toast.success(tn("assign.taken")),
+                      onError: (error) => toast.error(errorMessage(error)),
+                    })
+                  }
+                >
+                  {tn("assign.take")}
+                </Button>
+              </Stack>
+            )}
+            {request.actions.includes("REASSIGN") && (
+              <Stack spacing={1.5} alignItems="flex-start">
+                <Typography color="text.secondary">{tn("assign.viewOnly")}</Typography>
+                <Button
+                  variant="contained"
+                  startIcon={<PersonAddAltRounded />}
+                  onClick={() => setDialog("reassign")}
+                >
+                  {tn("assign.reassign")}
+                </Button>
+              </Stack>
+            )}
+            {scope === "employee" && !isFinal && !paymentSettled && !request.assigned_to && (
+              <Alert severity="warning">{tn("assign.unpaidHint")}</Alert>
+            )}
+            {!request.actions.length &&
+              !(scope === "employee" && !request.assigned_to && !isFinal) &&
+              (decisions.length ? (
+                <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
+                  {decisions.includes("COMPLETE") && (
+                    <Button
+                      variant="contained"
+                      startIcon={<TaskAltRounded />}
+                      onClick={() => setDialog("complete")}
+                    >
+                      {t("requests.complete")}
+                    </Button>
+                  )}
+                  {decisions.includes("REQUEST_DOCUMENTS") && (
+                    <Button
+                      variant="outlined"
+                      startIcon={<NoteAddRounded />}
+                      onClick={() => setDialog("documents")}
+                    >
+                      {t("requests.requestDocuments")}
+                    </Button>
+                  )}
+                  {decisions.includes("REJECT") && (
+                    <Button
+                      variant="outlined"
+                      color="error"
+                      startIcon={<CancelRounded />}
+                      onClick={() => setDialog("reject")}
+                    >
+                      {t("requests.reject")}
+                    </Button>
+                  )}
+                </Stack>
+              ) : (
+                <Typography color="text.secondary">
+                  {isFinal
+                    ? t("requests.finalNote")
+                    : scope === "employee"
+                      ? t("requests.notAssignedNote")
+                      : tn("assign.viewOnly")}
+                </Typography>
+              ))}
+            {/* FR-PAY-03: the server offers only the rejection until the payment is confirmed. */}
+            {decisions.length > 0 && !paymentSettled && (
+              <Alert severity="warning" sx={{ mt: 2 }}>
+                {tr("staff.rejectOnlyNote")}
+              </Alert>
+            )}
+          </Section>
           <Section title={t("requests.applicant")}>
             <InfoList
               columns={1}

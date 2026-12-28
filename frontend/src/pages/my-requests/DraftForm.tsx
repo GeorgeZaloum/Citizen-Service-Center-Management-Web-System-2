@@ -1,6 +1,6 @@
-import DeleteOutlineRounded from "@mui/icons-material/DeleteOutlineRounded";
-import FactCheckRounded from "@mui/icons-material/FactCheckRounded";
-import SaveRounded from "@mui/icons-material/SaveRounded";
+import DeleteOutlineRounded from "@mui/icons-material/DeleteOutlineOutlined";
+import FactCheckRounded from "@mui/icons-material/FactCheckOutlined";
+import SaveRounded from "@mui/icons-material/SaveOutlined";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -26,6 +26,7 @@ import {
 } from "@/features/my-requests/hooks";
 import { errorMessage, fieldErrorMessages, translateServerMessage } from "@/lib/error-messages";
 import { toast } from "@/lib/toast";
+import { tx, txOption } from "@/lib/data-text";
 
 import { FileSlot, Section } from "./RequestParts";
 
@@ -78,11 +79,11 @@ function DynamicField({
 }) {
   const { t } = useTranslation("requests");
   const common = {
-    label: field.label,
+    label: tx(field, "label"),
     required: field.is_required,
     value,
     error: !!error,
-    helperText: error || field.help_text || " ",
+    helperText: error || tx(field, "help_text") || " ",
     fullWidth: true,
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => onChange(event.target.value),
   };
@@ -95,7 +96,7 @@ function DynamicField({
           </MenuItem>
           {field.options.map((option) => (
             <MenuItem key={option} value={option}>
-              {option}
+              {txOption(field, option)}
             </MenuItem>
           ))}
         </TextField>
@@ -112,7 +113,13 @@ function DynamicField({
       return (
         <TextField
           {...common}
-          slotProps={{ htmlInput: { inputMode: "decimal", dir: "ltr", style: { textAlign: "right" } } }}
+          slotProps={{
+            htmlInput: {
+              inputMode: "decimal",
+              dir: "ltr",
+              style: { textAlign: document.documentElement.dir === "ltr" ? "left" : "right" },
+            },
+          }}
         />
       );
     default:
@@ -200,12 +207,13 @@ export function DraftForm({ request }: { request: CitizenRequestDetail }) {
   return (
     <>
       <PageHeader
-        title={t("form.title", { service: request.service_name })}
+        title={t("form.title", { service: tx(request, "service_name") })}
         description={
           <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.5, flexWrap: "wrap" }}>
             <RequestStatusChip status="DRAFT" />
             <Typography variant="body2" color="text.secondary">
-              {request.department_name} · {ts("requests.versionNote", { version: request.service_version })}
+              {tx(request, "department_name")} ·{" "}
+              {ts("requests.versionNote", { version: request.service_version })}
             </Typography>
           </Stack>
         }
@@ -249,8 +257,8 @@ export function DraftForm({ request }: { request: CitizenRequestDetail }) {
               {request.required_attachments.map((requirement) => (
                 <FileSlot
                   key={requirement.id}
-                  name={requirement.name}
-                  description={requirement.description}
+                  name={tx(requirement)}
+                  description={tx(requirement, "description")}
                   required={requirement.is_required}
                   allowedTypes={requirement.allowed_types}
                   maxSizeMb={requirement.max_size_mb}
@@ -283,7 +291,14 @@ export function DraftForm({ request }: { request: CitizenRequestDetail }) {
           direction={{ xs: "column", sm: "row" }}
           spacing={1.5}
           alignItems={{ sm: "center" }}
-          sx={{ position: "sticky", bottom: 0, py: 2, bgcolor: "background.default", zIndex: 1 }}
+          sx={(theme) => ({
+            position: "sticky",
+            // Above the citizen's bottom navigation on a phone (it is fixed over the page's foot).
+            bottom: { xs: theme.layout.bottomNavHeight, md: 0 },
+            py: 2,
+            bgcolor: "background.default",
+            zIndex: 1,
+          })}
         >
           <Button
             variant="contained"

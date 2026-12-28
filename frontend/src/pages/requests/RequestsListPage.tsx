@@ -23,6 +23,8 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { errorMessage } from "@/lib/error-messages";
 import { formatDate } from "@/lib/format";
 import { toast } from "@/lib/toast";
+import { tx } from "@/lib/data-text";
+import { useColumnFilters, useRememberFilters } from "@/hooks/use-column-filters";
 
 const STATUSES: RequestStatus[] = [
   "NEW",
@@ -81,7 +83,9 @@ export default function RequestsListPage({ scope }: { scope: RequestsScope }) {
   const path = `/${scope}/requests`;
   const employees = useUsers({ role: "EMPLOYEE", page_size: 100 }, scope === "manager");
   const departments = useDepartments({ page_size: 100 }, scope === "admin");
+  const columnFilters = useColumnFilters("requests");
   const requests = useRequests({
+    ...columnFilters.params,
     status,
     search: debouncedSearch || undefined,
     assigned_to_me: assignedToMe || undefined,
@@ -91,6 +95,7 @@ export default function RequestsListPage({ scope }: { scope: RequestsScope }) {
     page: Number(params.get("page")) || 1,
     page_size: Number(params.get("page_size")) || 20,
   });
+  useRememberFilters("requests", requests.data?.filters, columnFilters.remember);
 
   const update = (changes: Record<string, string | number | undefined>, resetPage = true) => {
     const next = new URLSearchParams(params);
@@ -110,20 +115,32 @@ export default function RequestsListPage({ scope }: { scope: RequestsScope }) {
   const columns: Column<ServiceRequest>[] = [
     {
       key: "reference",
+      filterKey: "reference_number",
       header: t("requests.reference"),
       render: (row) => (
         <Box>
-          <Typography fontWeight={600} dir="ltr" sx={{ textAlign: "start" }}>
+          <Typography
+            fontWeight={600}
+            dir="ltr"
+            sx={{
+              textAlign: "start",
+              whiteSpace: "nowrap",
+              fontFamily: "ui-monospace, Consolas, monospace",
+              fontSize: "0.86rem",
+            }}
+          >
             {row.reference_number}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {row.service_name}
+            {tx(row, "service_name")}
           </Typography>
         </Box>
       ),
     },
     {
       key: "status",
+      filterKey: "status",
+      choiceLabel: (value: string) => t(`requestStatus.${value}`),
       header: t("fields.status"),
       render: (row) => <RequestStatusChip status={row.status ?? "NEW"} />,
     },
@@ -131,13 +148,20 @@ export default function RequestsListPage({ scope }: { scope: RequestsScope }) {
       ? [
           {
             key: "department",
+            filterKey: "department",
             header: tn("assign.department_column"),
             hideOnMobile: true,
-            render: (row: ServiceRequest) => row.department_name,
+            render: (row: ServiceRequest) => tx(row, "department_name"),
           },
         ]
       : []),
-    { key: "citizen", header: t("requests.citizen"), hideOnMobile: true, render: (row) => row.citizen_name },
+    {
+      key: "citizen",
+      filterKey: "citizen",
+      header: t("requests.citizen"),
+      hideOnMobile: true,
+      render: (row) => row.citizen_name,
+    },
     {
       key: "payment",
       header: tn("assign.payment"),
@@ -146,6 +170,7 @@ export default function RequestsListPage({ scope }: { scope: RequestsScope }) {
     },
     {
       key: "assigned",
+      filterKey: "assigned_to",
       header: t("requests.assignedTo"),
       hideOnMobile: true,
       render: (row) =>
@@ -157,12 +182,14 @@ export default function RequestsListPage({ scope }: { scope: RequestsScope }) {
     },
     {
       key: "submitted",
+      filterKey: "submitted_at",
       header: t("requests.submittedAt"),
       hideOnMobile: true,
       render: (row) => formatDate(row.submitted_at),
     },
     {
       key: "due",
+      filterKey: "due_at",
       header: tn("assign.dueDate"),
       hideOnMobile: true,
       render: (row) => (
@@ -197,6 +224,7 @@ export default function RequestsListPage({ scope }: { scope: RequestsScope }) {
         caption={titles[0]}
         columns={columns}
         rows={requests.data?.items}
+        {...columnFilters.tableProps(requests.data?.filters)}
         getRowId={(row) => row.id}
         loading={requests.isPending}
         error={requests.isError ? requests.error : undefined}

@@ -9,6 +9,7 @@ from PIL import Image, ImageDraw
 from apps.accounts.repositories import UserRepository
 from apps.accounts.services import AuthService, UserService
 from apps.departments.models import Department
+from apps.departments.services import FeaturedDepartmentService
 from shared.constants import ROLE_DEPT_MANAGER, ROLE_EMPLOYEE
 
 DEMO_PASSWORD = "Demo-Pass1"
@@ -48,11 +49,22 @@ class Command(BaseCommand):
     help = "Create demo managers, employees and citizens (after seed_data)."
 
     @transaction.atomic
+    def _seed_featured(self, admin):
+        """The landing page's featured departments (professor's note 9), when none are chosen yet."""
+        if Department.objects.filter(featured_order__isnull=False).exists():
+            return
+        names = ["السجل المدني", "البلدية", "المرور"]
+        ids = [d.id for name in names for d in Department.objects.filter(name=name, status=Department.STATUS_ACTIVE)]
+        if ids:
+            FeaturedDepartmentService.set_featured(actor=admin, department_ids=ids)
+            self.stdout.write(self.style.SUCCESS(f"featured {', '.join(names[: len(ids)])}"))
+
     def handle(self, *args, **options):
         admin = UserRepository.get_by_email(settings.SEED_ADMIN["email"])
         if admin is None:
             raise CommandError("Run `python manage.py seed_data` first: the System Administrator is missing.")
         self._next_phone = 1
+        self._seed_featured(admin)
 
         for department in Department.objects.filter(status=Department.STATUS_ACTIVE).order_by("id"):
             slug, manager_names, employee_names = DEMO_STAFF.get(

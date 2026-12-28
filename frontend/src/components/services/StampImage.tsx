@@ -1,21 +1,52 @@
 import { useId } from "react";
 
-import { formatNumber } from "@/lib/format";
+import { formatMoney, formatNumber } from "@/lib/format";
 
-/** Colors and emblem of each stamp kind; an unknown kind gets the neutral design. */
-const DESIGNS: Record<
-  string,
-  { color: string; paper: string; emblem: "eagle" | "crescent" | "star" | "tower" }
-> = {
-  FISCAL: { color: "#0B5D3B", paper: "#E7F2EA", emblem: "eagle" },
-  LOCAL: { color: "#7A4B1E", paper: "#F6EDE1", emblem: "tower" },
-  RED_CRESCENT: { color: "#B3261E", paper: "#FBE9E7", emblem: "crescent" },
-  MARTYR: { color: "#1F3864", paper: "#E8EDF7", emblem: "star" },
-};
-const NEUTRAL = { color: "#4A4F4C", paper: "#F1F1EF", emblem: "star" as const };
+import type { StampEmblem } from "@/api/contracts";
+import { serverAsset } from "@/app/native/app-target";
 
-function Emblem({ kind, color }: { kind: (typeof DESIGNS)[string]["emblem"]; color: string }) {
+/** The paper of a drawn stamp: its colour mixed with white. */
+function paperOf(color: string): string {
+  const value = /^#[0-9a-f]{6}$/i.test(color) ? color : "#4A4F4C";
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16));
+  const mix = (channel: number) => Math.round(channel * 0.1 + 255 * 0.9);
+  return `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`;
+}
+
+function Emblem({ kind, color }: { kind: StampEmblem; color: string }) {
   switch (kind) {
+    case "scales":
+      return (
+        <g transform="translate(60 52)" stroke={color} strokeWidth="2.2" fill="none">
+          <path d="M0 -18 V14 M-16 -10 H16 M-8 16 H8" />
+          <path d="M-16 -10 L-22 4 H-10 Z M16 -10 L10 4 H22 Z" fill={color} />
+        </g>
+      );
+    case "shield":
+      return (
+        <g transform="translate(60 52)" fill={color}>
+          <path d="M0 -18 L16 -12 V0 C16 10 8 16 0 19 C-8 16 -16 10 -16 0 V-12 Z" />
+          <path d="M0 -10 L8 -7 V0 C8 5 4 9 0 11 Z" fill="var(--paper)" />
+        </g>
+      );
+    case "book":
+      return (
+        <g transform="translate(60 52)" fill={color}>
+          <path d="M-18 -12 C-10 -15 -4 -14 -1 -10 V14 C-4 10 -10 9 -18 12 Z" />
+          <path d="M18 -12 C10 -15 4 -14 1 -10 V14 C4 10 10 9 18 12 Z" />
+        </g>
+      );
+    case "column":
+      return (
+        <g transform="translate(60 52)" fill={color}>
+          <path d="M-18 -12 L0 -20 L18 -12 Z" />
+          <rect x="-15" y="-9" width="4" height="20" />
+          <rect x="-6" y="-9" width="4" height="20" />
+          <rect x="2" y="-9" width="4" height="20" />
+          <rect x="11" y="-9" width="4" height="20" />
+          <rect x="-18" y="12" width="36" height="4" />
+        </g>
+      );
     case "crescent":
       return (
         <g transform="translate(60 52)">
@@ -48,23 +79,58 @@ function Emblem({ kind, color }: { kind: (typeof DESIGNS)[string]["emblem"]; col
   }
 }
 
-/**
- * A drawing of a fiscal stamp: perforated edge, the kind's color and emblem, its name and unit
- * price in new Syrian pounds. It illustrates the kind; it is not an image of a real stamp.
- */
-export function StampImage({
-  code,
-  name,
-  price,
-  width = 96,
-}: {
+/** The drawing of each kind before the administrator chose one (older data without colour or emblem). */
+const LEGACY: Record<string, { color: string; emblem: StampEmblem }> = {
+  FISCAL: { color: "#0B5D3B", emblem: "eagle" },
+  LOCAL: { color: "#7A4B1E", emblem: "tower" },
+  RED_CRESCENT: { color: "#B3261E", emblem: "crescent" },
+  MARTYR: { color: "#1F3864", emblem: "star" },
+};
+
+interface StampImageProps {
   code: string;
   name: string;
   price: number;
   width?: number;
-}) {
+  /** The photo of a real stamp, uploaded by the System Administrator; without it the stamp is drawn. */
+  imageUrl?: string | null;
+  color?: string;
+  emblem?: StampEmblem | string;
+}
+
+/**
+ * A stamp kind: the photo of the real stamp when the System Administrator uploaded one, otherwise a
+ * drawing with a perforated edge, the kind's colour and emblem, its name and unit price.
+ */
+export function StampImage({ code, name, price, width = 96, imageUrl, color, emblem }: StampImageProps) {
+  if (imageUrl) {
+    return (
+      <img
+        src={serverAsset(imageUrl) ?? undefined}
+        alt={`${name} ${formatMoney(price)}`}
+        width={width}
+        height={(width * 150) / 120}
+        loading="lazy"
+        style={{
+          display: "block",
+          objectFit: "contain",
+          filter: "drop-shadow(0 1px 2px rgba(0,0,0,.25))",
+        }}
+      />
+    );
+  }
+  return <DrawnStamp code={code} name={name} price={price} width={width} color={color} emblem={emblem} />;
+}
+
+function DrawnStamp({ code, name, price, width = 96, color, emblem }: Omit<StampImageProps, "imageUrl">) {
   const clip = useId();
-  const design = DESIGNS[code] ?? NEUTRAL;
+  const legacy = LEGACY[code];
+  const ink = color || legacy?.color || "#4A4F4C";
+  const design = {
+    color: ink,
+    paper: paperOf(ink),
+    emblem: (emblem || legacy?.emblem || "star") as StampEmblem,
+  };
   const holes = [];
   for (let x = 6; x <= 114; x += 12) holes.push([x, 0], [x, 150]);
   for (let y = 6; y <= 144; y += 12) holes.push([0, y], [120, y]);
@@ -74,7 +140,7 @@ export function StampImage({
       width={width}
       height={(width * 150) / 120}
       role="img"
-      aria-label={`${name} ${formatNumber(price)} ل.س`}
+      aria-label={`${name} ${formatMoney(price)}`}
       style={{ ["--paper" as string]: design.paper, display: "block" }}
     >
       <defs>

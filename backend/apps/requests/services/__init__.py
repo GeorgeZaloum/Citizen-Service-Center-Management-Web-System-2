@@ -1,4 +1,5 @@
 from .request_assignment_service import ACTION_REASSIGN, ACTION_TAKE, RequestAssignmentService
+from .request_deadline_service import RequestDeadlineService
 from .request_decision_service import (
     DECISION_COMPLETE,
     DECISION_REJECT,
@@ -20,6 +21,7 @@ __all__ = [
     "FILE_ID_CARD",
     "FILE_RESULT",
     "RequestAssignmentService",
+    "RequestDeadlineService",
     "RequestDecisionService",
     "RequestFormService",
     "RequestService",

@@ -1,8 +1,12 @@
 import "@fontsource/ibm-plex-sans-arabic/400.css";
 import "@fontsource/ibm-plex-sans-arabic/500.css";
 import "@fontsource/ibm-plex-sans-arabic/600.css";
+import "@fontsource/ibm-plex-sans-arabic/700.css";
 import "@fontsource/alexandria/500.css";
+import "@fontsource/alexandria/600.css";
 import "@fontsource/alexandria/700.css";
+import "@fontsource/alexandria/300.css";
+import "@fontsource/aref-ruqaa/700.css";
 import "./i18n";
 
 import { StrictMode } from "react";

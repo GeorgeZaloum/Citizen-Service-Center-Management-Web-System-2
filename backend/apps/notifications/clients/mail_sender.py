@@ -1,3 +1,4 @@
+from email.utils import formataddr
 from smtplib import SMTPException
 
 from django.conf import settings
@@ -14,7 +15,11 @@ class MailDeliveryError(Exception):
 
 
 class MailSender:
-    """Sends through the mail server saved in the integration settings (FR-SET-03)."""
+    """Sends through the mail server saved in the integration settings (FR-SET-03).
+
+    An empty user name logs in with the sender address (Gmail's case); the sender name, when set,
+    is what the recipient sees instead of the address.
+    """
 
     @staticmethod
     def send(*, to: str, subject: str, body: str) -> None:
@@ -26,11 +31,14 @@ class MailSender:
                 backend=settings.EMAIL_BACKEND,
                 host=row.smtp_host,
                 port=row.smtp_port,
-                username=row.smtp_username,
+                username=row.smtp_username or row.smtp_from_email,
                 password=decrypt_secret(row.smtp_password),
                 use_tls=row.smtp_use_tls,
                 timeout=SEND_TIMEOUT_SECONDS,
             )
-            EmailMessage(subject, body, row.smtp_from_email, [to], connection=connection).send(fail_silently=False)
+            sender = (
+                formataddr((row.smtp_from_name, row.smtp_from_email)) if row.smtp_from_name else row.smtp_from_email
+            )
+            EmailMessage(subject, body, sender, [to], connection=connection).send(fail_silently=False)
         except (SMTPException, OSError) as error:
             raise MailDeliveryError(str(error)[:300]) from error

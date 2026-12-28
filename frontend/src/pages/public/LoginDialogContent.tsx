@@ -1,5 +1,4 @@
-import ArrowForwardRounded from "@mui/icons-material/ArrowForwardRounded";
-import LockClockRounded from "@mui/icons-material/LockClockRounded";
+import LockClockRounded from "@mui/icons-material/LockClockOutlined";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Alert from "@mui/material/Alert";
 import AlertTitle from "@mui/material/AlertTitle";
@@ -15,6 +14,7 @@ import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
+import { BackArrow } from "@/components/common/ForwardArrow";
 import { toApiError } from "@/api/errors";
 import { LtrText } from "@/components/common/LtrText";
 import { FormField } from "@/components/form/FormField";
@@ -76,7 +76,7 @@ function ForgotPasswordView({ onBack }: { onBack: () => void }) {
           </Stack>
         )}
       </Box>
-      <Button onClick={onBack} startIcon={<ArrowForwardRounded />} sx={{ alignSelf: "flex-start" }}>
+      <Button onClick={onBack} startIcon={<BackArrow />} sx={{ alignSelf: "flex-start" }}>
         {t("auth.backToLogin")}
       </Button>
     </Stack>

@@ -1,7 +1,7 @@
-import AddRounded from "@mui/icons-material/AddRounded";
-import CheckCircleRounded from "@mui/icons-material/CheckCircleRounded";
-import DeleteOutlineRounded from "@mui/icons-material/DeleteOutlineRounded";
-import RemoveRounded from "@mui/icons-material/RemoveRounded";
+import AddRounded from "@mui/icons-material/AddOutlined";
+import CheckCircleRounded from "@mui/icons-material/CheckCircleOutlined";
+import DeleteOutlineRounded from "@mui/icons-material/DeleteOutlineOutlined";
+import RemoveRounded from "@mui/icons-material/RemoveOutlined";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
@@ -15,6 +15,7 @@ import { useTranslation } from "react-i18next";
 
 import type { StampChoice, StampType } from "@/api/contracts";
 import { MAX_STAMP_QUANTITY } from "@/features/services/service-form";
+import { tx } from "@/lib/data-text";
 import { formatNumber } from "@/lib/format";
 import { toLatinDigits } from "@/lib/validators";
 
@@ -83,21 +84,29 @@ export function StampPicker({ stampTypes, value, onChange, fee, error }: StampPi
             <ButtonBase
               key={stamp.id}
               onClick={() => setQuantity(stamp.id, quantityOf(stamp.id) + 1)}
-              aria-label={t("stamps.add", { name: stamp.name })}
-              title={stamp.description || undefined}
+              aria-label={t("stamps.add", { name: tx(stamp) })}
+              title={tx(stamp, "description") || undefined}
               sx={{
                 position: "relative",
                 flexDirection: "column",
                 gap: 0.75,
                 p: 1,
-                borderRadius: 2,
+                borderRadius: 1,
                 border: 2,
                 borderColor: selected ? "primary.main" : "divider",
                 bgcolor: selected ? "action.selected" : "background.paper",
                 ["--stamp-bg" as string]: "var(--mui-palette-background-paper, #fff)",
               }}
             >
-              <StampImage code={stamp.code} name={stamp.name} price={stamp.price} width={84} />
+              <StampImage
+                code={stamp.code}
+                name={tx(stamp)}
+                price={stamp.price}
+                width={84}
+                imageUrl={stamp.image_url}
+                color={stamp.color}
+                emblem={stamp.emblem}
+              />
               {selected && (
                 <Box
                   sx={{
@@ -124,7 +133,7 @@ export function StampPicker({ stampTypes, value, onChange, fee, error }: StampPi
         <Stack
           spacing={1}
           divider={<Divider flexItem />}
-          sx={{ border: 1, borderColor: "divider", borderRadius: 2, p: 1.5 }}
+          sx={{ border: 1, borderColor: "divider", borderRadius: 1, p: 1.5 }}
         >
           {value.map((choice) => {
             const stamp = byId.get(choice.stamp_type_id);
@@ -139,7 +148,7 @@ export function StampPicker({ stampTypes, value, onChange, fee, error }: StampPi
               >
                 <CheckCircleRounded color="primary" fontSize="small" />
                 <Box sx={{ flex: 1, minWidth: 140 }}>
-                  <Typography fontWeight={600}>{stamp.name}</Typography>
+                  <Typography fontWeight={600}>{tx(stamp)}</Typography>
                   <Typography variant="body2" color="text.secondary">
                     {t("stamps.unitPrice", { price: formatNumber(stamp.price) })}
                   </Typography>
@@ -148,7 +157,7 @@ export function StampPicker({ stampTypes, value, onChange, fee, error }: StampPi
                   <IconButton
                     size="small"
                     onClick={() => setQuantity(stamp.id, choice.quantity - 1)}
-                    aria-label={t("stamps.decrease", { name: stamp.name })}
+                    aria-label={t("stamps.decrease", { name: tx(stamp) })}
                   >
                     <RemoveRounded fontSize="small" />
                   </IconButton>
@@ -162,7 +171,7 @@ export function StampPicker({ stampTypes, value, onChange, fee, error }: StampPi
                         inputMode: "numeric",
                         dir: "ltr",
                         style: { textAlign: "center" },
-                        "aria-label": t("stamps.quantity", { name: stamp.name }),
+                        "aria-label": t("stamps.quantity", { name: tx(stamp) }),
                       },
                     }}
                   />
@@ -170,7 +179,7 @@ export function StampPicker({ stampTypes, value, onChange, fee, error }: StampPi
                     size="small"
                     onClick={() => setQuantity(stamp.id, choice.quantity + 1)}
                     disabled={choice.quantity >= MAX_STAMP_QUANTITY}
-                    aria-label={t("stamps.increase", { name: stamp.name })}
+                    aria-label={t("stamps.increase", { name: tx(stamp) })}
                   >
                     <AddRounded fontSize="small" />
                   </IconButton>
@@ -182,7 +191,7 @@ export function StampPicker({ stampTypes, value, onChange, fee, error }: StampPi
                   size="small"
                   color="error"
                   onClick={() => setQuantity(stamp.id, 0)}
-                  aria-label={t("stamps.remove", { name: stamp.name })}
+                  aria-label={t("stamps.remove", { name: tx(stamp) })}
                 >
                   <DeleteOutlineRounded fontSize="small" />
                 </IconButton>
@@ -200,7 +209,7 @@ export function StampPicker({ stampTypes, value, onChange, fee, error }: StampPi
         sx={{
           mt: 2,
           p: 1.5,
-          borderRadius: 2,
+          borderRadius: 1,
           bgcolor: "action.hover",
           display: "grid",
           gridTemplateColumns: "1fr auto",

@@ -1,9 +1,9 @@
-import ApartmentRounded from "@mui/icons-material/ApartmentRounded";
-import AssignmentRounded from "@mui/icons-material/AssignmentRounded";
-import WarningAmberRounded from "@mui/icons-material/WarningAmberRounded";
-import GroupsRounded from "@mui/icons-material/GroupsRounded";
-import PersonRounded from "@mui/icons-material/PersonRounded";
-import ReportProblemRounded from "@mui/icons-material/ReportProblemRounded";
+import ApartmentRounded from "@mui/icons-material/ApartmentOutlined";
+import AssignmentRounded from "@mui/icons-material/AssignmentOutlined";
+import WarningAmberRounded from "@mui/icons-material/WarningAmberOutlined";
+import GroupsRounded from "@mui/icons-material/GroupsOutlined";
+import PersonRounded from "@mui/icons-material/PersonOutlined";
+import ReportProblemRounded from "@mui/icons-material/ReportProblemOutlined";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import Grid from "@mui/material/Grid2";
@@ -19,6 +19,9 @@ import { useComplaints } from "@/features/feedback/hooks";
 import { useStalled } from "@/features/reports/hooks";
 import { useRequests } from "@/features/requests/hooks";
 import { useUsers } from "@/features/users/hooks";
+import { tx } from "@/lib/data-text";
+
+import { HomeTrendCard } from "./HomeTrendCard";
 
 /** System Administrator home: counts read from the lists, and the departments without a manager. */
 export default function AdminHomePage() {
@@ -37,20 +40,10 @@ export default function AdminHomePage() {
         body={t("home.adminBody")}
         actions={
           <>
-            <Button
-              variant="contained"
-              component={RouterLink}
-              to="/admin/departments/new"
-              sx={{ bgcolor: "background.paper", color: "primary.main", "&:hover": { bgcolor: "gold.soft" } }}
-            >
+            <Button variant="contained" component={RouterLink} to="/admin/departments/new">
               {t("departments.add")}
             </Button>
-            <Button
-              variant="outlined"
-              component={RouterLink}
-              to="/admin/users/new-manager"
-              sx={{ color: "inherit", borderColor: "currentColor" }}
-            >
+            <Button variant="outlined" component={RouterLink} to="/admin/users/new-manager">
               {t("users.addManager")}
             </Button>
           </>
@@ -61,58 +54,29 @@ export default function AdminHomePage() {
           {t("home.noManagerAlert")}
           {withoutManager.map((department, index) => (
             <Fragment key={department.id}>
-              {index > 0 && "، "}
+              {index > 0 && t("list.separator", { ns: "common" })}
               <Link component={RouterLink} to={`/admin/departments/${department.id}`} fontWeight={600}>
-                {department.name}
+                {tx(department)}
               </Link>
             </Fragment>
           ))}
         </Alert>
       )}
-      <Grid container spacing={3}>
-        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+      {/* What needs action first, large: requests in progress and stalled requests. The structure of
+          the center (departments, accounts, complaints) in a compact row under them. */}
+      <Grid container spacing={2}>
+        <Grid size={{ xs: 12, sm: 6 }}>
           <StatCard
-            label={t("home.stats.departments")}
-            value={departments.data?.pagination.total_items}
-            icon={<ApartmentRounded />}
-            to="/admin/departments"
-          />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <StatCard
-            label={t("home.stats.departmentsWithoutManager")}
-            value={withoutManager?.length}
-            icon={<ReportProblemRounded />}
-            tone="gold"
-            to="/admin/departments"
-          />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <StatCard
-            label={t("home.stats.users")}
-            value={users.data?.pagination.total_items}
-            icon={<GroupsRounded />}
-            to="/admin/users"
-          />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <StatCard
-            label={t("home.stats.citizens")}
-            value={citizens.data?.pagination.total_items}
-            icon={<PersonRounded />}
-            to="/admin/users?role=CITIZEN"
-          />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, lg: 4 }}>
-          <StatCard
+            size="feature"
             label={t("home.stats.openRequests")}
             value={openRequests.data?.pagination.total_items}
             icon={<AssignmentRounded />}
             to="/admin/requests?status=IN_PROGRESS"
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, lg: 4 }}>
+        <Grid size={{ xs: 12, sm: 6 }}>
           <StatCard
+            size="feature"
             label={t("home.stats.stalled")}
             value={stalled.data?.stalled.length}
             icon={<WarningAmberRounded />}
@@ -120,16 +84,46 @@ export default function AdminHomePage() {
             to="/admin/stalled"
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, lg: 4 }}>
-          <StatCard
-            label={t("home.stats.openComplaints")}
-            value={complaints.data?.pagination.total_items}
-            icon={<ReportProblemRounded />}
-            tone="error"
-            to="/admin/complaints?status=OPEN"
-          />
-        </Grid>
+        {[
+          {
+            label: t("home.stats.departments"),
+            value: departments.data?.pagination.total_items,
+            icon: <ApartmentRounded />,
+            to: "/admin/departments",
+          },
+          {
+            label: t("home.stats.departmentsWithoutManager"),
+            value: withoutManager?.length,
+            icon: <ReportProblemRounded />,
+            tone: "gold" as const,
+            to: "/admin/departments",
+          },
+          {
+            label: t("home.stats.users"),
+            value: users.data?.pagination.total_items,
+            icon: <GroupsRounded />,
+            to: "/admin/users",
+          },
+          {
+            label: t("home.stats.citizens"),
+            value: citizens.data?.pagination.total_items,
+            icon: <PersonRounded />,
+            to: "/admin/users?role=CITIZEN",
+          },
+          {
+            label: t("home.stats.openComplaints"),
+            value: complaints.data?.pagination.total_items,
+            icon: <ReportProblemRounded />,
+            tone: "error" as const,
+            to: "/admin/complaints?status=OPEN",
+          },
+        ].map((stat) => (
+          <Grid key={stat.label} size={{ xs: 6, sm: 4, lg: 2.4 }}>
+            <StatCard size="compact" {...stat} />
+          </Grid>
+        ))}
       </Grid>
+      <HomeTrendCard dashboardPath="/admin/dashboard" />
     </>
   );
 }

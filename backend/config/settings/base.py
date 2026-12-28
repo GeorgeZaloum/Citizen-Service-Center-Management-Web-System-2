@@ -51,6 +51,8 @@ INSTALLED_APPS = [
     "apps.notifications.apps.NotificationsConfig",
     "apps.feedback.apps.FeedbackConfig",
     "apps.reports.apps.ReportsConfig",
+    "apps.regions.apps.RegionsConfig",
+    "apps.translation.apps.TranslationConfig",
 ]
 
 MIDDLEWARE = [
@@ -105,6 +107,9 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # Private uploads (citizen ID card images). There is no MEDIA_URL route on purpose:
 # files are downloaded only through permission-checked endpoints.
 MEDIA_ROOT = BASE_DIR / "media"
+# Governorate photos on the landing page (public, served by /api/v1/regions/governorates/{slug}/image/).
+GOVERNORATE_IMAGE_MAX_BYTES = 8 * 1024 * 1024
+GOVERNORATE_IMAGE_LIBRARY = os.environ.get("GOVERNORATE_IMAGE_LIBRARY", "apps.regions.clients.WikimediaCommonsLibrary")
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_USER_MODEL = "accounts.User"
@@ -125,7 +130,11 @@ KPI_DEFAULT_PERIOD_DAYS = 30
 REPORT_PDF_FONT = os.environ.get("REPORT_PDF_FONT", "")
 
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": ("shared.permissions.authentication.CsrfSessionAuthentication",),
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        # The Android app sends its session key in a header (no cookies across origins).
+        "shared.permissions.authentication.SessionTokenAuthentication",
+        "shared.permissions.authentication.CsrfSessionAuthentication",
+    ),
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
     "DEFAULT_RENDERER_CLASSES": ("rest_framework.renderers.JSONRenderer",),
     "EXCEPTION_HANDLER": "shared.exceptions.handlers.custom_exception_handler",
@@ -154,12 +163,22 @@ SPECTACULAR_SETTINGS = {
         "NotificationEventEnum": "apps.notifications.models.notification.Notification.EVENT_CHOICES",
         "PaymentStateEnum": "apps.payments.selectors.payment_selectors.PAYMENT_STATE_CHOICES",
         "ComplaintStatusEnum": "apps.feedback.models.complaint.Complaint.STATUS_CHOICES",
+        "DepartmentNoticeKindEnum": "apps.departments.models.department_notice.DepartmentNotice.KIND_CHOICES",
+        "CatalogModeEnum": "apps.departments.models.department_notice.DepartmentNotice.CATALOG_MODE_CHOICES",
+        "CalendarEntryTypeEnum": "apps.center_settings.models.calendar_entry.CalendarEntry.TYPE_CHOICES",
+        "MonthlyArchiveStatusEnum": "apps.archive.models.monthly_archive.MonthlyArchive.STATUS_CHOICES",
         "ComplaintSubjectEnum": "apps.feedback.models.complaint.Complaint.SUBJECT_CHOICES",
         "ComplaintLevelEnum": "apps.feedback.models.complaint.Complaint.LEVEL_CHOICES",
+        "GovernorateWingEnum": "apps.regions.models.governorate.Governorate.WING_CHOICES",
     },
 }
 
 CORS_ALLOWED_ORIGINS = [u for u in os.environ.get("CORS_ALLOWED_ORIGINS", "http://localhost:5173").split(",") if u]
+# The Android app (Capacitor) runs from these origins; it authenticates with a header, not cookies.
+MOBILE_APP_ORIGINS = ["http://localhost", "https://localhost", "capacitor://localhost"]
+CORS_ALLOWED_ORIGINS += [origin for origin in MOBILE_APP_ORIGINS if origin not in CORS_ALLOWED_ORIGINS]
+# How long the app stays signed in (the web session stays SESSION_AGE_HOURS).
+MOBILE_SESSION_DAYS = int(os.environ.get("MOBILE_SESSION_DAYS", "30"))
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_HEADERS = list(default_headers) + ["x-csrftoken"]
 CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
@@ -174,6 +193,8 @@ RESULT_DOCUMENT_MAX_BYTES = 10 * 1024 * 1024
 # Payments (FR-PAY-01 – 06). The gateway class is the Strategy (decision 4.5); its keys are saved by the
 # System Administrator (FR-SET-03). Stripe has no Syrian pound: Test Mode sends the same figure in this currency.
 PAYMENT_GATEWAY = os.environ.get("PAYMENT_GATEWAY", "apps.payments.clients.StripeGateway")
+# Arabic → English when content is written (apps/translation). OfflineTranslator turns it off.
+TRANSLATION_PROVIDER = os.environ.get("TRANSLATION_PROVIDER", "apps.translation.clients.GoogleFreeTranslator")
 PAYMENT_TEST_CURRENCY = os.environ.get("PAYMENT_TEST_CURRENCY", "usd")
 PAYMENT_CHECKOUT_MINUTES = int(os.environ.get("PAYMENT_CHECKOUT_MINUTES", "30"))
 # Empty: Stripe itself. http://localhost:12111 for the official stripe-mock server (Docker).

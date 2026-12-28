@@ -53,10 +53,7 @@ class ProfilePhotoService:
     def set_photo(*, actor, target, file, ip=None):
         if problem := id_image_problem(file):
             raise ValidationFailed(details={"photo": [problem]})
-        old = target.photo.name if target.photo else None
-        file.seek(0)
-        target.photo.save(file.name, file, save=False)
-        UserRepository.save(target, photo=target.photo)
+        old = UserRepository.store_photo(target, file)
         if old:
             _delete_file(target.photo.storage, old)
         ProfilePhotoService._log(ActivityLog.ACTION_PHOTO_UPDATED, actor, target, ip)

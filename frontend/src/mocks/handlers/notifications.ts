@@ -2,7 +2,10 @@ import type { NotificationItem, NotificationTemplate, RelatedRequest } from "@/a
 
 import { db, type MockNotification, type MockServiceRequest, type MockUser } from "../db";
 import {
+  EMAIL_PATTERN,
+  FieldErrors,
   errors,
+  fail,
   ok,
   paginate,
   requireAuth,
@@ -12,6 +15,7 @@ import {
   type MockResponse,
 } from "../core";
 import type { Route } from "../router";
+import { en } from "../english";
 
 type Event = MockNotification["event"];
 const REQUEST_PLACEHOLDERS = ["citizen_name", "reference_number", "service_name", "status", "reason"];
@@ -61,6 +65,7 @@ const SAMPLE: Record<string, string> = {
   recipient_name: "سامر حداد",
   reference_number: "REQ-2026-000123",
   service_name: "سند إقامة",
+  service_name_en: en("سند إقامة"),
   status: STATUS_NAMES.IN_PROGRESS,
   reason: "صورة العقد غير واضحة",
   due_date: "2026-11-20",
@@ -86,6 +91,12 @@ function toTemplate(event: string): NotificationTemplate {
     is_default: !row,
     updated_at: row?.updated_at ?? null,
     preview: { subject: fill(subject, SAMPLE), body: fill(body, SAMPLE) },
+    sample_values: Object.fromEntries(
+      (event === "REQUEST_OVERDUE" ? OVERDUE_PLACEHOLDERS : REQUEST_PLACEHOLDERS).map((name) => [
+        name,
+        SAMPLE[name] ?? "",
+      ]),
+    ),
   };
 }
 
@@ -119,6 +130,7 @@ export function notifyCitizen(event: Event, request: MockServiceRequest, reason 
     citizen_name: citizen?.full_name ?? "",
     reference_number: request.reference_number ?? "",
     service_name: serviceName(request),
+    service_name_en: en(serviceName(request)),
     status: STATUS_NAMES[request.status] ?? request.status,
     reason,
   };
@@ -161,6 +173,7 @@ export function alertOverdue(): void {
         recipient_name: person.full_name,
         reference_number: request.reference_number ?? "",
         service_name: serviceName(request),
+        service_name_en: en(serviceName(request)),
         status: STATUS_NAMES[request.status] ?? request.status,
         due_date: request.due_at.slice(0, 10),
       };
@@ -225,6 +238,7 @@ function related(user: MockUser, item: MockNotification): RelatedRequest | null 
     id: request.id,
     reference_number: request.reference_number,
     service_name: serviceName(request),
+    service_name_en: en(serviceName(request)),
     status: request.status,
     is_open: isOpen,
     due_at: request.due_at,
@@ -291,11 +305,28 @@ function restoreTemplate(_request: MockRequest, params: string[]): MockResponse 
   return ok({ template: toTemplate(event) }, "Default restored");
 }
 
+/** FR-SET-03: the mock has no mail server, so a saved one counts as a delivered test. */
+function testEmail({ body }: MockRequest): MockResponse {
+  requireRole("SYSTEM_ADMIN");
+  new FieldErrors()
+    .required(body, "to")
+    .pattern(body, "to", EMAIL_PATTERN, "Enter a valid email address.")
+    .throwIfAny();
+  const row = db.state.integrationSettings;
+  if (!row.smtp_host || !row.smtp_from_email) {
+    fail(502, "external_service_error", "test_email_failed", "The test email could not be sent.", {
+      reason: "The mail server is not configured.",
+    });
+  }
+  return ok({ to: str(body, "to") }, "Test email sent");
+}
+
 export const notificationRoutes: Route[] = [
   ["GET", /^\/notifications\/$/, list],
   ["GET", /^\/notifications\/unread-count\/$/, unreadCount],
   ["POST", /^\/notifications\/read-all\/$/, readAll],
   ["POST", /^\/notifications\/(\d+)\/open\/$/, open],
+  ["POST", /^\/notifications\/test-email\/$/, testEmail],
   ["GET", /^\/notifications\/templates\/$/, templates],
   ["PUT", /^\/notifications\/templates\/(\w+)\/$/, updateTemplate],
   ["POST", /^\/notifications\/templates\/(\w+)\/restore\/$/, restoreTemplate],

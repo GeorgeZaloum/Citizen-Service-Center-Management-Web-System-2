@@ -2,6 +2,8 @@ import axios, { type AxiosRequestConfig } from "axios";
 
 import type { ApiSuccess, Paginated } from "./contracts";
 import { CSRF_HEADER, getCsrfToken, isUnsafeMethod } from "./csrf";
+import { appToken, IS_APP, serverUrl } from "@/app/native/app-target";
+
 import { API_BASE_URL } from "./endpoints";
 import { toApiError } from "./errors";
 
@@ -20,6 +22,14 @@ export const http = axios.create({
 });
 
 http.interceptors.request.use((config) => {
+  if (IS_APP) {
+    // The Android app: the server the user chose, and its session token instead of cookies + CSRF.
+    config.baseURL = `${serverUrl() ?? ""}/api/v1`;
+    config.withCredentials = false;
+    const token = appToken();
+    if (token) config.headers.set("Authorization", `Session ${token}`);
+    return config;
+  }
   if (isUnsafeMethod(config.method)) {
     const token = getCsrfToken();
     if (token) config.headers.set(CSRF_HEADER, token);
@@ -80,7 +90,8 @@ export function toPaginated<T>(envelope: ApiSuccess<Record<string, T[]>>, key: s
     total_items: items.length,
     total_pages: items.length ? 1 : 0,
   };
-  return { items, pagination };
+  const filters = (envelope.meta as { filters?: Paginated<T>["filters"] } | undefined)?.filters;
+  return filters ? { items, pagination, filters } : { items, pagination };
 }
 
 /** Drop empty filter values so they never reach the query string. */

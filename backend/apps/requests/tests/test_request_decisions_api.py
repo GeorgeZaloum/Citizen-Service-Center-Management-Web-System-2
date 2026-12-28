@@ -8,6 +8,7 @@ from rest_framework.test import APIClient, APITestCase
 from apps.accounts.tests.helpers import error_code, logged_in_client, make_department, make_user
 from apps.audit.models import ActivityLog
 from apps.center_settings.models import CenterSettings
+from apps.center_settings.services import WorkingCalendarService
 from apps.requests.models import InternalNote, Request
 from apps.requests.models.internal_note import ImmutableNoteError
 from apps.services.tests.helpers import make_service
@@ -54,7 +55,10 @@ class ReviewRequestTests(RequestTestCase):
         self.assertEqual(
             (data["service_name"], data["service_version"], data["status"]), ("Rental Contract", 1, "IN_PROGRESS")
         )
-        self.assertEqual(data["form_answers"], [{"label": "Purpose", "field_type": "TEXT", "value": "Family housing"}])
+        self.assertEqual(
+            data["form_answers"],
+            [{"label": "Purpose", "label_en": "Purpose (EN)", "field_type": "TEXT", "value": "Family housing"}],
+        )
         self.assertEqual(data["applicant"]["full_name"], "Rana Khoury")
         self.assertEqual(data["identity_document_sides"], ["BACK", "FRONT"])
         self.assertEqual([a["name"] for a in data["attachments"]], ["Lease contract"])
@@ -79,6 +83,8 @@ class ReviewRequestTests(RequestTestCase):
         self.assertEqual(listed(self.request.reference_number), [self.request.id])
         self.assertEqual(listed("rana"), [self.request.id])
         self.assertEqual(listed("rental"), [self.request.id])
+        type(self.service).objects.filter(id=self.service.id).update(name_en="Lease Agreement")
+        self.assertEqual(listed("lease"), [self.request.id])
         self.assertEqual(listed("لا يوجد"), [])
 
     def test_department_list_oldest_first_and_no_decisions_for_others(self):
@@ -200,8 +206,8 @@ class CompleteRequestTests(RequestTestCase):
         CenterSettings.objects.create(
             name="Center", address="Damascus", contact_phones="011", work_start=time(8), work_end=time(15)
         )
-        tomorrow = timezone.localdate() + timedelta(days=1)
-        self.appointment = timezone.make_aware(datetime.combine(tomorrow, time(10, 30)))
+        day = WorkingCalendarService.next_working_day()
+        self.appointment = timezone.make_aware(datetime.combine(day, time(10, 30)))
 
     def test_completes_with_the_resulting_document(self):
         response = self.decide("requests-complete", {"result_document": pdf_file()}, format="multipart")

@@ -31,5 +31,13 @@ class DepartmentRepository:
         return department
 
     @staticmethod
+    def set_featured(department_ids: list[int]) -> None:
+        """The featured departments become exactly these, in this order (1, 2, 3).
+        Every old order is cleared first, so the unique order never collides while it moves."""
+        Department.objects.filter(featured_order__isnull=False).update(featured_order=None)
+        for position, department_id in enumerate(department_ids, start=1):
+            Department.objects.filter(id=department_id).update(featured_order=position)
+
+    @staticmethod
     def delete(department: Department) -> None:
         department.delete()

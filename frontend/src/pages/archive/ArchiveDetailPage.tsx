@@ -1,7 +1,7 @@
-import AttachFileRounded from "@mui/icons-material/AttachFileRounded";
-import DownloadRounded from "@mui/icons-material/DownloadRounded";
-import LockRounded from "@mui/icons-material/LockRounded";
-import OpenInNewRounded from "@mui/icons-material/OpenInNewRounded";
+import AttachFileRounded from "@mui/icons-material/AttachFileOutlined";
+import DownloadRounded from "@mui/icons-material/DownloadOutlined";
+import LockRounded from "@mui/icons-material/LockOutlined";
+import OpenInNewRounded from "@mui/icons-material/OpenInNewOutlined";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -25,9 +25,11 @@ import { answerText, useMoney } from "@/features/my-requests/format";
 import { fetchRequestAttachment, fetchResultDocument } from "@/features/requests/api";
 import { formatDateTime } from "@/lib/format";
 import { openProtected } from "@/lib/open-file";
+import { tx } from "@/lib/data-text";
 
 import { PageLoader, Section } from "../my-requests/RequestParts";
 import { ARCHIVE_BASE, type ArchiveScope } from "./scope";
+import { DETAIL_COLUMNS, SIDE_STICKY } from "@/components/common/detail-layout";
 
 /** FR-ARC-01, FR-ARC-03: the frozen record; files open through the request's endpoints, which log each access. */
 export default function ArchiveDetailPage({ scope }: { scope: ArchiveScope }) {
@@ -66,7 +68,7 @@ function ArchiveView({ entry, scope }: { entry: ArchivedRequestDetail; scope: Ar
           <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.5, flexWrap: "wrap" }}>
             <RequestStatusChip status={entry.final_status} />
             <Typography variant="body2" color="text.secondary">
-              {entry.service_name} · {t("archive.version", { version: record.service_version })}
+              {tx(entry, "service_name")} · {t("archive.version", { version: record.service_version })}
             </Typography>
           </Stack>
         }
@@ -80,7 +82,7 @@ function ArchiveView({ entry, scope }: { entry: ArchivedRequestDetail; scope: Ar
         sx={{
           display: "grid",
           gap: 3,
-          gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 2fr) minmax(0, 1fr)" },
+          gridTemplateColumns: DETAIL_COLUMNS,
           alignItems: "start",
         }}
       >
@@ -198,7 +200,7 @@ function ArchiveView({ entry, scope }: { entry: ArchivedRequestDetail; scope: Ar
           )}
         </Stack>
 
-        <Stack spacing={3}>
+        <Stack spacing={3} sx={SIDE_STICKY}>
           <Section title={ts("requests.applicant")}>
             <InfoList
               columns={1}
@@ -208,7 +210,7 @@ function ArchiveView({ entry, scope }: { entry: ArchivedRequestDetail; scope: Ar
                   label: t("archive.nationalId"),
                   value: <span dir="ltr">{entry.citizen_national_id || "—"}</span>,
                 },
-                { label: t("archive.department"), value: entry.department_name },
+                { label: t("archive.department"), value: tx(entry, "department_name") },
                 { label: t("archive.submittedAt"), value: formatDateTime(entry.submitted_at) },
                 { label: t("archive.archivedAt"), value: formatDateTime(entry.archived_at) },
               ]}

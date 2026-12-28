@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import Chip, { type ChipProps } from "@mui/material/Chip";
 import { useTheme } from "@mui/material/styles";
 import { useTranslation } from "react-i18next";
@@ -56,8 +57,20 @@ export function StatusChip(props: StatusChipProps) {
     <Chip
       size="small"
       label={label}
+      icon={
+        <Box
+          component="span"
+          aria-hidden="true"
+          sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: "currentColor", flexShrink: 0 }}
+        />
+      }
       {...rest}
-      sx={{ bgcolor: colors[tone].bg, color: colors[tone].fg, ...rest.sx }}
+      sx={{
+        bgcolor: colors[tone].bg,
+        color: colors[tone].fg,
+        "& .MuiChip-icon": { color: "inherit", marginInlineStart: "8px", marginInlineEnd: "-2px" },
+        ...rest.sx,
+      }}
     />
   );
 }

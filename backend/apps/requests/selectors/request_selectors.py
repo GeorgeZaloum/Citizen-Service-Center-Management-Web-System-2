@@ -2,7 +2,38 @@ from django.db.models import Count, Prefetch, Q, QuerySet
 
 from apps.accounts.models import User
 from apps.requests.models import DocumentRequest, InternalNote, Request, RequestStatusChange
+from apps.requests.models.request import DELAY_LEVEL_CHOICES
 from shared.constants import ACCOUNT_ACTIVE, ROLE_DEPT_MANAGER, ROLE_EMPLOYEE, ROLE_SYSTEM_ADMIN
+from shared.filters import ChoiceColumn, ColumnFilterSet, DateColumn, IdColumn, SortOnlyColumn, TextColumn
+
+# Staff tables of requests: every column filters except the expected date, which only sorts (the user's decision).
+REQUEST_COLUMNS = ColumnFilterSet(
+    {
+        "reference_number": TextColumn("reference_number"),
+        "service": TextColumn("service__name"),
+        "citizen": TextColumn("citizen__full_name", "citizen__national_id"),
+        "department": IdColumn("department_id"),
+        "status": ChoiceColumn("status", Request.STATUS_CHOICES),
+        "assigned_to": IdColumn("assigned_to_id"),
+        "delay_level": ChoiceColumn("delay_level", [str(value) for value, _ in DELAY_LEVEL_CHOICES]),
+        "submitted_at": DateColumn("submitted_at"),
+        "closed_at": DateColumn("closed_at"),
+        "due_at": SortOnlyColumn("due_at"),
+    }
+)
+
+CITIZEN_REQUEST_COLUMNS = ColumnFilterSet(
+    {
+        "reference_number": TextColumn("reference_number"),
+        "service": TextColumn("service__name"),
+        "department": IdColumn("department_id"),
+        "status": ChoiceColumn("status", Request.STATUS_CHOICES),
+        "created_at": DateColumn("created_at"),
+        "submitted_at": DateColumn("submitted_at"),
+        "closed_at": DateColumn("closed_at"),
+        "due_at": SortOnlyColumn("due_at"),
+    }
+)
 
 
 def submitted_requests() -> QuerySet[Request]:
@@ -63,6 +94,7 @@ def filter_requests(
             Q(reference_number__icontains=search)
             | Q(citizen__full_name__icontains=search)
             | Q(service__name__icontains=search)
+            | Q(service__name_en__icontains=search)
         )
     if assigned_to_me and actor is not None:
         queryset = queryset.filter(assigned_to=actor)
@@ -92,13 +124,33 @@ def open_requests_of(employee, department_id: int) -> QuerySet[Request]:
     return Request.objects.filter(assigned_to=employee, department_id=department_id, status__in=Request.OPEN_STATUSES)
 
 
-def overdue_requests_to_alert(now) -> QuerySet[Request]:
-    """FR-NTF-04: open requests past their due date that were not alerted yet."""
+def delay_candidates(until) -> QuerySet[Request]:
+    """Open requests whose clock runs (not waiting for the citizen) and whose due date comes before `until`:
+    the requests the delay ladder may have to alert about."""
     return (
-        Request.objects.filter(status__in=Request.OPEN_STATUSES, due_at__lt=now, overdue_alerted_at__isnull=True)
-        .select_related("service", "assigned_to")
+        Request.objects.filter(
+            status__in=Request.OPEN_STATUSES, sla_paused_at__isnull=True, due_at__isnull=False, due_at__lte=until
+        )
+        .select_related("service", "assigned_to", "department")
         .order_by("due_at", "id")
     )
+
+
+def get_open_request_for_deadline(request_id: int):
+    return open_requests_for_deadlines().filter(id=request_id).first()
+
+
+def open_requests_for_deadlines(*, department_id=None) -> QuerySet[Request]:
+    """Open requests with what their due date is computed from (version, payments, status history)."""
+    queryset = (
+        submitted_requests()
+        .filter(status__in=Request.OPEN_STATUSES)
+        .select_related("service_version")
+        .prefetch_related("payments", "status_changes")
+    )
+    if department_id:
+        queryset = queryset.filter(department_id=department_id)
+    return queryset.order_by("id")
 
 
 # ---------------------------------------------------------------------- citizen
@@ -152,10 +204,13 @@ def form_answers(request) -> list[dict]:
         {
             "field_id": field["id"],
             "label": field["label"],
+            "label_en": field.get("label_en", ""),
             "field_type": field["field_type"],
             "is_required": field["is_required"],
             "help_text": field.get("help_text", ""),
             "options": field.get("options", []),
+            "help_text_en": field.get("help_text_en", ""),
+            "options_en": field.get("options_en", []),
             "value": request.form_data.get(str(field["id"])),
         }
         for field in request.service_version.definition.get("fields", [])

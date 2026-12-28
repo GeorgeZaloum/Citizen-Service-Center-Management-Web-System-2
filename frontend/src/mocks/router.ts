@@ -8,6 +8,7 @@ import { feedbackRoutes } from "./handlers/feedback";
 import { myRequestRoutes } from "./handlers/my-requests";
 import { notificationRoutes } from "./handlers/notifications";
 import { paymentRoutes } from "./handlers/payments";
+import { regionRoutes } from "./handlers/regions";
 import { reportRoutes } from "./handlers/reports";
 import { requestRoutes } from "./handlers/requests";
 import { serviceRoutes } from "./handlers/services";
@@ -32,6 +33,7 @@ const routes: Route[] = [
   ...notificationRoutes,
   ...feedbackRoutes,
   ...reportRoutes,
+  ...regionRoutes,
 ];
 
 function errorResponse(

@@ -7,7 +7,7 @@ from apps.departments.models import Department
 from apps.feedback.models import Complaint, Rating
 from apps.payments.models import Payment
 from apps.requests.models import Request
-from apps.services.demo_catalog import DEMO_CATALOG
+from apps.services.management.demo_catalog import DEMO_CATALOG
 from apps.services.models import Service, ServiceVersion
 from apps.services.repositories import ServiceRepository, StampTypeRepository
 from apps.services.services import ServiceDefinitionService, ServiceService
@@ -103,5 +103,7 @@ class Command(BaseCommand):
                 },
             )
         service.refresh_from_db()
+        # The English comes from the reviewed translation memory (seed_assets/translation_memory.json).
+        ServiceService.update_service(actor=manager, service=service, attrs={"translation_reviewed": True})
         ServiceService.publish(actor=manager, service=service)
         self.stdout.write(self.style.SUCCESS(f"created  service {name} ({department.name}), {service.total_cost} SYP"))

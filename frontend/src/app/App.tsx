@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
 import { RouterProvider } from "react-router-dom";
 
+import { OfflineScreen } from "@/components/common/OfflineScreen";
 import { useAuthStore } from "@/features/auth/store";
 
+import { NativeGate } from "./native/NativeGate";
 import { AppProviders } from "./providers";
+import { startNativeShell } from "./native/native-shell";
+
 import { queryClient } from "./query-client";
 import { createAppRouter } from "./router";
 
@@ -14,11 +18,15 @@ export function App() {
   // Start-up: CSRF cookie, then GET /auth/me/ to restore the session.
   useEffect(() => {
     void bootstrap();
+    void startNativeShell(queryClient);
   }, [bootstrap]);
 
   return (
     <AppProviders client={queryClient}>
-      <RouterProvider router={router} future={{ v7_startTransition: true }} />
+      <NativeGate>
+        <RouterProvider router={router} future={{ v7_startTransition: true }} />
+      </NativeGate>
+      <OfflineScreen />
     </AppProviders>
   );
 }

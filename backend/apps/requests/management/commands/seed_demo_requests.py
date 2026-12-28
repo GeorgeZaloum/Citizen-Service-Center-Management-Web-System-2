@@ -11,8 +11,8 @@ from apps.payments.repositories import PaymentRepository
 from apps.payments.selectors import amount_due, is_payment_settled
 from apps.requests.models import Request
 from apps.requests.repositories import RequestAttachmentRepository, RequestRepository, RequestStatusChangeRepository
-from apps.requests.services import RequestService
-from apps.services.demo_catalog import DEMO_CATALOG
+from apps.requests.services import RequestDeadlineService, RequestService
+from apps.services.management.demo_catalog import DEMO_CATALOG
 from apps.services.models import Service
 from shared.constants import ACCOUNT_ACTIVE, ROLE_CITIZEN, ROLE_EMPLOYEE
 
@@ -62,6 +62,9 @@ class Command(BaseCommand):
                     self.style.SUCCESS(f"created  {request.reference_number} {status:<11} {service.name}")
                 )
         self._pay_sample_requests_in_progress()
+        # The demo payments start the clocks: measure every open request on the working calendar.
+        moved = RequestDeadlineService.recalculate_open(reason="seed_demo_requests")
+        self.stdout.write(f"due dates measured again: {moved}")
 
     def _pay_sample_requests_in_progress(self):
         in_progress = Request.objects.filter(

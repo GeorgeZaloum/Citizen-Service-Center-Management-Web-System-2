@@ -8,6 +8,8 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.views import APIView
 
 from apps.requests.selectors import (
+    CITIZEN_REQUEST_COLUMNS,
+    REQUEST_COLUMNS,
     citizen_requests,
     filter_requests,
     find_by_reference,
@@ -24,7 +26,7 @@ from apps.requests.services import (
     RequestSubmissionService,
 )
 from shared.exceptions import ResourceNotFound
-from shared.pagination import paginate
+from shared.filters import filter_and_paginate
 from shared.responses import envelope, success_response
 from shared.utils import client_ip
 
@@ -34,7 +36,6 @@ from .serializers import (
     AttachmentUploadSerializer,
     CancelSerializer,
     CitizenRequestDetailSerializer,
-    CitizenRequestListQuerySerializer,
     CitizenRequestSerializer,
     CompleteSerializer,
     DraftCreateSerializer,
@@ -85,14 +86,14 @@ class RequestListView(APIView):
         tags=["requests"],
         operation_id="requests_list",
         summary="Requests of the caller's department, oldest first (administrator: all departments)",
-        parameters=[RequestListQuerySerializer],
+        parameters=[RequestListQuerySerializer, *REQUEST_COLUMNS.openapi_parameters()],
         responses={200: envelope("RequestListResponse", {"requests": RequestSerializer(many=True)}, paginated=True)},
     )
     def get(self, request):
         query = RequestListQuerySerializer(data=request.query_params)
         query.is_valid(raise_exception=True)
         queryset = filter_requests(requests_visible_to(request.user), actor=request.user, **query.validated_data)
-        requests, meta = paginate(request, queryset)
+        requests, meta = filter_and_paginate(request, queryset, REQUEST_COLUMNS)
         return success_response(
             data={"requests": RequestSerializer(requests, many=True, context={"request": request}).data},
             message="Requests list",
@@ -353,7 +354,7 @@ class MyRequestListView(APIView):
         tags=["my-requests"],
         operation_id="my_requests_list",
         summary="FR-REQ-07 My requests and drafts with their status, newest first",
-        parameters=[CitizenRequestListQuerySerializer],
+        parameters=CITIZEN_REQUEST_COLUMNS.openapi_parameters(),
         responses={
             200: envelope(
                 "CitizenRequestListResponse", {"requests": CitizenRequestSerializer(many=True)}, paginated=True
@@ -361,9 +362,7 @@ class MyRequestListView(APIView):
         },
     )
     def get(self, request):
-        query = CitizenRequestListQuerySerializer(data=request.query_params)
-        query.is_valid(raise_exception=True)
-        requests, meta = paginate(request, citizen_requests(request.user, **query.validated_data))
+        requests, meta = filter_and_paginate(request, citizen_requests(request.user), CITIZEN_REQUEST_COLUMNS)
         return success_response(
             data={"requests": CitizenRequestSerializer(requests, many=True).data}, message="My requests", meta=meta
         )

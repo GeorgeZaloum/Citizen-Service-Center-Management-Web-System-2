@@ -63,7 +63,7 @@ def request_counts(scope) -> dict:
     queryset = queryset.order_by()
     counts = dict(queryset.values_list("status").annotate(n=Count("id")))
     by_service = (
-        queryset.values("service_id", "service__name")
+        queryset.values("service_id", "service__name", "service__name_en")
         .annotate(
             total=Count("id"),
             completed=Count("id", filter=Q(status=Request.STATUS_COMPLETED)),
@@ -79,6 +79,7 @@ def request_counts(scope) -> dict:
             {
                 "service_id": row["service_id"],
                 "service_name": row["service__name"],
+                "service_name_en": row["service__name_en"],
                 "total": row["total"],
                 "completed": row["completed"],
                 "rejected": row["rejected"],
@@ -115,8 +116,10 @@ def completed_with_times(scope) -> list[dict]:
                 "reference_number": request.reference_number,
                 "service_id": request.service_id,
                 "service_name": request.service.name,
+                "service_name_en": request.service.name_en,
                 "department_id": request.department_id,
                 "department_name": request.department.name,
+                "department_name_en": request.department.name_en,
                 "employee_id": request.assigned_to_id,
                 "employee_name": request.assigned_to.full_name if request.assigned_to_id else None,
                 "started_at": request.started_at,
@@ -134,12 +137,15 @@ def processing_time(scope, rows=None) -> dict:
 
     def group(key, name):
         groups = defaultdict(list)
-        names = {}
+        names, english = {}, {}
         for row in timed:
             groups[row[key]].append(row["hours"])
             names[row[key]] = row[name]
+            english[row[key]] = row.get(f"{name}_en")
         result = [
-            {key: k, name: names[k], "count": len(v), "avg_hours": _avg(v)} for k, v in groups.items() if k is not None
+            {key: k, name: names[k], f"{name}_en": english[k] or "", "count": len(v), "avg_hours": _avg(v)}
+            for k, v in groups.items()
+            if k is not None
         ]
         return sorted(result, key=lambda r: (-r["count"], str(r[name])))
 
@@ -192,6 +198,7 @@ def productivity(scope, processing=None) -> list[dict]:
                 "employee_id": user.id,
                 "employee_name": user.full_name,
                 "department_name": user.department.name if user.department_id else None,
+                "department_name_en": user.department.name_en if user.department_id else None,
                 "completed": completed,
                 "rejected": rejected,
                 "processed": completed + rejected,
@@ -226,8 +233,10 @@ def stalled_requests(scope) -> list[dict]:
                 "request_id": request.id,
                 "reference_number": request.reference_number,
                 "service_name": request.service.name,
+                "service_name_en": request.service.name_en,
                 "department_id": request.department_id,
                 "department_name": request.department.name,
+                "department_name_en": request.department.name_en,
                 "status": request.status,
                 "status_since": since,
                 "days_in_status": days_in_status,
@@ -277,20 +286,28 @@ def satisfaction(scope) -> dict:
     overall = ratings.aggregate(count=Count("id"), service=Avg("service_score"), employee=Avg("employee_score"))
 
     services = {}
-    for row in ratings.values("service_id", "service__name").annotate(n=Count("id"), avg=Avg("service_score")):
+    rating_rows = ratings.values("service_id", "service__name", "service__name_en").annotate(
+        n=Count("id"), avg=Avg("service_score")
+    )
+    for row in rating_rows:
         services[row["service_id"]] = {
             "service_id": row["service_id"],
             "service_name": row["service__name"],
+            "service_name_en": row["service__name_en"],
             "ratings": row["n"],
             "avg_service_score": _round(row["avg"]),
             "complaints": 0,
         }
-    for row in complaints.values("request__service_id", "request__service__name").annotate(n=Count("id")):
+    complaint_rows = complaints.values(
+        "request__service_id", "request__service__name", "request__service__name_en"
+    ).annotate(n=Count("id"))
+    for row in complaint_rows:
         entry = services.setdefault(
             row["request__service_id"],
             {
                 "service_id": row["request__service_id"],
                 "service_name": row["request__service__name"],
+                "service_name_en": row["request__service__name_en"],
                 "ratings": 0,
                 "avg_service_score": None,
                 "complaints": 0,
@@ -371,12 +388,22 @@ def revenue(scope) -> dict:
             yield row
 
     by_service = [
-        {"service_id": r["request__service_id"], "service_name": r["request__service__name"], **_money(r)}
-        for r in grouped("request__service_id", "request__service__name")
+        {
+            "service_id": r["request__service_id"],
+            "service_name": r["request__service__name"],
+            "service_name_en": r["request__service__name_en"],
+            **_money(r),
+        }
+        for r in grouped("request__service_id", "request__service__name", "request__service__name_en")
     ]
     by_department = [
-        {"department_id": r["department_id"], "department_name": r["department__name"], **_money(r)}
-        for r in grouped("department_id", "department__name")
+        {
+            "department_id": r["department_id"],
+            "department_name": r["department__name"],
+            "department_name_en": r["department__name_en"],
+            **_money(r),
+        }
+        for r in grouped("department_id", "department__name", "department__name_en")
     ]
     by_day = [{"day": r["day"], **_money(r)} for r in grouped_by_day(payments, refunded_q)]
     return {

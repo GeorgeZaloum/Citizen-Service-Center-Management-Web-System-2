@@ -66,13 +66,16 @@ export default function CenterSettingsPage() {
   }, [settings.data, reset]);
 
   const onSubmit = handleSubmit((values) =>
-    update.mutate(values, {
-      onSuccess: (saved) => {
-        reset(toForm(saved));
-        toast.success(t("center.saved"));
+    update.mutate(
+      { ...values, weekend_days: settings.data?.weekend_days ?? [4, 5] },
+      {
+        onSuccess: (saved) => {
+          reset(toForm(saved));
+          toast.success(t("center.saved"));
+        },
+        onError: applyServerErrors,
       },
-      onError: applyServerErrors,
-    }),
+    ),
   );
 
   return (

@@ -11,6 +11,9 @@ import type {
   Revenue,
   ScopeFilters,
   StalledRequest,
+  TrendInterval,
+  TrendPoint,
+  Trends,
 } from "@/api/contracts";
 
 import { db, type MockServiceRequest, type MockUser } from "../db";
@@ -389,6 +392,122 @@ function revenueOf(scope: Scope): Revenue {
   };
 }
 
+// ---------------------------------------------------------------------- line charts
+/** trend_selectors.trends: the indicators per day, week (from Saturday) or month of the period. */
+function trendsOf(scope: Scope, requested: string | null): Trends {
+  const days = Math.round((scope.end - scope.start) / DAY);
+  const interval: TrendInterval = (["day", "week", "month"] as const).includes(requested as TrendInterval)
+    ? (requested as TrendInterval)
+    : days <= 45
+      ? "day"
+      : days <= 270
+        ? "week"
+        : "month";
+  const bucket = (time: number) => {
+    const date = new Date(time);
+    date.setHours(0, 0, 0, 0);
+    if (interval === "week") date.setDate(date.getDate() - ((date.getDay() - 6 + 7) % 7));
+    if (interval === "month") date.setDate(1);
+    return localDay(date);
+  };
+  const keys: string[] = [];
+  const cursor = new Date(`${bucket(scope.start)}T00:00:00`);
+  while (localDay(cursor) <= scope.date_to) {
+    keys.push(localDay(cursor));
+    if (interval === "day") cursor.setDate(cursor.getDate() + 1);
+    else if (interval === "week") cursor.setDate(cursor.getDate() + 7);
+    else cursor.setMonth(cursor.getMonth() + 1);
+  }
+  const empty = () => ({
+    submitted: 0,
+    completed: 0,
+    rejected: 0,
+    gross: 0,
+    refunded: 0,
+    net: 0,
+    payments: 0,
+    ratings: 0,
+    complaints: 0,
+    scores: [] as number[],
+    hours: [] as number[],
+  });
+  const points = new Map(keys.map((key) => [key, empty()]));
+  const at = (iso: string | null) =>
+    iso && inPeriod(scope, iso) ? points.get(bucket(+new Date(iso))) : undefined;
+  for (const r of scoped(scope)) {
+    const submitted = at(r.submitted_at);
+    if (submitted) submitted.submitted += 1;
+    if (r.status === "REJECTED") {
+      const point = at(r.closed_at);
+      if (point) point.rejected += 1;
+    }
+  }
+  for (const row of completedRows(scope)) {
+    const point = at(row.closed_at);
+    if (!point) continue;
+    point.completed += 1;
+    if (row.hours !== null) point.hours.push(row.hours);
+  }
+  if (!scope.employee) {
+    const requests = new Set(scoped(scope).map((r) => r.id));
+    for (const p of db.state.payments) {
+      if (!requests.has(p.request_id) || !["SUCCEEDED", "REFUNDED"].includes(p.status)) continue;
+      const point = at(p.paid_at);
+      if (!point) continue;
+      point.payments += 1;
+      point.gross += p.amount;
+      if (p.status === "REFUNDED") point.refunded += p.amount;
+      point.net = point.gross - point.refunded;
+    }
+  }
+  const requestIds = new Set(scoped({ ...scope, employee: null }).map((r) => r.id));
+  for (const rating of db.state.ratings) {
+    if (!requestIds.has(rating.request_id) || (scope.employee && rating.employee_id !== scope.employee))
+      continue;
+    const point = at(rating.created_at);
+    if (!point) continue;
+    point.ratings += 1;
+    point.scores.push(rating.service_score);
+  }
+  for (const complaint of db.state.complaints) {
+    const visible =
+      requestIds.has(complaint.request_id) &&
+      (!scope.employee || complaint.subject_user_id === scope.employee) &&
+      (scope.actor.role === "SYSTEM_ADMIN" ||
+        (complaint.subject_type === "EMPLOYEE" && complaint.subject_user_id !== scope.actor.id));
+    const point = visible ? at(complaint.created_at) : undefined;
+    if (point) point.complaints += 1;
+  }
+  const allScores: number[] = [];
+  const allHours: number[] = [];
+  const series: TrendPoint[] = keys.map((key) => {
+    const { scores, hours, ...counts } = points.get(key)!;
+    allScores.push(...scores);
+    allHours.push(...hours);
+    return { start: key, ...counts, avg_service_score: mean(scores, 2), avg_hours: mean(hours) };
+  });
+  const sum = (name: keyof Omit<TrendPoint, "start" | "avg_service_score" | "avg_hours">) =>
+    series.reduce((total, point) => total + point[name], 0);
+  return {
+    filters: filters(scope),
+    interval,
+    points: series,
+    totals: {
+      submitted: sum("submitted"),
+      completed: sum("completed"),
+      rejected: sum("rejected"),
+      gross: sum("gross"),
+      refunded: sum("refunded"),
+      net: sum("net"),
+      payments: sum("payments"),
+      ratings: sum("ratings"),
+      complaints: sum("complaints"),
+      avg_service_score: mean(allScores, 2),
+      avg_hours: mean(allHours),
+    },
+  };
+}
+
 // ---------------------------------------------------------------------- reports (UC-64, UC-65)
 const column = (key: string, label: string, kind: ReportColumn["kind"] = "text"): ReportColumn => ({
   key,
@@ -645,6 +764,11 @@ export const reportRoutes: Route[] = [
     "GET",
     /^\/reports\/revenue\/$/,
     ({ query }) => ok({ revenue: revenueOf(resolve(manager(), query)) }, "Revenue"),
+  ],
+  [
+    "GET",
+    /^\/reports\/trends\/$/,
+    ({ query }) => ok({ trends: trendsOf(resolve(manager(), query), query.get("interval")) }, "Trends"),
   ],
   [
     "GET",

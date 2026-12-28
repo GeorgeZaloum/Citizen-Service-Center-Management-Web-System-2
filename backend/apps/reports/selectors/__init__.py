@@ -12,8 +12,34 @@ from .kpi_selectors import (
     satisfaction,
     stalled_requests,
 )
+from .oversight_selectors import (
+    STAFF_COLUMNS,
+    WORK_COLUMNS,
+    closures_in_progress,
+    delay_alerts_since,
+    departments_in_scope,
+    oversight_counts,
+    staff_workload,
+    work_register,
+)
+from .report_filter_selectors import (
+    filter_names,
+    report_filter_options,
+    service_in_department,
+    staff_in_department,
+    unknown_filters,
+)
+from .trend_selectors import INTERVALS, trends
 
 __all__ = [
+    "STAFF_COLUMNS",
+    "WORK_COLUMNS",
+    "closures_in_progress",
+    "delay_alerts_since",
+    "departments_in_scope",
+    "oversight_counts",
+    "staff_workload",
+    "work_register",
     "complaints_in_scope",
     "completed_with_times",
     "departments_to_compare",
@@ -26,4 +52,11 @@ __all__ = [
     "revenue",
     "satisfaction",
     "stalled_requests",
+    "filter_names",
+    "report_filter_options",
+    "service_in_department",
+    "staff_in_department",
+    "unknown_filters",
+    "INTERVALS",
+    "trends",
 ]

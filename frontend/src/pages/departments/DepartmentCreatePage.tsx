@@ -1,4 +1,4 @@
-import PersonAddRounded from "@mui/icons-material/PersonAddRounded";
+import PersonAddRounded from "@mui/icons-material/PersonAddOutlined";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";

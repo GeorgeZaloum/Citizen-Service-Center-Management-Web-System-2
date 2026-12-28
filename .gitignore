@@ -16,6 +16,12 @@ media/
 # Node
 node_modules/
 dist/
+dist-pwa/
+dist-app/
+frontend/android/app/build/
+frontend/android/.gradle/
+frontend/android/local.properties
+*.apk
 
 # Editors / OS
 .vscode/

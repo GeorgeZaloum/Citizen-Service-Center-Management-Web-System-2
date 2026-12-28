@@ -41,6 +41,8 @@ class BrowseCatalogTests(CatalogTestCase):
     def test_search_and_department_filter(self):
         self.assertEqual(self.names(search="licence"), ["Driving Licence Renewal"])
         self.assertEqual(self.names(department_id=self.municipality.id), ["Rental Contract"])
+        Service.objects.filter(id=self.licence.id).update(name="رخصة قيادة", name_en="Driving Permit")
+        self.assertEqual(self.names(search="permit"), ["رخصة قيادة"])
 
     def test_2a_no_active_service(self):
         Service.objects.update(status=Service.STATUS_SUSPENDED)

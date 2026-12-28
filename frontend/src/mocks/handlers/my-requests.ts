@@ -32,6 +32,7 @@ import {
   versionOf,
 } from "./payments";
 import { ALLOWED, move, placeholderPdf } from "./requests";
+import { en } from "../english";
 
 type Answers = MockServiceRequest["form_data"];
 
@@ -144,7 +145,9 @@ function toCitizenRequest(request: MockServiceRequest): CitizenRequest {
     status: request.status,
     service_id: request.service_id,
     service_name: serviceOf(request)?.name ?? "",
+    service_name_en: en(serviceOf(request)?.name ?? ""),
     department_name: findDepartment(request.department_id)?.name ?? "",
+    department_name_en: en(findDepartment(request.department_id)?.name ?? ""),
     amount_due: amountDue(request),
     payment_state: paymentState(request),
     created_at: request.created_at,
@@ -517,6 +520,7 @@ function track({ query }: MockRequest): MockResponse {
         id: request.id,
         reference_number: request.reference_number,
         service_name: serviceOf(request)?.name ?? "",
+        service_name_en: en(serviceOf(request)?.name ?? ""),
         status: request.status,
         submitted_at: request.submitted_at,
         due_at: request.due_at,

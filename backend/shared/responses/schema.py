@@ -23,7 +23,12 @@ def envelope(name, data_fields=None, paginated=False):
                         "total_items": serializers.IntegerField(),
                         "total_pages": serializers.IntegerField(),
                     },
-                )
+                ),
+                "filters": serializers.JSONField(
+                    required=False,
+                    help_text="Tables with column filters: {columns: [{key, type, params, sortable, choices}], "
+                    "applied: {param: value}}.",
+                ),
             },
         )
     return inline_serializer(name=name, fields=fields)

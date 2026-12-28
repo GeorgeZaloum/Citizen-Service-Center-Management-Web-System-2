@@ -1,4 +1,4 @@
-import SearchOffRounded from "@mui/icons-material/SearchOffRounded";
+import SearchOffRounded from "@mui/icons-material/SearchOffOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import { useTranslation } from "react-i18next";

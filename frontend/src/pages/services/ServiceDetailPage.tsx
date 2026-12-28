@@ -1,18 +1,17 @@
-import AddRounded from "@mui/icons-material/AddRounded";
-import ArrowDownwardRounded from "@mui/icons-material/ArrowDownwardRounded";
-import ArrowUpwardRounded from "@mui/icons-material/ArrowUpwardRounded";
-import DeleteOutlineRounded from "@mui/icons-material/DeleteOutlineRounded";
-import EditRounded from "@mui/icons-material/EditRounded";
-import PauseCircleOutlineRounded from "@mui/icons-material/PauseCircleOutlineRounded";
-import PlayCircleOutlineRounded from "@mui/icons-material/PlayCircleOutlineRounded";
-import VisibilityRounded from "@mui/icons-material/VisibilityRounded";
+import AddRounded from "@mui/icons-material/AddOutlined";
+import ArrowDownwardRounded from "@mui/icons-material/ArrowDownwardOutlined";
+import ArrowUpwardRounded from "@mui/icons-material/ArrowUpwardOutlined";
+import DeleteOutlineRounded from "@mui/icons-material/DeleteOutlineOutlined";
+import EditRounded from "@mui/icons-material/EditOutlined";
+import PauseCircleOutlineRounded from "@mui/icons-material/PauseCircleOutlineOutlined";
+import PlayCircleOutlineRounded from "@mui/icons-material/PlayCircleOutlineOutlined";
+import VisibilityRounded from "@mui/icons-material/VisibilityOutlined";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
 import IconButton from "@mui/material/IconButton";
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
@@ -34,8 +33,9 @@ import { ServiceStatusChip } from "@/components/services/StatusChips";
 import { costLabel, daysLabel } from "@/features/services/format";
 import { useDeleteAttachment, useDeleteField, useReorderFields, useService } from "@/features/services/hooks";
 import { errorMessage } from "@/lib/error-messages";
-import { formatDateTime, formatNumber } from "@/lib/format";
+import { formatDateTime, formatNumber, joinList } from "@/lib/format";
 import { toast } from "@/lib/toast";
+import { tx } from "@/lib/data-text";
 
 import {
   AttachmentDialog,
@@ -44,6 +44,8 @@ import {
   ServiceInfoDialog,
   ServiceStatusDialog,
 } from "./ServiceDialogs";
+import { TranslationSection } from "./TranslationReview";
+import { EagleLoader } from "@/components/eagle/EagleLoader";
 
 function Section({
   title,
@@ -105,8 +107,8 @@ export default function ServiceDetailPage({ scope }: { scope: "manager" | "admin
   }
   if (!service.data) {
     return (
-      <Box role="status" sx={{ py: 10, display: "grid", placeItems: "center" }}>
-        <CircularProgress size={32} />
+      <Box sx={{ py: 10, display: "grid", placeItems: "center" }}>
+        <EagleLoader size={88} />
       </Box>
     );
   }
@@ -241,7 +243,7 @@ function ServiceView({
           <InfoList
             columns={3}
             items={[
-              { label: t("fields.department"), value: service.department_name },
+              { label: t("fields.department"), value: tx(service, "department_name") },
               { label: t("fields.completion_days"), value: daysLabel(t, service.completion_days) },
               { label: t("catalog.cost"), value: costLabel(t, service) },
               { label: t("fields.requests"), value: formatNumber(service.request_count) },
@@ -256,6 +258,8 @@ function ServiceView({
           />
           <Typography sx={{ mt: 2.5, whiteSpace: "pre-line" }}>{service.description}</Typography>
         </Section>
+
+        <TranslationSection service={service} editable={editable} />
 
         <Card>
           <CardContent sx={{ p: { xs: 2.5, md: 3 } }}>
@@ -349,7 +353,7 @@ function ServiceView({
                       </Stack>
                     }
                     secondary={
-                      [field.help_text, field.field_type === "LIST" ? field.options.join("، ") : ""]
+                      [field.help_text, field.field_type === "LIST" ? joinList(field.options) : ""]
                         .filter(Boolean)
                         .join(" · ") || undefined
                     }

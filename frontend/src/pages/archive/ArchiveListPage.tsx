@@ -17,6 +17,8 @@ import { useArchive } from "@/features/archive/hooks";
 import { useDepartments } from "@/features/departments/hooks";
 import { useDebounce } from "@/hooks/use-debounce";
 import { formatDate } from "@/lib/format";
+import { tx } from "@/lib/data-text";
+import { useColumnFilters, useRememberFilters } from "@/hooks/use-column-filters";
 
 import { ARCHIVE_BASE, type ArchiveScope } from "./scope";
 
@@ -38,7 +40,9 @@ export default function ArchiveListPage({ scope }: { scope: ArchiveScope }) {
   const departmentId = Number(params.get("department")) || undefined;
   const datesInvalid = !!closedFrom && !!closedTo && closedFrom > closedTo;
   const departments = useDepartments({ page_size: 100 }, isAdmin);
+  const columnFilters = useColumnFilters("archive");
   const archive = useArchive({
+    ...columnFilters.params,
     search: debouncedSearch || undefined,
     status,
     // The server refuses an end date before the start date; the field shows why instead.
@@ -48,6 +52,7 @@ export default function ArchiveListPage({ scope }: { scope: ArchiveScope }) {
     page: Number(params.get("page")) || 1,
     page_size: Number(params.get("page_size")) || 20,
   });
+  useRememberFilters("archive", archive.data?.filters, columnFilters.remember);
 
   const update = (changes: Record<string, string | number | undefined>, resetPage = true) => {
     const next = new URLSearchParams(params);
@@ -67,14 +72,24 @@ export default function ArchiveListPage({ scope }: { scope: ArchiveScope }) {
   const columns: Column<ArchivedRequest>[] = [
     {
       key: "reference",
+      filterKey: "reference_number",
       header: t("archive.reference"),
       render: (row) => (
         <Box>
-          <Typography fontWeight={600} dir="ltr" sx={{ textAlign: "start" }}>
+          <Typography
+            fontWeight={600}
+            dir="ltr"
+            sx={{
+              textAlign: "start",
+              whiteSpace: "nowrap",
+              fontFamily: "ui-monospace, Consolas, monospace",
+              fontSize: "0.86rem",
+            }}
+          >
             {row.reference_number}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {row.service_name}
+            {tx(row, "service_name")}
           </Typography>
         </Box>
       ),
@@ -84,19 +99,26 @@ export default function ArchiveListPage({ scope }: { scope: ArchiveScope }) {
       header: t("archive.status"),
       render: (row) => <RequestStatusChip status={row.final_status} />,
     },
-    { key: "citizen", header: t("archive.citizen"), hideOnMobile: true, render: (row) => row.citizen_name },
+    {
+      key: "citizen",
+      filterKey: "citizen_name",
+      header: t("archive.citizen"),
+      hideOnMobile: true,
+      render: (row) => row.citizen_name,
+    },
     ...(isAdmin
       ? [
           {
             key: "department",
             header: t("archive.department"),
             hideOnMobile: true,
-            render: (row: ArchivedRequest) => row.department_name,
+            render: (row: ArchivedRequest) => tx(row, "department_name"),
           },
         ]
       : []),
     {
       key: "closed",
+      filterKey: "closed_at",
       header: t("archive.closedAt"),
       hideOnMobile: true,
       render: (row) => formatDate(row.closed_at),
@@ -115,6 +137,7 @@ export default function ArchiveListPage({ scope }: { scope: ArchiveScope }) {
         caption={t("archive.title")}
         columns={columns}
         rows={archive.data?.items}
+        {...columnFilters.tableProps(archive.data?.filters)}
         getRowId={(row) => row.id}
         loading={archive.isPending}
         error={archive.isError ? archive.error : undefined}
@@ -185,7 +208,7 @@ export default function ArchiveListPage({ scope }: { scope: ArchiveScope }) {
                 <MenuItem value="">{t("archive.allDepartments")}</MenuItem>
                 {departments.data?.items.map((department) => (
                   <MenuItem key={department.id} value={department.id}>
-                    {department.name}
+                    {tx(department)}
                   </MenuItem>
                 ))}
               </TextField>

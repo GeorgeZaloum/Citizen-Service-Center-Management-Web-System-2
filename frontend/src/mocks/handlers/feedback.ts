@@ -24,6 +24,7 @@ import {
 } from "../core";
 import type { Route } from "../router";
 import { push } from "./notifications";
+import { en } from "../english";
 
 const SUBJECTS = ["EMPLOYEE", "DEPT_MANAGER"] as const;
 const ACTIVE = ["OPEN", "IN_REVIEW"];
@@ -134,6 +135,7 @@ function toMine(complaint: MockComplaint): MyComplaint {
     request_id: request.id,
     reference_number: request.reference_number ?? "",
     service_name: serviceName(request),
+    service_name_en: en(serviceName(request)),
     subject_type: complaint.subject_type,
     status: complaint.status,
     text: complaint.text,
@@ -267,8 +269,10 @@ function toRow(complaint: MockComplaint): ComplaintRow {
     request_id: request.id,
     reference_number: request.reference_number ?? "",
     service_name: serviceName(request),
+    service_name_en: en(serviceName(request)),
     department_id: complaint.department_id,
     department_name: findDepartment(complaint.department_id)?.name ?? "",
+    department_name_en: en(findDepartment(complaint.department_id)?.name ?? ""),
     citizen_name: userById(complaint.citizen_id)?.full_name ?? "",
     subject_type: complaint.subject_type,
     subject_name: userById(complaint.subject_user_id)?.full_name ?? null,
@@ -334,6 +338,7 @@ function list({ query }: MockRequest): MockResponse {
     openByDepartment = [...counts].map(([department_id, open]) => ({
       department_id,
       department_name: findDepartment(department_id)?.name ?? "",
+      department_name_en: en(findDepartment(department_id)?.name ?? ""),
       open,
     }));
   }

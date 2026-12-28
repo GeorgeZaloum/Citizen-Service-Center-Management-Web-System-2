@@ -5,19 +5,25 @@ from apps.accounts.services import UserService
 from apps.audit.models import ActivityLog
 from apps.audit.services import AuditService
 from apps.departments.models import Department
+from apps.departments.models.department_icons import DEFAULT_DEPARTMENT_ICON
 from apps.departments.repositories import DepartmentRepository
 from apps.departments.selectors import (
     active_department_accounts,
     count_requests,
     get_active_manager,
     get_department,
+    notice_of,
 )
+from apps.translation.services import TranslationService
 from shared.constants import ACCOUNT_DISABLED
 from shared.exceptions import BusinessRuleViolation, InvalidStateTransition, ResourceNotFound, ValidationFailed
 from shared.utils import changed_values, snapshot
 
-DEPARTMENT_FIELDS = ["name", "description", "authority", "status"]
-EDITABLE_FIELDS = ["name", "description", "authority"]
+from .featured_department_service import FeaturedDepartmentService
+
+DEPARTMENT_FIELDS = ["name", "description", "authority", "icon", "status"]
+EDITABLE_FIELDS = ["name", "description", "authority", "icon", "name_en", "description_en", "authority_en"]
+TEXT_PAIRS = {"name": "name_en", "description": "description_en", "authority": "authority_en"}
 
 REMOVE_BY_DEACTIVATION = "DEACTIVATE"
 REMOVE_BY_TRANSFER = "TRANSFER"
@@ -27,11 +33,13 @@ class DepartmentService:
     """Departments and their lifecycle (UC-09 – UC-14), all for the System Administrator.
 
     ACTIVE <-> SUSPENDED -> ARCHIVED (final);  SUSPENDED -> deleted (UC-12)
+    ACTIVE | SUSPENDED -> CLOSING -> ARCHIVED, or back when cancelled (DepartmentClosureService)
     """
 
     ALLOWED_TRANSITIONS = {
         Department.STATUS_ACTIVE: {Department.STATUS_SUSPENDED},
         Department.STATUS_SUSPENDED: {Department.STATUS_ACTIVE, Department.STATUS_ARCHIVED},
+        Department.STATUS_CLOSING: set(),
         Department.STATUS_ARCHIVED: set(),
     }
 
@@ -47,12 +55,16 @@ class DepartmentService:
         """Actions the screen may offer now (UC-14): no "delete" for an active department,
         nothing for an archived one; archive instead of delete when it has requests."""
         if department.status == Department.STATUS_ARCHIVED:
-            return []
+            return ["NOTICE"]
         actions = ["EDIT"]
-        if department.status == Department.STATUS_ACTIVE:
-            actions += ["SUSPEND", "ADD_MANAGER"]
+        if department.status == Department.STATUS_CLOSING:
+            actions += ["EDIT_CLOSURE", "CANCEL_CLOSURE"]
+        elif department.status == Department.STATUS_ACTIVE:
+            actions += ["SUSPEND", "ADD_MANAGER", "SCHEDULE_CLOSURE"]
         else:
-            actions += ["ACTIVATE", "ARCHIVE" if count_requests(department.id) else "DELETE"]
+            archivable = count_requests(department.id) or notice_of(department.id)
+            actions += ["ACTIVATE", "ARCHIVE" if archivable else "DELETE", "SCHEDULE_CLOSURE"]
+        actions.append("NOTICE")
         if getattr(department, "active_managers", None):
             actions.append("REMOVE_MANAGER")
         return actions
@@ -60,12 +72,15 @@ class DepartmentService:
     # ------------------------------------------------------------------ UC-09
     @staticmethod
     @transaction.atomic
-    def create_department(*, actor, name, authority, description="", ip=None):
-        """A new department is active, without managers or services; its manager is added with UC-04."""
+    def create_department(*, actor, name, authority, description="", icon=DEFAULT_DEPARTMENT_ICON, ip=None, **english):
+        """A new department is active, without managers or services; its manager is added with UC-04.
+
+        The English (`name_en`, `description_en`, `authority_en`) is machine-translated unless given."""
         DepartmentService._ensure_name_available(name)
-        department = DepartmentRepository.create(
-            name=name.strip(), authority=authority.strip(), description=description.strip()
-        )
+        texts = {"name": name.strip(), "authority": authority.strip(), "description": description.strip()}
+        given = {key: value.strip() for key, value in english.items() if key in TEXT_PAIRS.values() and value}
+        translated, _ = TranslationService.fill({**texts, **given}, TEXT_PAIRS)
+        department = DepartmentRepository.create(**texts, **translated, **given, icon=icon)
         AuditService.log(
             action=ActivityLog.ACTION_DEPARTMENT_CREATED,
             entity_type="department",
@@ -100,6 +115,8 @@ class DepartmentService:
             DepartmentService._ensure_name_available(attrs["name"], exclude_id=department.id)
         before = snapshot(department, EDITABLE_FIELDS)
         changes = {field: value.strip() for field, value in attrs.items() if field in EDITABLE_FIELDS}
+        translated, _ = TranslationService.fill(changes, TEXT_PAIRS, before=before)
+        changes.update(translated)
         old_value, new_value = changed_values(before, {**before, **changes})
         if new_value:
             DepartmentRepository.save(department, **new_value)
@@ -128,12 +145,18 @@ class DepartmentService:
     def _transition(*, actor, department, to_status, ip):
         DepartmentService._ensure_not_archived(department)
         from_status = department.status
+        if from_status == Department.STATUS_CLOSING:
+            raise BusinessRuleViolation(
+                "The department is being closed. Change or cancel the closure instead.", code="department_closing"
+            )
         if to_status not in DepartmentService.ALLOWED_TRANSITIONS[from_status]:
             raise InvalidStateTransition(
                 f"Cannot move the department from {from_status} to {to_status}.",
                 details={"from_status": from_status, "to_status": to_status},
             )
         DepartmentRepository.save(department, status=to_status)
+        if to_status != Department.STATUS_ACTIVE:
+            FeaturedDepartmentService.unfeature(department=department, actor=actor, ip=ip)
         actions = {
             Department.STATUS_SUSPENDED: ActivityLog.ACTION_DEPARTMENT_SUSPENDED,
             Department.STATUS_ACTIVE: ActivityLog.ACTION_DEPARTMENT_ACTIVATED,
@@ -162,6 +185,12 @@ class DepartmentService:
                 "The department is linked to requests. Archive it instead of deleting it.",
                 code="department_has_requests",
             )
+        if notice_of(department.id):
+            # Deleting would also delete the guidance the citizens are meant to find.
+            raise BusinessRuleViolation(
+                "The department has a notice for the citizens. Archive it to keep the notice, or remove the notice.",
+                code="department_has_notice",
+            )
         if confirm_name.strip() != department.name:
             raise ValidationFailed(
                 "Type the department name exactly to confirm.",
@@ -177,15 +206,17 @@ class DepartmentService:
             old_value=snapshot(department, DEPARTMENT_FIELDS),
             ip=ip,
         )
+        FeaturedDepartmentService.unfeature(department=department, actor=actor, ip=ip)
         UserRepository.detach_inactive_from_department(department.id)
         DepartmentRepository.delete(department)
 
     @staticmethod
     @transaction.atomic
     def archive_department(*, actor, department, ip=None):
-        """UC-12 2b: a department linked to requests is archived instead of deleted."""
+        """UC-12 2b: a department linked to requests, or carrying a notice for the citizens, is archived
+        instead of deleted."""
         DepartmentService._ensure_removable(department)
-        if not count_requests(department.id):
+        if not count_requests(department.id) and not notice_of(department.id):
             raise BusinessRuleViolation(
                 "The department has no requests. Delete it instead of archiving it.",
                 code="department_has_no_requests",

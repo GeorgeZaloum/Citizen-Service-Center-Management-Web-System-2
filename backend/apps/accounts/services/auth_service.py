@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from apps.accounts.models import IdentityDocument
 from apps.accounts.repositories import IdentityDocumentRepository, SessionRepository, UserRepository
-from apps.accounts.services.account_rules import ensure_contact_available, reject_fixed_fields
+from apps.accounts.services.account_rules_service import AccountRulesService
 from apps.audit.models import ActivityLog
 from apps.audit.services import AuditService
 from shared.constants import ROLE_CITIZEN
@@ -186,8 +186,7 @@ class AuthService:
                 details={"new_password": ["The new password must differ from the current one."]},
             )
 
-        user.set_password(new_password)
-        user.save(update_fields=["password"])
+        UserRepository.set_password(user, new_password)
         SessionRepository.revoke_all(user_id=user.id, except_key=current_session_key)
         AuditService.log(
             action=ActivityLog.ACTION_PASSWORD_CHANGED,
@@ -203,7 +202,7 @@ class AuthService:
     @staticmethod
     def update_profile(*, user, submitted_fields, email=None, phone=None, ip=None):
         """Only email and phone are editable; any other field is refused and recorded (4c)."""
-        reject_fixed_fields(
+        AccountRulesService.reject_fixed_fields(
             actor=user,
             target_id=user.id,
             submitted_fields=submitted_fields,
@@ -211,7 +210,7 @@ class AuthService:
             ip=ip,
         )
         email = email.strip().lower() if email else None
-        ensure_contact_available(email=email, phone=phone, exclude_id=user.id)
+        AccountRulesService.ensure_contact_available(email=email, phone=phone, exclude_id=user.id)
         return AuthService._save_profile(user=user, email=email, phone=phone, ip=ip)
 
     @staticmethod

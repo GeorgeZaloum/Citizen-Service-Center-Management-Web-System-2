@@ -1,4 +1,7 @@
 import type {
+  ClosurePreview,
+  NoticeInput,
+  ScheduleClosureInput,
   Department,
   DepartmentCreateRequest,
   DepartmentDetail,
@@ -70,4 +73,39 @@ export async function removeManager(
     input,
   );
   return envelope.data;
+}
+
+// ---------------------------------------------------------------------- closure (professor's note 3)
+type DepartmentEnvelope = { department: DepartmentDetail };
+
+/** What a closure would touch now, and the deadline the server suggests. */
+export async function getClosurePreview(id: number): Promise<ClosurePreview> {
+  return (await api.get<{ preview: ClosurePreview }>(ENDPOINTS.departmentClosurePreview(id))).data.preview;
+}
+
+export async function scheduleClosure(id: number, input: ScheduleClosureInput): Promise<void> {
+  await api.post<DepartmentEnvelope>(ENDPOINTS.departmentClosure(id), input);
+}
+
+export async function updateClosure(
+  id: number,
+  input: { deadline?: string; reason?: string },
+): Promise<void> {
+  await api.patch(ENDPOINTS.departmentClosure(id), input);
+}
+
+export async function cancelClosure(id: number): Promise<void> {
+  await api.delete(ENDPOINTS.departmentClosure(id));
+}
+
+export async function completeClosure(id: number): Promise<void> {
+  await api.post(ENDPOINTS.departmentClosureComplete(id));
+}
+
+export async function saveNotice(id: number, input: NoticeInput): Promise<void> {
+  await api.put(ENDPOINTS.departmentNotice(id), input);
+}
+
+export async function removeNotice(id: number): Promise<void> {
+  await api.delete(ENDPOINTS.departmentNotice(id));
 }

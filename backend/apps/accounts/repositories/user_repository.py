@@ -37,6 +37,21 @@ class UserRepository:
         return User.objects.filter(department_id=department_id, status=ACCOUNT_DISABLED).update(department=None)
 
     @staticmethod
+    def set_password(user: User, password: str, **attrs) -> User:
+        """Store the hash of a new password, with any other change of the same step."""
+        user.set_password(password)
+        return UserRepository.save(user, password=user.password, **attrs)
+
+    @staticmethod
+    def store_photo(user: User, file) -> str | None:
+        """Saves the new photo; returns the name of the replaced file (to delete), if any."""
+        old = user.photo.name if user.photo else None
+        file.seek(0)
+        user.photo.save(file.name, file, save=False)
+        UserRepository.save(user, photo=user.photo)
+        return old
+
+    @staticmethod
     def save(user: User, **attrs) -> User:
         for key, value in attrs.items():
             setattr(user, key, value)

@@ -75,6 +75,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/archive/monthly/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The monthly archive packages, filtered by any column */
+        get: operations["monthly_archives_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/archive/monthly/{archive_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A monthly archive package */
+        get: operations["api_v1_archive_monthly_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/archive/monthly/{archive_id}/download/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a package (ZIP of JSON Lines with its manifest); every download is recorded */
+        get: operations["api_v1_archive_monthly_download_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/archive/monthly/{archive_id}/verify/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify a package: its hash, every dataset's hash, and its link to the previous month */
+        post: operations["api_v1_archive_monthly_verify_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/archive/monthly/run/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive a finished month now, outside the rest window (recorded in the activity log) */
+        post: operations["api_v1_archive_monthly_run_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/archive/monthly/schedule/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** When the archive may run: the policy, whether now is a rest window, the next one, months due */
+        get: operations["api_v1_archive_monthly_schedule_retrieve"];
+        /** Set the quiet window and the rest conditions of the monthly archive */
+        put: operations["api_v1_archive_monthly_schedule_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/csrf/": {
         parameters: {
             query?: never;
@@ -207,6 +310,44 @@ export interface paths {
          *     manages the account, sets, changes or removes it; it is downloaded with the session.
          */
         delete: operations["api_v1_auth_me_photo_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mobile/login/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * UC-02 from the Android app: log in and get a session token (no cookies, no CSRF)
+         * @description The Android app's login: the same checks as UC-02 (lockout, deactivated account), and the
+         *     session key comes back as the app's token (sent as `Authorization: Session <token>`).
+         */
+        post: operations["auth_mobile_login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mobile/logout/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** UC-06 from the Android app: end the session of the token */
+        post: operations["auth_mobile_logout"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -385,6 +526,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/center-settings/calendar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The working calendar of a month: working days, weekends, holidays (public) */
+        get: operations["api_v1_center_settings_calendar_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/center-settings/calendar/entries/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Holidays and exceptional working days, filtered by any column */
+        get: operations["calendar_entries_list"];
+        put?: never;
+        /** Add an official holiday, a feast or an exceptional working day */
+        post: operations["api_v1_center_settings_calendar_entries_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/center-settings/calendar/entries/{entry_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A calendar entry */
+        get: operations["api_v1_center_settings_calendar_entries_retrieve"];
+        put?: never;
+        post?: never;
+        /** Remove a calendar entry */
+        delete: operations["api_v1_center_settings_calendar_entries_destroy"];
+        options?: never;
+        head?: never;
+        /** Change a calendar entry */
+        patch: operations["api_v1_center_settings_calendar_entries_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/center-settings/calendar/expected-date/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** When N working days end, counting holidays, weekends and working hours (public) */
+        get: operations["api_v1_center_settings_calendar_expected_date_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/center-settings/integrations/": {
         parameters: {
             query?: never;
@@ -410,7 +622,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** UC-14 Browse departments (archived ones only with ?status=ARCHIVED) */
+        /** UC-14 Browse departments, filtered by any column (archived ones only with ?status=ARCHIVED) */
         get: operations["departments_list"];
         put?: never;
         /** UC-09 Create a department (active, without managers: add one with UC-04) */
@@ -457,6 +669,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/departments/{department_id}/closure/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Schedule the closure: deadline for the open requests, reason, staff destination, notice */
+        post: operations["api_v1_departments_closure_create"];
+        /** Cancel the closure: the department returns to its previous status */
+        delete: operations["api_v1_departments_closure_destroy"];
+        options?: never;
+        head?: never;
+        /** Move the deadline (everyone is told again) or correct the reason */
+        patch: operations["api_v1_departments_closure_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/departments/{department_id}/closure/complete/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete the closure now (no open request left): archive, move or deactivate the staff */
+        post: operations["api_v1_departments_closure_complete_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/departments/{department_id}/closure/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Before closing: open requests by status and employee, citizens affected, suggested deadline */
+        get: operations["api_v1_departments_closure_preview_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/departments/{department_id}/managers/{user_id}/remove/": {
         parameters: {
             query?: never;
@@ -469,6 +734,24 @@ export interface paths {
         /** UC-13 Remove a manager: deactivate the account, or transfer it (UC-17) */
         post: operations["api_v1_departments_managers_remove_create"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/departments/{department_id}/notice/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Write the notice citizens see while the department is suspended, closing or closed */
+        put: operations["api_v1_departments_notice_update"];
+        post?: never;
+        /** Remove the notice */
+        delete: operations["api_v1_departments_notice_destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -489,6 +772,47 @@ export interface paths {
         head?: never;
         /** UC-11 Suspend or activate a department */
         patch: operations["api_v1_departments_status_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/departments/featured/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The departments featured on the landing page, in display order
+         * @description The departments on the landing page (at most three, active only), in their display order.
+         */
+        get: operations["departments_featured_list"];
+        /**
+         * Choose the featured departments (0 – 3 active ones; the order of the list is the display order)
+         * @description The departments on the landing page (at most three, active only), in their display order.
+         */
+        put: operations["departments_featured_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/departments/mine/closure/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Employee and manager: the closure of my department, if one is scheduled (the banner) */
+        get: operations["api_v1_departments_mine_closure_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/feedback/complaints/": {
@@ -663,6 +987,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications/delay-policy/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** When the delay alerts go out: due soon, escalation to the administrator, reminders */
+        get: operations["api_v1_notifications_delay_policy_retrieve"];
+        /** Tune the delay alert ladder (working hours of the center's calendar) */
+        put: operations["api_v1_notifications_delay_policy_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications/read-all/": {
         parameters: {
             query?: never;
@@ -726,6 +1068,23 @@ export interface paths {
         put?: never;
         /** UC-54 3a Restore the default text of an event */
         post: operations["api_v1_notifications_templates_restore_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/test-email/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** FR-SET-03 Send one test email through the saved mail server */
+        post: operations["notifications_test_email"];
         delete?: never;
         options?: never;
         head?: never;
@@ -803,6 +1162,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/regions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The five regions (tail feathers), each with its governorates in feather order (public) */
+        get: operations["regions_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/regions/governorates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The fourteen governorates (wing feathers): LEFT wing 1 – 7, then RIGHT wing 1 – 7 (public) */
+        get: operations["regions_governorates_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/regions/governorates/{slug}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A governorate's article: paragraphs, landmarks, photo with its credit, previous and next (public) */
+        get: operations["regions_governorate_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit a governorate: text, landmarks, region, wing and feather (System Administrator) */
+        patch: operations["regions_governorate_update"];
+        trace?: never;
+    };
+    "/api/v1/regions/governorates/{slug}/image/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The governorate's photo (public); credit it with the author, licence and source of the article */
+        get: operations["regions_governorate_image"];
+        /** Replace the photo with its credit: author, licence and source required (System Administrator) */
+        put: operations["regions_governorate_image_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/dashboard/": {
         parameters: {
             query?: never;
@@ -854,6 +1283,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/oversight/staff/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Each employee and manager: work held now, late, paused, finished in the period, last activity */
+        get: operations["api_v1_reports_oversight_staff_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/oversight/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where the open work stands now: unassigned, paused, due soon, overdue, escalated, closures */
+        get: operations["api_v1_reports_oversight_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/oversight/work/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The work register: every request done or in progress, who holds it, its last action, filterable */
+        get: operations["api_v1_reports_oversight_work_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/revenue/": {
         parameters: {
             query?: never;
@@ -897,6 +1377,23 @@ export interface paths {
         };
         /** UC-61 Open requests past their due date or too long in one status, longest delay first */
         get: operations["api_v1_reports_stalled_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/trends/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** UC-60, UC-62, UC-63 The indicators per day, week or month of the period (the line charts) */
+        get: operations["api_v1_reports_trends_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1490,7 +1987,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** UC-27 Browse the service catalog (public) */
+        /** UC-27 Browse the service catalog (public); services of a closed department appear as a guide */
         get: operations["catalog_list"];
         put?: never;
         post?: never;
@@ -1524,8 +2021,42 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The active departments with their number of services (public: landing page, UC-27 filter) */
+        /** The departments with their number of services (public); unavailable ones carry their notice */
+        get: operations["catalog_departments_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/services/catalog/departments/{department_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A department's page: its notice if it is not active, and its services (or none when hidden) */
         get: operations["api_v1_services_catalog_departments_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/services/catalog/featured-departments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The departments featured on the landing page (at most three, public), in display order */
+        get: operations["catalog_featured_departments_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1541,10 +2072,110 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** FR-SRV-04 The stamp kinds and their unit prices (new Syrian pounds) */
+        /**
+         * FR-SRV-04 The stamp kinds and their unit prices (new Syrian pounds)
+         * @description GET: the kinds a manager may choose (FR-SRV-04): a Department Manager sees the active ones,
+         *     the System Administrator all of them with their use. POST: a new kind (System Administrator).
+         */
         get: operations["api_v1_services_stamp_types_retrieve"];
         put?: never;
+        /**
+         * Add a stamp kind; its English is machine-translated unless given (System Administrator)
+         * @description GET: the kinds a manager may choose (FR-SRV-04): a Department Manager sees the active ones,
+         *     the System Administrator all of them with their use. POST: a new kind (System Administrator).
+         */
+        post: operations["services_stamp_types_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/services/stamp-types/{stamp_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
         post?: never;
+        /** Delete a stamp kind no service uses; a used kind is deactivated instead (System Administrator) */
+        delete: operations["services_stamp_types_delete"];
+        options?: never;
+        head?: never;
+        /** Edit a stamp kind; a new price is applied to every service that uses it (System Administrator) */
+        patch: operations["services_stamp_types_update"];
+        trace?: never;
+    };
+    "/api/v1/services/stamp-types/{stamp_id}/image/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The photo of a stamp kind (public) */
+        get: operations["services_stamp_types_image"];
+        /** Replace the photo of a stamp kind (System Administrator) */
+        put: operations["services_stamp_types_image_update"];
+        post?: never;
+        /** Remove the photo; the stamp is drawn instead (System Administrator) */
+        delete: operations["services_stamp_types_image_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/services/stamp-types/{stamp_id}/status/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate or deactivate a stamp kind (System Administrator) */
+        post: operations["services_stamp_types_status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/services/stamp-types/{stamp_id}/usage/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The services that require a stamp kind, with the quantity (System Administrator) */
+        get: operations["services_stamp_types_usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/translation/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest the English of Arabic texts, nothing is saved (Department Manager, System Administrator)
+         * @description The English the engine suggests, before saving: shown in the form for the author to correct.
+         */
+        post: operations["translation_preview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1613,6 +2244,8 @@ export interface components {
         };
         ActivityLogListResponseMeta: {
             pagination: components["schemas"]["ActivityLogListResponsePagination"];
+            /** @description Tables with column filters: {columns: [{key, type, params, sortable, choices}], applied: {param: value}}. */
+            filters?: unknown;
         };
         ActivityLogListResponsePagination: {
             page: number;
@@ -1639,9 +2272,10 @@ export interface components {
          * @description * `AVAILABLE` - AVAILABLE
          *     * `LOGIN_REQUIRED` - LOGIN_REQUIRED
          *     * `CITIZENS_ONLY` - CITIZENS_ONLY
+         *     * `DEPARTMENT_UNAVAILABLE` - DEPARTMENT_UNAVAILABLE
          * @enum {string}
          */
-        ApplyEnum: "AVAILABLE" | "LOGIN_REQUIRED" | "CITIZENS_ONLY";
+        ApplyEnum: "AVAILABLE" | "LOGIN_REQUIRED" | "CITIZENS_ONLY" | "DEPARTMENT_UNAVAILABLE";
         ArchiveListResponse: {
             /** @default true */
             success: boolean;
@@ -1654,12 +2288,69 @@ export interface components {
         };
         ArchiveListResponseMeta: {
             pagination: components["schemas"]["ArchiveListResponsePagination"];
+            /** @description Tables with column filters: {columns: [{key, type, params, sortable, choices}], applied: {param: value}}. */
+            filters?: unknown;
         };
         ArchiveListResponsePagination: {
             page: number;
             page_size: number;
             total_items: number;
             total_pages: number;
+        };
+        ArchivePolicy: {
+            enabled: boolean;
+            /** Format: time */
+            quiet_start: string;
+            /** Format: time */
+            quiet_end: string;
+            idle_minutes: number;
+            max_recent_actions: number;
+            /** Format: date-time */
+            readonly updated_at: string | null;
+        };
+        ArchivePolicyRequest: {
+            enabled: boolean;
+            /** Format: time */
+            quiet_start: string;
+            /** Format: time */
+            quiet_end: string;
+            idle_minutes: number;
+            max_recent_actions: number;
+        };
+        ArchiveSchedule: {
+            policy: components["schemas"]["ArchivePolicy"];
+            may_run_now: boolean;
+            reason: string;
+            /** Format: date-time */
+            next_window: string | null;
+            pending_periods: string[];
+        };
+        ArchiveScheduleResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["ArchiveScheduleResponseData"];
+        };
+        ArchiveScheduleResponseData: {
+            schedule: components["schemas"]["ArchiveSchedule"];
+        };
+        ArchiveScheduleUpdateResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["ArchiveScheduleUpdateResponseData"];
+        };
+        ArchiveScheduleUpdateResponseData: {
+            schedule: components["schemas"]["ArchiveSchedule"];
+        };
+        ArchiveVerificationResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["ArchiveVerificationResponseData"];
+        };
+        ArchiveVerificationResponseData: {
+            verification: components["schemas"]["Verification"];
         };
         /** @description A row of the archive search. */
         ArchivedRequest: {
@@ -1668,7 +2359,9 @@ export interface components {
             reference_number: string;
             citizen_name: string;
             service_name: string;
+            readonly service_name_en: string;
             readonly department_name: string;
+            readonly department_name_en: string;
             readonly final_status: components["schemas"]["FinalStatusEnum"];
             /** Format: date-time */
             submitted_at: string;
@@ -1685,7 +2378,9 @@ export interface components {
             reference_number: string;
             citizen_name: string;
             service_name: string;
+            readonly service_name_en: string;
             readonly department_name: string;
+            readonly department_name_en: string;
             readonly final_status: components["schemas"]["FinalStatusEnum"];
             /** Format: date-time */
             submitted_at: string;
@@ -1726,17 +2421,159 @@ export interface components {
             /** Format: binary */
             file: string;
         };
+        CalendarDay: {
+            /** Format: date */
+            date: string;
+            /** @description Monday 0 … Sunday 6. */
+            weekday: number;
+            kind: components["schemas"]["CalendarDayKindEnum"];
+            entries: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
+         * @description * `WORKING` - WORKING
+         *     * `WEEKEND` - WEEKEND
+         *     * `HOLIDAY` - HOLIDAY
+         *     * `EXTRA_WORKDAY` - EXTRA_WORKDAY
+         * @enum {string}
+         */
+        CalendarDayKindEnum: "WORKING" | "WEEKEND" | "HOLIDAY" | "EXTRA_WORKDAY";
+        CalendarEntry: {
+            readonly id: number;
+            name: string;
+            name_en?: string;
+            entry_type?: components["schemas"]["CalendarEntryTypeEnum"];
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string;
+            readonly days: number;
+            repeats_yearly?: boolean;
+            notes?: string;
+            readonly created_by_name: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        CalendarEntryDeletedResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["CalendarEntryDeletedResponseData"];
+        };
+        CalendarEntryDeletedResponseData: {
+            requests_rescheduled: number;
+        };
+        CalendarEntryListResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["CalendarEntryListResponseData"];
+            meta: components["schemas"]["CalendarEntryListResponseMeta"];
+        };
+        CalendarEntryListResponseData: {
+            entries: components["schemas"]["CalendarEntry"][];
+        };
+        CalendarEntryListResponseMeta: {
+            pagination: components["schemas"]["CalendarEntryListResponsePagination"];
+            /** @description Tables with column filters: {columns: [{key, type, params, sortable, choices}], applied: {param: value}}. */
+            filters?: unknown;
+        };
+        CalendarEntryListResponsePagination: {
+            page: number;
+            page_size: number;
+            total_items: number;
+            total_pages: number;
+        };
+        CalendarEntryResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["CalendarEntryResponseData"];
+        };
+        CalendarEntryResponseData: {
+            entry: components["schemas"]["CalendarEntry"];
+            /** @description Open requests whose due date moved. */
+            requests_rescheduled: number;
+        };
+        /**
+         * @description * `HOLIDAY` - Holiday
+         *     * `WORKDAY` - Exceptional working day
+         * @enum {string}
+         */
+        CalendarEntryTypeEnum: "HOLIDAY" | "WORKDAY";
+        CalendarEntryWriteRequest: {
+            name: string;
+            /** @description Omit to translate. */
+            name_en?: string;
+            /** @default HOLIDAY */
+            entry_type: components["schemas"]["CalendarEntryTypeEnum"];
+            /** Format: date */
+            start_date: string;
+            /**
+             * Format: date
+             * @description The same as start_date for a single day.
+             */
+            end_date?: string;
+            /** @default false */
+            repeats_yearly: boolean;
+            /** @default  */
+            notes: string;
+        };
+        CalendarMonth: {
+            year: number;
+            month: number;
+            /** Format: time */
+            work_start: string;
+            /** Format: time */
+            work_end: string;
+            weekend_days: number[];
+            working_days: number;
+            days: components["schemas"]["CalendarDay"][];
+        };
+        CalendarMonthResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["CalendarMonthResponseData"];
+        };
+        CalendarMonthResponseData: {
+            calendar: components["schemas"]["CalendarMonth"];
+        };
         CancelRequest: {
             /** @default  */
             reason: string;
         };
-        /** @description A department as visitors see it: what it offers and how many active services it has. */
+        /**
+         * @description A department as visitors see it: what it offers and how many active services it has; a department
+         *     that is not active comes with the notice its administrator wrote.
+         */
         CatalogDepartment: {
             readonly id: number;
             readonly name: string;
             readonly description: string;
             readonly authority: string;
+            readonly name_en: string;
+            readonly description_en: string;
+            readonly authority_en: string;
+            readonly icon: components["schemas"]["IconEnum"];
             readonly service_count: number;
+            readonly available: boolean;
+            readonly notice: {
+                [key: string]: unknown;
+            } | null;
+        };
+        CatalogDepartmentResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["CatalogDepartmentResponseData"];
+        };
+        CatalogDepartmentResponseData: {
+            department: components["schemas"]["CatalogDepartment"];
+            services: components["schemas"]["CatalogService"][];
         };
         CatalogDepartmentsResponse: {
             /** @default true */
@@ -1756,13 +2593,40 @@ export interface components {
         CatalogDetailResponseData: {
             service: components["schemas"]["CatalogServiceDetail"];
             /**
-             * @description What the Apply button leads to (UC-28 step 4, 4a, 4b).
+             * @description What the Apply button leads to (UC-28 step 4, 4a, 4b; a closed department: none).
              *
              *     * `AVAILABLE` - AVAILABLE
              *     * `LOGIN_REQUIRED` - LOGIN_REQUIRED
              *     * `CITIZENS_ONLY` - CITIZENS_ONLY
+             *     * `DEPARTMENT_UNAVAILABLE` - DEPARTMENT_UNAVAILABLE
              */
             apply: components["schemas"]["ApplyEnum"];
+        };
+        /** @description A department featured on the landing page, with its place (1 – 3). */
+        CatalogFeaturedDepartment: {
+            readonly id: number;
+            readonly name: string;
+            readonly description: string;
+            readonly authority: string;
+            readonly name_en: string;
+            readonly description_en: string;
+            readonly authority_en: string;
+            readonly icon: components["schemas"]["IconEnum"];
+            readonly service_count: number;
+            readonly available: boolean;
+            readonly notice: {
+                [key: string]: unknown;
+            } | null;
+            readonly featured_order: number | null;
+        };
+        CatalogFeaturedDepartmentsResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["CatalogFeaturedDepartmentsResponseData"];
+        };
+        CatalogFeaturedDepartmentsResponseData: {
+            departments: components["schemas"]["CatalogFeaturedDepartment"][];
         };
         CatalogListResponse: {
             /** @default true */
@@ -1776,6 +2640,8 @@ export interface components {
         };
         CatalogListResponseMeta: {
             pagination: components["schemas"]["CatalogListResponsePagination"];
+            /** @description Tables with column filters: {columns: [{key, type, params, sortable, choices}], applied: {param: value}}. */
+            filters?: unknown;
         };
         CatalogListResponsePagination: {
             page: number;
@@ -1783,13 +2649,22 @@ export interface components {
             total_items: number;
             total_pages: number;
         };
+        /**
+         * @description * `GUIDE` - Services stay visible as a guide, without applying
+         *     * `HIDDEN` - Services are hidden; only the notice is shown
+         * @enum {string}
+         */
+        CatalogModeEnum: "GUIDE" | "HIDDEN";
         /** @description A service as the citizen sees it (UC-27 list, UC-23 preview, UC-28 details). */
         CatalogService: {
             readonly id: number;
             name: string;
             description: string;
+            name_en?: string;
+            description_en?: string;
             readonly department_id: number;
             readonly department_name: string;
+            readonly department_name_en: string;
             completion_days: number;
             /** @description New Syrian pounds; 0 only for a free service. */
             fee?: number;
@@ -1798,14 +2673,22 @@ export interface components {
             /** @description Fee + stamps, new Syrian pounds. */
             readonly total_cost: number;
             readonly is_free: boolean;
+            /** @description False: shown as a guide only, because its department is not active (read department_notice). */
+            readonly available: boolean;
+            readonly department_notice: {
+                [key: string]: unknown;
+            } | null;
         };
         /** @description A service as the citizen sees it (UC-27 list, UC-23 preview, UC-28 details). */
         CatalogServiceDetail: {
             readonly id: number;
             name: string;
             description: string;
+            name_en?: string;
+            description_en?: string;
             readonly department_id: number;
             readonly department_name: string;
+            readonly department_name_en: string;
             completion_days: number;
             /** @description New Syrian pounds; 0 only for a free service. */
             fee?: number;
@@ -1814,6 +2697,11 @@ export interface components {
             /** @description Fee + stamps, new Syrian pounds. */
             readonly total_cost: number;
             readonly is_free: boolean;
+            /** @description False: shown as a guide only, because its department is not active (read department_notice). */
+            readonly available: boolean;
+            readonly department_notice: {
+                [key: string]: unknown;
+            } | null;
             readonly version: number;
             readonly stamps: components["schemas"]["ServiceStamp"][];
             readonly form_fields: components["schemas"]["ServiceField"][];
@@ -1828,6 +2716,14 @@ export interface components {
             work_start: string;
             /** Format: time */
             work_end: string;
+            /**
+             * @description The weekly days off, Monday 0 … Sunday 6 (Friday 4 and Saturday 5 by default).
+             * @default [
+             *       4,
+             *       5
+             *     ]
+             */
+            weekend_days: number[];
         };
         CenterSettingsRequest: {
             name: string;
@@ -1838,6 +2734,14 @@ export interface components {
             work_start: string;
             /** Format: time */
             work_end: string;
+            /**
+             * @description The weekly days off, Monday 0 … Sunday 6 (Friday 4 and Saturday 5 by default).
+             * @default [
+             *       4,
+             *       5
+             *     ]
+             */
+            weekend_days: number[];
         };
         CenterSettingsResponse: {
             /** @default true */
@@ -1915,7 +2819,9 @@ export interface components {
             status?: components["schemas"]["RequestStatusEnum"];
             readonly service_id: number;
             readonly service_name: string;
+            readonly service_name_en: string;
             readonly department_name: string;
+            readonly department_name_en: string;
             /** @description Fee + stamps of the request's version, new SYP. */
             readonly amount_due: number;
             readonly payment_state: components["schemas"]["PaymentStateEnum"];
@@ -1937,7 +2843,9 @@ export interface components {
             status?: components["schemas"]["RequestStatusEnum"];
             readonly service_id: number;
             readonly service_name: string;
+            readonly service_name_en: string;
             readonly department_name: string;
+            readonly department_name_en: string;
             /** @description Fee + stamps of the request's version, new SYP. */
             readonly amount_due: number;
             readonly payment_state: components["schemas"]["PaymentStateEnum"];
@@ -1980,6 +2888,8 @@ export interface components {
         };
         CitizenRequestListResponseMeta: {
             pagination: components["schemas"]["CitizenRequestListResponsePagination"];
+            /** @description Tables with column filters: {columns: [{key, type, params, sortable, choices}], applied: {param: value}}. */
+            filters?: unknown;
         };
         CitizenRequestListResponsePagination: {
             page: number;
@@ -1999,6 +2909,31 @@ export interface components {
         CloseComplaintRequest: {
             action: string;
         };
+        ClosurePreview: {
+            open_requests: number;
+            by_status: {
+                [key: string]: number;
+            };
+            by_employee: {
+                [key: string]: unknown;
+            }[];
+            citizens_affected: number;
+            drafts: number;
+            staff: number;
+            /** Format: date-time */
+            latest_due_at: string | null;
+            /** Format: date-time */
+            suggested_deadline: string;
+        };
+        ClosurePreviewResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["ClosurePreviewResponseData"];
+        };
+        ClosurePreviewResponseData: {
+            preview: components["schemas"]["ClosurePreview"];
+        };
         Column: {
             key: string;
             label: string;
@@ -2016,8 +2951,10 @@ export interface components {
             readonly request_id: number;
             readonly reference_number: string;
             readonly service_name: string;
+            readonly service_name_en: string;
             readonly department_id: number;
             readonly department_name: string;
+            readonly department_name_en: string;
             readonly citizen_name: string;
             subject_type: components["schemas"]["ComplaintSubjectEnum"];
             readonly subject_name: string | null;
@@ -2062,6 +2999,8 @@ export interface components {
         };
         ComplaintListResponseMeta: {
             pagination: components["schemas"]["ComplaintListResponsePagination"];
+            /** @description Tables with column filters: {columns: [{key, type, params, sortable, choices}], applied: {param: value}}. */
+            filters?: unknown;
         };
         ComplaintListResponsePagination: {
             page: number;
@@ -2102,8 +3041,10 @@ export interface components {
             readonly request_id: number;
             readonly reference_number: string;
             readonly service_name: string;
+            readonly service_name_en: string;
             readonly department_id: number;
             readonly department_name: string;
+            readonly department_name_en: string;
             readonly citizen_name: string;
             subject_type: components["schemas"]["ComplaintSubjectEnum"];
             readonly subject_name: string | null;
@@ -2177,13 +3118,45 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        DelayAlertPolicy: {
+            /** @description Working hours before the due date; 0 turns the warning off. */
+            due_soon_hours: number;
+            /** @description Working hours late before the System Administrator is alerted. */
+            escalate_after_hours: number;
+            /** @description Working hours between reminders while late; 0 = no reminders. */
+            repeat_every_hours: number;
+            /** Format: date-time */
+            readonly updated_at: string | null;
+        };
+        DelayAlertPolicyRequest: {
+            /** @description Working hours before the due date; 0 turns the warning off. */
+            due_soon_hours: number;
+            /** @description Working hours late before the System Administrator is alerted. */
+            escalate_after_hours: number;
+            /** @description Working hours between reminders while late; 0 = no reminders. */
+            repeat_every_hours: number;
+        };
+        DelayAlertPolicyResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["DelayAlertPolicyResponseData"];
+        };
+        DelayAlertPolicyResponseData: {
+            policy: components["schemas"]["DelayAlertPolicy"];
+        };
         /** @description A row of the departments list (UC-14 step 2). */
         Department: {
             readonly id: number;
             name: string;
             description?: string;
             authority: string;
+            name_en?: string;
+            description_en?: string;
+            authority_en?: string;
+            icon?: components["schemas"]["IconEnum"];
             status?: components["schemas"]["DepartmentStatusEnum"];
+            featured_order?: number | null;
             /** Format: date-time */
             readonly created_at: string;
             readonly managers: components["schemas"]["Member"][];
@@ -2192,11 +3165,108 @@ export interface components {
             readonly employee_count: number;
             readonly service_count: number;
         };
+        DepartmentClosure: {
+            readonly id: number;
+            status?: components["schemas"]["DepartmentClosureStatusEnum"];
+            reason: string;
+            /**
+             * Format: date-time
+             * @description The end of the working day by which open requests must be finished.
+             */
+            deadline: string;
+            previous_status: string;
+            readonly staff_destination: {
+                [key: string]: unknown;
+            } | null;
+            readonly scheduled_by_name: string;
+            /** Format: date-time */
+            readonly scheduled_at: string;
+            /** Format: date-time */
+            finished_at?: string | null;
+            reminders_sent?: number;
+            /** Format: date-time */
+            last_reminder_at?: string | null;
+            /** Format: date-time */
+            overdue_alerted_at?: string | null;
+        };
+        DepartmentClosureResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["DepartmentClosureResponseData"];
+        };
+        DepartmentClosureResponseData: {
+            closure: components["schemas"]["DepartmentClosure"];
+            department: components["schemas"]["DepartmentDetail"];
+        };
+        /**
+         * @description * `SCHEDULED` - Scheduled
+         *     * `COMPLETED` - Completed
+         *     * `CANCELLED` - Cancelled
+         * @enum {string}
+         */
+        DepartmentClosureStatusEnum: "SCHEDULED" | "COMPLETED" | "CANCELLED";
         DepartmentCreateRequest: {
             name: string;
             authority: string;
             /** @default  */
             description: string;
+            /**
+             * @description The department's sign on the public pages.
+             *
+             *     * `general` - general
+             *     * `civil_registry` - civil_registry
+             *     * `family` - family
+             *     * `identity` - identity
+             *     * `passports` - passports
+             *     * `traffic` - traffic
+             *     * `transport` - transport
+             *     * `municipality` - municipality
+             *     * `housing` - housing
+             *     * `construction` - construction
+             *     * `engineering` - engineering
+             *     * `technical_services` - technical_services
+             *     * `real_estate` - real_estate
+             *     * `land_registry` - land_registry
+             *     * `finance` - finance
+             *     * `tax` - tax
+             *     * `stamps` - stamps
+             *     * `justice` - justice
+             *     * `notary` - notary
+             *     * `health` - health
+             *     * `insurance` - insurance
+             *     * `pensions` - pensions
+             *     * `social_affairs` - social_affairs
+             *     * `childhood` - childhood
+             *     * `education` - education
+             *     * `labor` - labor
+             *     * `commerce` - commerce
+             *     * `industry` - industry
+             *     * `agriculture` - agriculture
+             *     * `water` - water
+             *     * `electricity` - electricity
+             *     * `telecom` - telecom
+             *     * `post` - post
+             *     * `environment` - environment
+             *     * `tourism` - tourism
+             *     * `culture` - culture
+             *     * `religious_affairs` - religious_affairs
+             *     * `youth_sports` - youth_sports
+             *     * `security` - security
+             *     * `military_service` - military_service
+             *     * `documents` - documents
+             *     * `certificates` - certificates
+             *     * `licenses` - licenses
+             *     * `complaints` - complaints
+             *     * `translation` - translation
+             *     * `statistics` - statistics
+             * @default general
+             */
+            icon: components["schemas"]["IconEnum"];
+            /** @description Omit to translate. */
+            name_en?: string;
+            authority_en?: string;
+            description_en?: string;
         };
         DepartmentDeleteResponse: {
             /** @default true */
@@ -2204,13 +3274,21 @@ export interface components {
             message: string;
             data: unknown;
         };
-        /** @description The department page (UC-14 step 4), with the actions allowed for its status. */
+        /**
+         * @description The department page (UC-14 step 4), with the actions allowed for its status, its closure
+         *     in progress and its notice for the citizens.
+         */
         DepartmentDetail: {
             readonly id: number;
             name: string;
             description?: string;
             authority: string;
+            name_en?: string;
+            description_en?: string;
+            authority_en?: string;
+            icon?: components["schemas"]["IconEnum"];
             status?: components["schemas"]["DepartmentStatusEnum"];
+            featured_order?: number | null;
             /** Format: date-time */
             readonly created_at: string;
             readonly managers: components["schemas"]["Member"][];
@@ -2223,6 +3301,15 @@ export interface components {
             }[];
             readonly open_request_count: number;
             readonly actions: string[];
+            readonly closure: {
+                [key: string]: unknown;
+            } | null;
+            readonly closure_history: {
+                [key: string]: unknown;
+            }[];
+            readonly notice: {
+                [key: string]: unknown;
+            } | null;
         };
         DepartmentListResponse: {
             /** @default true */
@@ -2236,6 +3323,8 @@ export interface components {
         };
         DepartmentListResponseMeta: {
             pagination: components["schemas"]["DepartmentListResponsePagination"];
+            /** @description Tables with column filters: {columns: [{key, type, params, sortable, choices}], applied: {param: value}}. */
+            filters?: unknown;
         };
         DepartmentListResponsePagination: {
             page: number;
@@ -2243,9 +3332,52 @@ export interface components {
             total_items: number;
             total_pages: number;
         };
+        /** @description The guidance shown to citizens about a department that is not active (public). */
+        DepartmentNotice: {
+            kind: components["schemas"]["DepartmentNoticeKindEnum"];
+            title: string;
+            message: string;
+            readonly redirect_department: {
+                [key: string]: unknown;
+            } | null;
+            catalog_mode?: components["schemas"]["CatalogModeEnum"];
+            /** Format: date */
+            expected_return_on?: string | null;
+            /** Format: date */
+            show_until?: string | null;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        /**
+         * @description * `MERGED` - Merged into another department
+         *     * `MOVED` - Procedures moved to another department
+         *     * `MANUAL_ONLY` - At the counter only (manual procedures)
+         *     * `MAINTENANCE` - Under maintenance, back later
+         *     * `CLOSED` - Closed
+         *     * `OTHER` - Other
+         * @enum {string}
+         */
+        DepartmentNoticeKindEnum: "MERGED" | "MOVED" | "MANUAL_ONLY" | "MAINTENANCE" | "CLOSED" | "OTHER";
+        DepartmentNoticeRemovedResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: unknown;
+        };
+        DepartmentNoticeResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["DepartmentNoticeResponseData"];
+        };
+        DepartmentNoticeResponseData: {
+            notice: components["schemas"]["DepartmentNotice"];
+        };
         DepartmentRef: {
             id: number;
             name: string;
+            /** @default  */
+            name_en: string;
             status: string;
         };
         DepartmentResponse: {
@@ -2266,10 +3398,11 @@ export interface components {
         /**
          * @description * `ACTIVE` - Active
          *     * `SUSPENDED` - Suspended
+         *     * `CLOSING` - Closing
          *     * `ARCHIVED` - Archived
          * @enum {string}
          */
-        DepartmentStatusEnum: "ACTIVE" | "SUSPENDED" | "ARCHIVED";
+        DepartmentStatusEnum: "ACTIVE" | "SUSPENDED" | "CLOSING" | "ARCHIVED";
         DocumentRequest: {
             readonly id: number;
             items: unknown;
@@ -2286,11 +3419,65 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /**
+         * @description * `eagle` - Eagle
+         *     * `crescent` - Crescent
+         *     * `star` - Star
+         *     * `tower` - Tower
+         *     * `scales` - Scales
+         *     * `shield` - Shield
+         *     * `book` - Book
+         *     * `column` - Column
+         * @enum {string}
+         */
+        EmblemEnum: "eagle" | "crescent" | "star" | "tower" | "scales" | "shield" | "book" | "column";
         Empty: {
             /** @default true */
             success: boolean;
             message: string;
             data: unknown;
+        };
+        ExpectedDate: {
+            /** Format: date-time */
+            start: string;
+            working_days: number;
+            /** Format: date-time */
+            due_at: string;
+            calendar_days: number;
+            daily_working_minutes: number;
+        };
+        ExpectedDateResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["ExpectedDateResponseData"];
+        };
+        ExpectedDateResponseData: {
+            expected: components["schemas"]["ExpectedDate"];
+        };
+        /** @description A department chosen for the landing page, as the System Administrator's screen shows it. */
+        FeaturedDepartment: {
+            readonly id: number;
+            readonly name: string;
+            readonly name_en: string;
+            readonly authority: string;
+            readonly authority_en: string;
+            readonly icon: components["schemas"]["IconEnum"];
+            readonly status: components["schemas"]["DepartmentStatusEnum"];
+            readonly featured_order: number | null;
+        };
+        FeaturedDepartmentsResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["FeaturedDepartmentsResponseData"];
+        };
+        FeaturedDepartmentsResponseData: {
+            departments: components["schemas"]["FeaturedDepartment"][];
+        };
+        FeaturedDepartmentsWriteRequest: {
+            /** @description 0 – 3 active departments, without repeats; the order is the display order on the landing page. */
+            department_ids: number[];
         };
         FieldOrderRequest: {
             field_ids: number[];
@@ -2318,6 +3505,145 @@ export interface components {
          * @enum {string}
          */
         FinalStatusEnum: "COMPLETED" | "REJECTED";
+        /** @description A wing feather: what the landing page needs to draw it and name it on hover. */
+        GovernorateCard: {
+            readonly id: number;
+            readonly name: string;
+            readonly slug: string;
+            readonly region: components["schemas"]["RegionRef"];
+            readonly wing: components["schemas"]["GovernorateWingEnum"];
+            readonly feather_order: number;
+            readonly summary: string;
+            readonly summary_en: string;
+            readonly image_url: string | null;
+        };
+        /** @description The article opened from a feather: text, landmarks, the photo with its credit, and the way on. */
+        GovernorateDetail: {
+            readonly id: number;
+            readonly name: string;
+            readonly slug: string;
+            readonly region: components["schemas"]["RegionRef"];
+            readonly wing: components["schemas"]["GovernorateWingEnum"];
+            readonly feather_order: number;
+            readonly summary: string;
+            readonly summary_en: string;
+            readonly image_url: string | null;
+            readonly article: string;
+            /** @description The article split into its paragraphs. */
+            readonly paragraphs: string[];
+            readonly landmarks: components["schemas"]["Landmark"][];
+            readonly article_en: string;
+            /** @description The English article split into its paragraphs. */
+            readonly paragraphs_en: string[];
+            readonly landmarks_en: components["schemas"]["Landmark"][];
+            readonly image: components["schemas"]["GovernorateImage"] | null;
+            /** Format: date-time */
+            readonly updated_at: string;
+            /** @description The previous feather (going round). */
+            readonly previous: components["schemas"]["Neighbour"] | null;
+            /** @description The next feather (going round). */
+            readonly next: components["schemas"]["Neighbour"] | null;
+        };
+        GovernorateImage: {
+            url: string;
+            alt: string;
+            author: string;
+            /** @description e.g. CC BY-SA 4.0, Public domain */
+            license: string;
+            /**
+             * Format: uri
+             * @description The file page the photo comes from (Wikimedia Commons).
+             */
+            source_url: string;
+        };
+        GovernorateImageUploadRequest: {
+            /**
+             * Format: binary
+             * @description JPG, PNG or WebP, at most 8 MB; stored at most 2000 pixels wide.
+             */
+            image: string;
+            image_author: string;
+            /** @description e.g. CC BY-SA 4.0, CC BY 4.0, Public domain */
+            image_license: string;
+            /** Format: uri */
+            image_source_url: string;
+            /** @default  */
+            image_alt: string;
+        };
+        GovernorateListResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["GovernorateListResponseData"];
+        };
+        GovernorateListResponseData: {
+            governorates: components["schemas"]["GovernorateCard"][];
+        };
+        GovernorateResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["GovernorateResponseData"];
+        };
+        GovernorateResponseData: {
+            governorate: components["schemas"]["GovernorateDetail"];
+        };
+        /**
+         * @description * `LEFT` - Left wing
+         *     * `RIGHT` - Right wing
+         * @enum {string}
+         */
+        GovernorateWingEnum: "LEFT" | "RIGHT";
+        /**
+         * @description * `general` - general
+         *     * `civil_registry` - civil_registry
+         *     * `family` - family
+         *     * `identity` - identity
+         *     * `passports` - passports
+         *     * `traffic` - traffic
+         *     * `transport` - transport
+         *     * `municipality` - municipality
+         *     * `housing` - housing
+         *     * `construction` - construction
+         *     * `engineering` - engineering
+         *     * `technical_services` - technical_services
+         *     * `real_estate` - real_estate
+         *     * `land_registry` - land_registry
+         *     * `finance` - finance
+         *     * `tax` - tax
+         *     * `stamps` - stamps
+         *     * `justice` - justice
+         *     * `notary` - notary
+         *     * `health` - health
+         *     * `insurance` - insurance
+         *     * `pensions` - pensions
+         *     * `social_affairs` - social_affairs
+         *     * `childhood` - childhood
+         *     * `education` - education
+         *     * `labor` - labor
+         *     * `commerce` - commerce
+         *     * `industry` - industry
+         *     * `agriculture` - agriculture
+         *     * `water` - water
+         *     * `electricity` - electricity
+         *     * `telecom` - telecom
+         *     * `post` - post
+         *     * `environment` - environment
+         *     * `tourism` - tourism
+         *     * `culture` - culture
+         *     * `religious_affairs` - religious_affairs
+         *     * `youth_sports` - youth_sports
+         *     * `security` - security
+         *     * `military_service` - military_service
+         *     * `documents` - documents
+         *     * `certificates` - certificates
+         *     * `licenses` - licenses
+         *     * `complaints` - complaints
+         *     * `translation` - translation
+         *     * `statistics` - statistics
+         * @enum {string}
+         */
+        IconEnum: "general" | "civil_registry" | "family" | "identity" | "passports" | "traffic" | "transport" | "municipality" | "housing" | "construction" | "engineering" | "technical_services" | "real_estate" | "land_registry" | "finance" | "tax" | "stamps" | "justice" | "notary" | "health" | "insurance" | "pensions" | "social_affairs" | "childhood" | "education" | "labor" | "commerce" | "industry" | "agriculture" | "water" | "electricity" | "telecom" | "post" | "environment" | "tourism" | "culture" | "religious_affairs" | "youth_sports" | "security" | "military_service" | "documents" | "certificates" | "licenses" | "complaints" | "translation" | "statistics";
         IdentityImageRequest: {
             /**
              * Format: binary
@@ -2345,6 +3671,10 @@ export interface components {
             smtp_use_tls?: boolean;
             /** Format: email */
             smtp_from_email?: string;
+            /** @description The name recipients see. */
+            smtp_from_name?: string;
+            /** @description The server, the sender address and the password are saved, so emails can go out. */
+            readonly smtp_configured: boolean;
         };
         IntegrationSettingsResponse: {
             /** @default true */
@@ -2367,6 +3697,8 @@ export interface components {
             smtp_use_tls: boolean;
             /** Format: email */
             smtp_from_email: string;
+            /** @default  */
+            smtp_from_name: string;
         };
         InternalNote: {
             readonly id: number;
@@ -2374,6 +3706,14 @@ export interface components {
             text: string;
             /** Format: date-time */
             readonly created_at: string;
+        };
+        Landmark: {
+            name: string;
+            description: string;
+        };
+        LandmarkRequest: {
+            name: string;
+            description: string;
         };
         LogFilterOption: {
             id: number;
@@ -2421,12 +3761,118 @@ export interface components {
             /** @description Required documents missing. */
             attachments: number[];
         };
+        MobileLoginResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["MobileLoginResponseData"];
+        };
+        MobileLoginResponseData: {
+            token: string;
+            user: components["schemas"]["CurrentUser"];
+        };
+        MobileLogoutResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: unknown;
+        };
         /**
          * @description * `DEACTIVATE` - DEACTIVATE
          *     * `TRANSFER` - TRANSFER
          * @enum {string}
          */
         ModeEnum: "DEACTIVATE" | "TRANSFER";
+        MonthlyArchive: {
+            readonly id: number;
+            /** Format: date */
+            period: string;
+            status?: components["schemas"]["MonthlyArchiveStatusEnum"];
+            trigger?: components["schemas"]["TriggerEnum"];
+            readonly started_by_name: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            finished_at?: string | null;
+            counts?: unknown;
+            total_records?: number;
+            /** Format: int64 */
+            package_size?: number;
+            sha256?: string;
+            previous_sha256?: string;
+            error?: string;
+            attempts?: number;
+        };
+        MonthlyArchiveListResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["MonthlyArchiveListResponseData"];
+            meta: components["schemas"]["MonthlyArchiveListResponseMeta"];
+        };
+        MonthlyArchiveListResponseData: {
+            archives: components["schemas"]["MonthlyArchive"][];
+        };
+        MonthlyArchiveListResponseMeta: {
+            pagination: components["schemas"]["MonthlyArchiveListResponsePagination"];
+            /** @description Tables with column filters: {columns: [{key, type, params, sortable, choices}], applied: {param: value}}. */
+            filters?: unknown;
+        };
+        MonthlyArchiveListResponsePagination: {
+            page: number;
+            page_size: number;
+            total_items: number;
+            total_pages: number;
+        };
+        MonthlyArchiveResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["MonthlyArchiveResponseData"];
+        };
+        MonthlyArchiveResponseData: {
+            archive: components["schemas"]["MonthlyArchive"];
+        };
+        MonthlyArchiveRunRequest: {
+            /**
+             * Format: date
+             * @description Any day of the month to archive; the month must have ended.
+             */
+            period: string;
+        };
+        /**
+         * @description * `RUNNING` - Running
+         *     * `COMPLETED` - Completed
+         *     * `FAILED` - Failed
+         * @enum {string}
+         */
+        MonthlyArchiveStatusEnum: "RUNNING" | "COMPLETED" | "FAILED";
+        MyClosure: {
+            department_id: number;
+            department_name: string;
+            /** @default  */
+            department_name_en: string;
+            /** Format: date-time */
+            deadline: string;
+            reason: string;
+            /** @description Working time left, in words. */
+            remaining: string;
+            remaining_working_minutes: number;
+            open_requests: number;
+            my_open_requests: number;
+            staff_destination: {
+                [key: string]: unknown;
+            } | null;
+        };
+        MyClosureResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["MyClosureResponseData"];
+        };
+        MyClosureResponseData: {
+            closure: components["schemas"]["MyClosure"] | null;
+        };
         /** @description What the citizen sees: never the name of a member of staff (UC-57). */
         MyComplaint: {
             readonly id: number;
@@ -2434,6 +3880,7 @@ export interface components {
             readonly request_id: number;
             readonly reference_number: string;
             readonly service_name: string;
+            readonly service_name_en: string;
             subject_type: components["schemas"]["ComplaintSubjectEnum"];
             status?: components["schemas"]["ComplaintStatusEnum"];
             text: string;
@@ -2455,6 +3902,8 @@ export interface components {
         };
         MyComplaintListResponseMeta: {
             pagination: components["schemas"]["MyComplaintListResponsePagination"];
+            /** @description Tables with column filters: {columns: [{key, type, params, sortable, choices}], applied: {param: value}}. */
+            filters?: unknown;
         };
         MyComplaintListResponsePagination: {
             page: number;
@@ -2471,8 +3920,26 @@ export interface components {
         MyComplaintResponseData: {
             complaint: components["schemas"]["MyComplaint"];
         };
+        Neighbour: {
+            slug: string;
+            name: string;
+        };
         NoteRequest: {
             text: string;
+        };
+        NoticeWriteRequest: {
+            kind: components["schemas"]["DepartmentNoticeKindEnum"];
+            title: string;
+            /** @description 20 – 2000 characters: what the citizens should do. */
+            message: string;
+            /** @description Required when kind is MERGED or MOVED. */
+            redirect_department_id?: number | null;
+            /** @default GUIDE */
+            catalog_mode: components["schemas"]["CatalogModeEnum"];
+            /** Format: date */
+            expected_return_on?: string | null;
+            /** Format: date */
+            show_until?: string | null;
         };
         /** @description The result of the email stays in the activity log; the user sees the notification. */
         Notification: {
@@ -2498,9 +3965,19 @@ export interface components {
          *     * `REQUEST_OVERDUE` - Request overdue
          *     * `COMPLAINT_RECEIVED` - Complaint received
          *     * `COMPLAINT_CLOSED` - Complaint closed
+         *     * `REQUEST_DUE_SOON` - Request due soon
+         *     * `REQUEST_ESCALATED` - Overdue request escalated
+         *     * `DEPARTMENT_CLOSING` - Department closing (citizen)
+         *     * `DEPARTMENT_CLOSING_STAFF` - Department closing (staff)
+         *     * `DEPARTMENT_CLOSURE_REMINDER` - Department closure reminder
+         *     * `DEPARTMENT_CLOSURE_CANCELLED` - Department closure cancelled
+         *     * `DEPARTMENT_CLOSED` - Department closed
+         *     * `MONTHLY_ARCHIVE_DONE` - Monthly archive completed
+         *     * `MONTHLY_ARCHIVE_FAILED` - Monthly archive failed
+         *     * `STAMP_TYPE_CHANGED` - Stamp price changed
          * @enum {string}
          */
-        NotificationEventEnum: "REQUEST_SUBMITTED" | "REQUEST_TAKEN" | "DOCUMENTS_REQUESTED" | "REQUEST_COMPLETED" | "REQUEST_REJECTED" | "REQUEST_CANCELLED" | "REQUEST_REASSIGNED" | "REQUEST_OVERDUE" | "COMPLAINT_RECEIVED" | "COMPLAINT_CLOSED";
+        NotificationEventEnum: "REQUEST_SUBMITTED" | "REQUEST_TAKEN" | "DOCUMENTS_REQUESTED" | "REQUEST_COMPLETED" | "REQUEST_REJECTED" | "REQUEST_CANCELLED" | "REQUEST_REASSIGNED" | "REQUEST_OVERDUE" | "COMPLAINT_RECEIVED" | "COMPLAINT_CLOSED" | "REQUEST_DUE_SOON" | "REQUEST_ESCALATED" | "DEPARTMENT_CLOSING" | "DEPARTMENT_CLOSING_STAFF" | "DEPARTMENT_CLOSURE_REMINDER" | "DEPARTMENT_CLOSURE_CANCELLED" | "DEPARTMENT_CLOSED" | "MONTHLY_ARCHIVE_DONE" | "MONTHLY_ARCHIVE_FAILED" | "STAMP_TYPE_CHANGED";
         NotificationListResponse: {
             /** @default true */
             success: boolean;
@@ -2513,6 +3990,8 @@ export interface components {
         };
         NotificationListResponseMeta: {
             pagination: components["schemas"]["NotificationListResponsePagination"];
+            /** @description Tables with column filters: {columns: [{key, type, params, sortable, choices}], applied: {param: value}}. */
+            filters?: unknown;
         };
         NotificationListResponsePagination: {
             page: number;
@@ -2558,6 +4037,51 @@ export interface components {
         OpenNotificationResponseData: {
             opened: components["schemas"]["OpenNotification"];
         };
+        OversightSummary: {
+            open: number;
+            unassigned: number;
+            /** @description Paid services not paid yet: their clock has not started. */
+            waiting_for_payment: number;
+            /** @description Waiting for the citizen's documents: the clock is stopped. */
+            paused: number;
+            due_soon: number;
+            overdue: number;
+            escalated: number;
+            /** Format: date-time */
+            latest_due_at: string | null;
+            delay_alerts_today: number;
+            delay_alerts_week: number;
+            closures: {
+                [key: string]: unknown;
+            }[];
+            last_monthly_archive?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        OversightSummaryResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["OversightSummaryResponseData"];
+        };
+        OversightSummaryResponseData: {
+            summary: components["schemas"]["OversightSummary"];
+        };
+        PatchedCalendarEntryUpdateRequest: {
+            name?: string;
+            /** @description Omit to translate. */
+            name_en?: string;
+            entry_type?: components["schemas"]["CalendarEntryTypeEnum"];
+            /** Format: date */
+            start_date?: string;
+            /**
+             * Format: date
+             * @description The same as start_date for a single day.
+             */
+            end_date?: string;
+            repeats_yearly?: boolean;
+            notes?: string;
+        };
         PatchedDepartmentStatusRequest: {
             status?: components["schemas"]["DepartmentStatusChangeEnum"];
         };
@@ -2565,12 +4089,38 @@ export interface components {
             name?: string;
             authority?: string;
             description?: string;
+            icon?: components["schemas"]["IconEnum"];
+            name_en?: string;
+            authority_en?: string;
+            description_en?: string;
         };
         PatchedDraftUpdateRequest: {
             /** @description Answers by field id; null or empty removes one. */
             form_data?: {
                 [key: string]: unknown;
             };
+        };
+        PatchedGovernorateUpdateRequest: {
+            name?: string;
+            summary?: string;
+            /** @description Paragraphs separated by a blank line. */
+            article?: string;
+            landmarks?: components["schemas"]["LandmarkRequest"][];
+            image_alt?: string;
+            /** @description Omit to translate. */
+            summary_en?: string;
+            article_en?: string;
+            landmarks_en?: components["schemas"]["LandmarkRequest"][];
+            image_alt_en?: string;
+            /** @description The region's slug. */
+            region?: string;
+            wing?: components["schemas"]["GovernorateWingEnum"];
+            feather_order?: number;
+            /**
+             * @description If the feather is taken, exchange it with its holder.
+             * @default false
+             */
+            swap: boolean;
         };
         /** @description Email and phone only; any other submitted key is refused by AuthService (UC-08 4c). */
         PatchedProfileUpdateRequest: {
@@ -2584,6 +4134,8 @@ export interface components {
             allowed_types?: components["schemas"]["AllowedTypesEnum"][];
             max_size_mb?: number;
             is_required?: boolean;
+            name_en?: string;
+            description_en?: string;
         };
         PatchedServiceFieldUpdateRequest: {
             label?: string;
@@ -2591,6 +4143,10 @@ export interface components {
             is_required?: boolean;
             help_text?: string;
             options?: string[];
+            label_en?: string;
+            help_text_en?: string;
+            /** @description Same order. */
+            options_en?: string[];
         };
         PatchedServiceStatusRequest: {
             status?: components["schemas"]["DepartmentStatusChangeEnum"];
@@ -2607,6 +4163,10 @@ export interface components {
             fee?: number;
             stamps?: components["schemas"]["StampChoiceRequest"][];
             is_free?: boolean;
+            name_en?: string;
+            description_en?: string;
+            /** @description True: every English text of the service has been read (needed to publish). */
+            translation_reviewed?: boolean;
         };
         PatchedStaffUpdateRequest: {
             full_name?: string;
@@ -2614,6 +4174,21 @@ export interface components {
             email?: string;
             phone?: string;
             job_title?: string;
+        };
+        PatchedStampTypeUpdateRequest: {
+            name?: string;
+            name_en?: string;
+            price?: number;
+            description?: string;
+            description_en?: string;
+            color?: string;
+            emblem?: components["schemas"]["EmblemEnum"];
+            order?: number;
+        };
+        PatchedUpdateClosureRequest: {
+            /** Format: date */
+            deadline?: string;
+            reason?: string;
         };
         PatchedUserStatusRequest: {
             status?: components["schemas"]["AccountStatusEnum"];
@@ -2738,6 +4313,30 @@ export interface components {
             price: number;
             quantity: number;
         };
+        /** @description A tail feather (region) with the governorates it groups. */
+        Region: {
+            readonly id: number;
+            readonly name: string;
+            readonly slug: string;
+            readonly description: string;
+            readonly order: number;
+            readonly governorates: components["schemas"]["GovernorateCard"][];
+        };
+        RegionListResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["RegionListResponseData"];
+        };
+        RegionListResponseData: {
+            regions: components["schemas"]["Region"][];
+        };
+        RegionRef: {
+            readonly id: number;
+            readonly name: string;
+            readonly slug: string;
+            readonly order: number;
+        };
         RegisterRequest: {
             full_name: string;
             national_id: string;
@@ -2774,6 +4373,7 @@ export interface components {
             readonly id: number;
             reference_number?: string | null;
             readonly service_name: string;
+            readonly service_name_en: string;
             status?: components["schemas"]["RequestStatusEnum"];
             readonly is_open: boolean;
             /** Format: date-time */
@@ -2837,7 +4437,9 @@ export interface components {
             reference_number?: string | null;
             status?: components["schemas"]["RequestStatusEnum"];
             readonly service_name: string;
+            readonly service_name_en: string;
             readonly department_name: string;
+            readonly department_name_en: string;
             readonly citizen_name: string;
             readonly assigned_to: components["schemas"]["Person"] | null;
             /** @description Fee + stamps of the request's version, new SYP. */
@@ -2872,7 +4474,9 @@ export interface components {
             reference_number?: string | null;
             status?: components["schemas"]["RequestStatusEnum"];
             readonly service_name: string;
+            readonly service_name_en: string;
             readonly department_name: string;
+            readonly department_name_en: string;
             readonly citizen_name: string;
             readonly assigned_to: components["schemas"]["Person"] | null;
             /** @description Fee + stamps of the request's version, new SYP. */
@@ -2921,6 +4525,8 @@ export interface components {
         };
         RequestListResponseMeta: {
             pagination: components["schemas"]["RequestListResponsePagination"];
+            /** @description Tables with column filters: {columns: [{key, type, params, sortable, choices}], applied: {param: value}}. */
+            filters?: unknown;
         };
         RequestListResponsePagination: {
             page: number;
@@ -2957,7 +4563,9 @@ export interface components {
         RequiredAttachment: {
             readonly id: number;
             name: string;
+            name_en?: string;
             description?: string;
+            description_en?: string;
             allowed_types?: unknown;
             max_size_mb: number;
             is_required?: boolean;
@@ -2971,6 +4579,8 @@ export interface components {
             max_size_mb: number;
             /** @default true */
             is_required: boolean;
+            name_en?: string;
+            description_en?: string;
         };
         RequiredDocumentRequest: {
             name: string;
@@ -3006,13 +4616,30 @@ export interface components {
          * @enum {string}
          */
         RoleEnum: "CITIZEN" | "EMPLOYEE" | "DEPT_MANAGER" | "SYSTEM_ADMIN";
+        ScheduleClosureRequest: {
+            /**
+             * Format: date
+             * @description The last day; the deadline is the end of that working day.
+             */
+            deadline: string;
+            /** @description 10 – 1000 characters, shown to the staff. */
+            reason: string;
+            /** @description Where the staff move at the end; none = deactivated. */
+            staff_destination_id?: number | null;
+            /** @description What citizens will read about the department. */
+            notice: components["schemas"]["NoticeWriteRequest"];
+        };
         /** @description A row of the services list (UC-26 step 2 and the department's services page). */
         Service: {
             readonly id: number;
             name: string;
             description: string;
+            name_en?: string;
+            description_en?: string;
+            translation_status?: components["schemas"]["TranslationStatusEnum"];
             readonly department_id: number;
             readonly department_name: string;
+            readonly department_name_en: string;
             completion_days: number;
             /** @description New Syrian pounds; 0 only for a free service. */
             fee?: number;
@@ -3039,8 +4666,12 @@ export interface components {
             readonly id: number;
             name: string;
             description: string;
+            name_en?: string;
+            description_en?: string;
+            translation_status?: components["schemas"]["TranslationStatusEnum"];
             readonly department_id: number;
             readonly department_name: string;
+            readonly department_name_en: string;
             completion_days: number;
             /** @description New Syrian pounds; 0 only for a free service. */
             fee?: number;
@@ -3069,11 +4700,14 @@ export interface components {
         ServiceField: {
             readonly id: number;
             label: string;
+            label_en?: string;
             field_type: components["schemas"]["FieldTypeEnum"];
             is_required?: boolean;
             help_text?: string;
+            help_text_en?: string;
             /** @description Choices of a drop-down list. */
             options?: unknown;
+            options_en?: unknown;
             order?: number;
         };
         ServiceFieldWriteRequest: {
@@ -3085,6 +4719,10 @@ export interface components {
             help_text: string;
             /** @description Drop-down list only. */
             options?: string[];
+            label_en?: string;
+            help_text_en?: string;
+            /** @description Same order. */
+            options_en?: string[];
         };
         ServiceListResponse: {
             /** @default true */
@@ -3098,6 +4736,8 @@ export interface components {
         };
         ServiceListResponseMeta: {
             pagination: components["schemas"]["ServiceListResponsePagination"];
+            /** @description Tables with column filters: {columns: [{key, type, params, sortable, choices}], applied: {param: value}}. */
+            filters?: unknown;
         };
         ServiceListResponsePagination: {
             page: number;
@@ -3128,9 +4768,14 @@ export interface components {
             readonly stamp_type_id: number;
             readonly code: string;
             readonly name: string;
+            readonly name_en: string;
             readonly unit_price: number;
             quantity: number;
             readonly total: number;
+            readonly image_url: string | null;
+            readonly color: string;
+            readonly emblem: string;
+            readonly is_active: boolean;
         };
         /**
          * @description * `DRAFT` - Draft
@@ -3152,6 +4797,10 @@ export interface components {
             stamps?: components["schemas"]["StampChoiceRequest"][];
             /** @default false */
             is_free: boolean;
+            /** @description Omit to machine-translate. */
+            name_en?: string;
+            /** @description Omit to machine-translate. */
+            description_en?: string;
         };
         StaffCreateRequest: {
             role: components["schemas"]["StaffRoleEnum"];
@@ -3180,6 +4829,44 @@ export interface components {
          * @enum {string}
          */
         StaffRoleEnum: "EMPLOYEE" | "DEPT_MANAGER";
+        StaffWorkload: {
+            id: number;
+            full_name: string;
+            role: string;
+            status: string;
+            department_id: number | null;
+            department_name?: string;
+            department_name_en?: string;
+            open_requests: number;
+            overdue_requests: number;
+            paused_requests: number;
+            completed: number;
+            rejected: number;
+            actions: number;
+            /** Format: date-time */
+            last_activity_at: string | null;
+        };
+        StaffWorkloadResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["StaffWorkloadResponseData"];
+            meta: components["schemas"]["StaffWorkloadResponseMeta"];
+        };
+        StaffWorkloadResponseData: {
+            staff: components["schemas"]["StaffWorkload"][];
+        };
+        StaffWorkloadResponseMeta: {
+            pagination: components["schemas"]["StaffWorkloadResponsePagination"];
+            /** @description Tables with column filters: {columns: [{key, type, params, sortable, choices}], applied: {param: value}}. */
+            filters?: unknown;
+        };
+        StaffWorkloadResponsePagination: {
+            page: number;
+            page_size: number;
+            total_items: number;
+            total_pages: number;
+        };
         StalledRequestsResponse: {
             /** @default true */
             success: boolean;
@@ -3196,13 +4883,41 @@ export interface components {
             stamp_type_id: number;
             quantity: number;
         };
-        StampType: {
+        /** @description A stamp kind on the administrator's page: how many services use it. */
+        StampTypeAdmin: {
             readonly id: number;
             code: string;
             name: string;
+            name_en?: string;
             /** @description New Syrian pounds. */
             price: number;
             description?: string;
+            description_en?: string;
+            readonly image_url: string | null;
+            /** @description #RRGGBB of the drawing. */
+            color?: string;
+            emblem?: components["schemas"]["EmblemEnum"];
+            is_active?: boolean;
+            order?: number;
+            /** @default 0 */
+            readonly service_count: number;
+            /** @default 0 */
+            readonly active_service_count: number;
+            /** Format: date-time */
+            readonly updated_at: string | null;
+        };
+        StampTypeDeletedResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: unknown;
+        };
+        StampTypeImageRequest: {
+            /**
+             * Format: binary
+             * @description JPG, PNG or WebP, at most 2 MB; stored at most 600 pixels.
+             */
+            image: string;
         };
         StampTypeListResponse: {
             /** @default true */
@@ -3211,7 +4926,52 @@ export interface components {
             data: components["schemas"]["StampTypeListResponseData"];
         };
         StampTypeListResponseData: {
-            stamp_types: components["schemas"]["StampType"][];
+            stamp_types: components["schemas"]["StampTypeAdmin"][];
+        };
+        StampTypeResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["StampTypeResponseData"];
+        };
+        StampTypeResponseData: {
+            stamp_type: components["schemas"]["StampTypeAdmin"];
+        };
+        StampTypeStatusRequest: {
+            is_active: boolean;
+        };
+        StampTypeWriteRequest: {
+            name: string;
+            /** @description Omit to translate. */
+            name_en?: string;
+            /** @description Omit to make one from the English name. */
+            code?: string;
+            /** @description New Syrian pounds. */
+            price: number;
+            /** @default  */
+            description: string;
+            description_en?: string;
+            /** @default #0B5D3B */
+            color: string;
+            /** @default eagle */
+            emblem: components["schemas"]["EmblemEnum"];
+        };
+        StampUsage: {
+            id: number;
+            name: string;
+            name_en: string;
+            department_name: string;
+            status: string;
+            quantity: number;
+        };
+        StampUsageResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["StampUsageResponseData"];
+        };
+        StampUsageResponseData: {
+            services: components["schemas"]["StampUsage"][];
         };
         StatusChange: {
             from_status?: string | null;
@@ -3236,10 +4996,31 @@ export interface components {
             updated_at: string | null;
             /** @description The text filled with sample data. */
             preview: components["schemas"]["Preview"];
+            /** @description The sample value of each allowed placeholder, for a live preview. */
+            sample_values: {
+                [key: string]: string;
+            };
         };
         TemplateUpdateRequest: {
             subject: string;
             body: string;
+        };
+        TestEmailRequest: {
+            /**
+             * Format: email
+             * @description The address the test email goes to.
+             */
+            to: string;
+        };
+        TestEmailResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["TestEmailResponseData"];
+        };
+        TestEmailResponseData: {
+            /** Format: email */
+            to: string;
         };
         Timeline: {
             reference_number: string;
@@ -3287,6 +5068,7 @@ export interface components {
             readonly id: number;
             reference_number?: string | null;
             readonly service_name: string;
+            readonly service_name_en: string;
             status?: components["schemas"]["RequestStatusEnum"];
             /** Format: date-time */
             submitted_at?: string | null;
@@ -3309,6 +5091,53 @@ export interface components {
         TransferRequest: {
             department_id: number;
         };
+        TranslationPreviewRequest: {
+            /** @description Arabic texts, in order. */
+            texts: string[];
+        };
+        TranslationPreviewResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["TranslationPreviewResponseData"];
+        };
+        TranslationPreviewResponseData: {
+            result: components["schemas"]["TranslationPreviewResult"];
+        };
+        TranslationPreviewResult: {
+            translations: string[];
+            status: components["schemas"]["TranslationPreviewResultStatusEnum"];
+        };
+        /**
+         * @description * `MACHINE` - MACHINE
+         *     * `FAILED` - FAILED
+         * @enum {string}
+         */
+        TranslationPreviewResultStatusEnum: "MACHINE" | "FAILED";
+        /**
+         * @description * `MACHINE` - Machine translation
+         *     * `REVIEWED` - Reviewed
+         *     * `FAILED` - Translation failed
+         * @enum {string}
+         */
+        TranslationStatusEnum: "MACHINE" | "REVIEWED" | "FAILED";
+        TrendsResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["TrendsResponseData"];
+        };
+        TrendsResponseData: {
+            trends: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * @description * `SCHEDULED` - Scheduled (rest window)
+         *     * `MANUAL` - Started by the administrator
+         * @enum {string}
+         */
+        TriggerEnum: "SCHEDULED" | "MANUAL";
         UnreadCountResponse: {
             /** @default true */
             success: boolean;
@@ -3374,6 +5203,8 @@ export interface components {
         };
         UserListResponseMeta: {
             pagination: components["schemas"]["UserListResponsePagination"];
+            /** @description Tables with column filters: {columns: [{key, type, params, sortable, choices}], applied: {param: value}}. */
+            filters?: unknown;
         };
         UserListResponsePagination: {
             page: number;
@@ -3408,11 +5239,76 @@ export interface components {
         UserUpdateResponseData: {
             user: components["schemas"]["UserDetail"];
         };
+        Verification: {
+            valid: boolean;
+            checks: {
+                [key: string]: boolean;
+            };
+        };
         WebhookResponse: {
             /** @default true */
             success: boolean;
             message: string;
             data: unknown;
+        };
+        WorkItem: {
+            id: number;
+            reference_number: string;
+            service_name: string;
+            service_name_en: string;
+            department_id: number;
+            department_name: string;
+            department_name_en: string;
+            citizen_name: string;
+            assigned_to_id: number | null;
+            assigned_to_name?: string;
+            status: string;
+            delay_level: number;
+            delay_alert_count: number;
+            paused: boolean;
+            /** Format: date-time */
+            submitted_at: string;
+            /** Format: date-time */
+            taken_at: string | null;
+            /** Format: date-time */
+            closed_at: string | null;
+            /** Format: date-time */
+            due_at: string | null;
+            last_action: string | null;
+            /** Format: date-time */
+            last_action_at: string | null;
+            last_actor_name: string | null;
+        };
+        WorkMeasure: {
+            spent_working_minutes: number;
+            spent: string;
+            spent_en: string;
+            late_working_minutes: number;
+            late: string;
+            late_en: string;
+            left_working_minutes: number;
+        };
+        WorkRegisterResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["WorkRegisterResponseData"];
+            meta: components["schemas"]["WorkRegisterResponseMeta"];
+        };
+        WorkRegisterResponseData: {
+            work: components["schemas"]["WorkItem"][];
+            measures: components["schemas"]["WorkMeasure"][];
+        };
+        WorkRegisterResponseMeta: {
+            pagination: components["schemas"]["WorkRegisterResponsePagination"];
+            /** @description Tables with column filters: {columns: [{key, type, params, sortable, choices}], applied: {param: value}}. */
+            filters?: unknown;
+        };
+        WorkRegisterResponsePagination: {
+            page: number;
+            page_size: number;
+            total_items: number;
+            total_pages: number;
         };
     };
     responses: never;
@@ -3427,11 +5323,29 @@ export interface operations {
         parameters: {
             query?: {
                 action?: string;
+                /** @description Column filter (text). */
+                action_text?: string;
+                /** @description Column filter (date). */
+                created_at_from?: string;
+                /** @description Column filter (date). */
+                created_at_to?: string;
                 date_from?: string;
                 date_to?: string;
                 /** @description System Administrator only. */
                 department?: number;
+                /** @description Column filter (number). */
+                entity_id_max?: string;
+                /** @description Column filter (number). */
+                entity_id_min?: string;
+                /** @description Column filter (text). */
+                entity_type?: string;
+                /** @description Column filter (text). */
+                ip_address?: string;
+                /** @description Comma-separated columns, `-` for descending: user_name, action_text, entity_type, entity_id, ip_address, created_at */
+                ordering?: string;
                 user?: number;
+                /** @description Column filter (text). */
+                user_name?: string;
             };
             header?: never;
             path?: never;
@@ -3471,17 +5385,39 @@ export interface operations {
     archive_list: {
         parameters: {
             query?: {
+                /** @description Column filter (date). */
+                archived_at_from?: string;
+                /** @description Column filter (date). */
+                archived_at_to?: string;
+                /** @description Column filter (text). */
+                citizen_name?: string;
+                /** @description Column filter (text). */
+                citizen_national_id?: string;
+                /** @description Column filter (date). */
+                closed_at_from?: string;
+                /** @description Column filter (date). */
+                closed_at_to?: string;
                 closed_from?: string;
                 closed_to?: string;
                 /** @description System Administrator only. */
                 department_id?: number;
+                /** @description Comma-separated columns, `-` for descending: reference_number, citizen_name, citizen_national_id, service_name, submitted_at, closed_at, archived_at */
+                ordering?: string;
+                /** @description Column filter (text). */
+                reference_number?: string;
                 /** @description Reference number, citizen name or national ID, service name. */
                 search?: string;
+                /** @description Column filter (text). */
+                service_name?: string;
                 /**
                  * @description * `COMPLETED` - Completed
                  *     * `REJECTED` - Rejected
                  */
                 status?: "COMPLETED" | "REJECTED";
+                /** @description Column filter (date). */
+                submitted_at_from?: string;
+                /** @description Column filter (date). */
+                submitted_at_to?: string;
             };
             header?: never;
             path?: never;
@@ -3516,6 +5452,184 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ArchivedRequestResponse"];
+                };
+            };
+        };
+    };
+    monthly_archives_list: {
+        parameters: {
+            query?: {
+                /** @description Column filter (date). */
+                finished_at_from?: string;
+                /** @description Column filter (date). */
+                finished_at_to?: string;
+                /** @description Comma-separated columns, `-` for descending: period, status, trigger, total_records, package_size, started_at, finished_at */
+                ordering?: string;
+                /** @description Column filter (number). */
+                package_size_max?: string;
+                /** @description Column filter (number). */
+                package_size_min?: string;
+                /** @description Column filter (date). */
+                period_from?: string;
+                /** @description Column filter (date). */
+                period_to?: string;
+                /** @description Column filter (date). */
+                started_at_from?: string;
+                /** @description Column filter (date). */
+                started_at_to?: string;
+                /** @description Column filter (choice). */
+                status?: string;
+                /** @description Column filter (number). */
+                total_records_max?: string;
+                /** @description Column filter (number). */
+                total_records_min?: string;
+                /** @description Column filter (choice). */
+                trigger?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthlyArchiveListResponse"];
+                };
+            };
+        };
+    };
+    api_v1_archive_monthly_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                archive_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthlyArchiveResponse"];
+                };
+            };
+        };
+    };
+    api_v1_archive_monthly_download_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                archive_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+        };
+    };
+    api_v1_archive_monthly_verify_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                archive_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArchiveVerificationResponse"];
+                };
+            };
+        };
+    };
+    api_v1_archive_monthly_run_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MonthlyArchiveRunRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["MonthlyArchiveRunRequest"];
+                "multipart/form-data": components["schemas"]["MonthlyArchiveRunRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthlyArchiveResponse"];
+                };
+            };
+        };
+    };
+    api_v1_archive_monthly_schedule_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArchiveScheduleResponse"];
+                };
+            };
+        };
+    };
+    api_v1_archive_monthly_schedule_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArchivePolicyRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ArchivePolicyRequest"];
+                "multipart/form-data": components["schemas"]["ArchivePolicyRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArchiveScheduleUpdateResponse"];
                 };
             };
         };
@@ -3738,6 +5852,50 @@ export interface operations {
             };
         };
     };
+    auth_mobile_login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["LoginRequest"];
+                "multipart/form-data": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileLoginResponse"];
+                };
+            };
+        };
+    };
+    auth_mobile_logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileLogoutResponse"];
+                };
+            };
+        };
+    };
     api_v1_auth_register_create: {
         parameters: {
             query?: never;
@@ -3765,20 +5923,30 @@ export interface operations {
     users_list: {
         parameters: {
             query?: {
+                /** @description Column filter (date). */
+                created_at_from?: string;
+                /** @description Column filter (date). */
+                created_at_to?: string;
                 department_id?: number;
-                /**
-                 * @description * `CITIZEN` - Citizen
-                 *     * `EMPLOYEE` - Employee
-                 *     * `DEPT_MANAGER` - Department Manager
-                 *     * `SYSTEM_ADMIN` - System Administrator
-                 */
-                role?: "CITIZEN" | "EMPLOYEE" | "DEPT_MANAGER" | "SYSTEM_ADMIN";
+                /** @description Column filter (text). */
+                department_name?: string;
+                /** @description Column filter (text). */
+                email?: string;
+                /** @description Column filter (text). */
+                full_name?: string;
+                /** @description Column filter (text). */
+                job_title?: string;
+                /** @description Column filter (text). */
+                national_id?: string;
+                /** @description Comma-separated columns, `-` for descending: full_name, email, phone, national_id, job_title, role, status, department_name, created_at */
+                ordering?: string;
+                /** @description Column filter (text). */
+                phone?: string;
+                /** @description Column filter (choice). */
+                role?: string;
                 search?: string;
-                /**
-                 * @description * `ACTIVE` - Active
-                 *     * `DISABLED` - Disabled
-                 */
-                status?: "ACTIVE" | "DISABLED";
+                /** @description Column filter (choice). */
+                status?: string;
             };
             header?: never;
             path?: never;
@@ -4083,6 +6251,186 @@ export interface operations {
             };
         };
     };
+    api_v1_center_settings_calendar_retrieve: {
+        parameters: {
+            query: {
+                month: number;
+                year: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarMonthResponse"];
+                };
+            };
+        };
+    };
+    calendar_entries_list: {
+        parameters: {
+            query?: {
+                /** @description Column filter (date). */
+                created_at_from?: string;
+                /** @description Column filter (date). */
+                created_at_to?: string;
+                /** @description Column filter (date). */
+                end_date_from?: string;
+                /** @description Column filter (date). */
+                end_date_to?: string;
+                /** @description Column filter (choice). */
+                entry_type?: string;
+                /** @description Column filter (text). */
+                name?: string;
+                /** @description Comma-separated columns, `-` for descending: name, entry_type, start_date, end_date, repeats_yearly, created_at */
+                ordering?: string;
+                /** @description Column filter (boolean). */
+                repeats_yearly?: string;
+                /** @description Column filter (date). */
+                start_date_from?: string;
+                /** @description Column filter (date). */
+                start_date_to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarEntryListResponse"];
+                };
+            };
+        };
+    };
+    api_v1_center_settings_calendar_entries_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarEntryWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CalendarEntryWriteRequest"];
+                "multipart/form-data": components["schemas"]["CalendarEntryWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarEntryResponse"];
+                };
+            };
+        };
+    };
+    api_v1_center_settings_calendar_entries_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarEntryResponse"];
+                };
+            };
+        };
+    };
+    api_v1_center_settings_calendar_entries_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarEntryDeletedResponse"];
+                };
+            };
+        };
+    };
+    api_v1_center_settings_calendar_entries_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedCalendarEntryUpdateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedCalendarEntryUpdateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedCalendarEntryUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarEntryResponse"];
+                };
+            };
+        };
+    };
+    api_v1_center_settings_calendar_expected_date_retrieve: {
+        parameters: {
+            query: {
+                /** @description Working days, as a service declares them. */
+                days: number;
+                /** @description Now by default. */
+                start?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpectedDateResponse"];
+                };
+            };
+        };
+    };
     api_v1_center_settings_integrations_retrieve: {
         parameters: {
             query?: never;
@@ -4130,13 +6478,27 @@ export interface operations {
     departments_list: {
         parameters: {
             query?: {
+                /** @description Column filter (text). */
+                authority?: string;
+                /** @description Column filter (date). */
+                created_at_from?: string;
+                /** @description Column filter (date). */
+                created_at_to?: string;
+                /** @description Column filter (number). */
+                employee_count_max?: string;
+                /** @description Column filter (number). */
+                employee_count_min?: string;
+                /** @description Column filter (number). */
+                featured_order_max?: string;
+                /** @description Column filter (number). */
+                featured_order_min?: string;
+                /** @description Column filter (text). */
+                name?: string;
+                /** @description Comma-separated columns, `-` for descending: name, authority, status, employee_count, featured_order, created_at */
+                ordering?: string;
                 search?: string;
-                /**
-                 * @description * `ACTIVE` - Active
-                 *     * `SUSPENDED` - Suspended
-                 *     * `ARCHIVED` - Archived
-                 */
-                status?: "ACTIVE" | "SUSPENDED" | "ARCHIVED";
+                /** @description Column filter (choice). */
+                status?: string;
             };
             header?: never;
             path?: never;
@@ -4269,6 +6631,123 @@ export interface operations {
             };
         };
     };
+    api_v1_departments_closure_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                department_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleClosureRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ScheduleClosureRequest"];
+                "multipart/form-data": components["schemas"]["ScheduleClosureRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepartmentClosureResponse"];
+                };
+            };
+        };
+    };
+    api_v1_departments_closure_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                department_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepartmentClosureResponse"];
+                };
+            };
+        };
+    };
+    api_v1_departments_closure_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                department_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedUpdateClosureRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedUpdateClosureRequest"];
+                "multipart/form-data": components["schemas"]["PatchedUpdateClosureRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepartmentClosureResponse"];
+                };
+            };
+        };
+    };
+    api_v1_departments_closure_complete_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                department_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepartmentClosureResponse"];
+                };
+            };
+        };
+    };
+    api_v1_departments_closure_preview_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                department_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosurePreviewResponse"];
+                };
+            };
+        };
+    };
     api_v1_departments_managers_remove_create: {
         parameters: {
             query?: never;
@@ -4293,6 +6772,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RemoveManagerResponse"];
+                };
+            };
+        };
+    };
+    api_v1_departments_notice_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                department_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticeWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["NoticeWriteRequest"];
+                "multipart/form-data": components["schemas"]["NoticeWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepartmentNoticeResponse"];
+                };
+            };
+        };
+    };
+    api_v1_departments_notice_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                department_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepartmentNoticeRemovedResponse"];
                 };
             };
         };
@@ -4324,28 +6851,103 @@ export interface operations {
             };
         };
     };
+    departments_featured_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeaturedDepartmentsResponse"];
+                };
+            };
+        };
+    };
+    departments_featured_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeaturedDepartmentsWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["FeaturedDepartmentsWriteRequest"];
+                "multipart/form-data": components["schemas"]["FeaturedDepartmentsWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeaturedDepartmentsResponse"];
+                };
+            };
+        };
+    };
+    api_v1_departments_mine_closure_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyClosureResponse"];
+                };
+            };
+        };
+    };
     complaints_list: {
         parameters: {
             query?: {
+                /** @description Column filter (text). */
+                citizen?: string;
+                /** @description Column filter (date). */
+                closed_at_from?: string;
+                /** @description Column filter (date). */
+                closed_at_to?: string;
+                /** @description Column filter (date). */
+                created_at_from?: string;
+                /** @description Column filter (date). */
+                created_at_to?: string;
                 /** @description System Administrator only. */
                 department?: number;
-                /**
-                 * @description * `DEPT_MANAGER` - Department Manager
-                 *     * `SYSTEM_ADMIN` - System Administrator
-                 */
-                routed_to?: "DEPT_MANAGER" | "SYSTEM_ADMIN";
+                /** @description Column filter (text). */
+                handled_by?: string;
+                /** @description Column filter (text). */
+                number?: string;
+                /** @description Comma-separated columns, `-` for descending: number, reference_number, citizen, subject_user, subject_type, routed_to, status, text, handled_by, created_at, closed_at */
+                ordering?: string;
+                /** @description Column filter (text). */
+                reference_number?: string;
+                /** @description Column filter (choice). */
+                routed_to?: string;
                 search?: string;
-                /**
-                 * @description * `OPEN` - Open
-                 *     * `IN_REVIEW` - In Review
-                 *     * `CLOSED` - Closed
-                 */
-                status?: "OPEN" | "IN_REVIEW" | "CLOSED";
-                /**
-                 * @description * `EMPLOYEE` - The employee who handled the request
-                 *     * `DEPT_MANAGER` - The department's manager
-                 */
-                subject_type?: "EMPLOYEE" | "DEPT_MANAGER";
+                /** @description Column filter (choice). */
+                status?: string;
+                /** @description Column filter (choice). */
+                subject_type?: string;
+                /** @description Column filter (text). */
+                subject_user?: string;
+                /** @description Column filter (text). */
+                text?: string;
             };
             header?: never;
             path?: never;
@@ -4435,12 +7037,24 @@ export interface operations {
     my_complaints_list: {
         parameters: {
             query?: {
-                /**
-                 * @description * `OPEN` - Open
-                 *     * `IN_REVIEW` - In Review
-                 *     * `CLOSED` - Closed
-                 */
-                status?: "OPEN" | "IN_REVIEW" | "CLOSED";
+                /** @description Column filter (date). */
+                closed_at_from?: string;
+                /** @description Column filter (date). */
+                closed_at_to?: string;
+                /** @description Column filter (date). */
+                created_at_from?: string;
+                /** @description Column filter (date). */
+                created_at_to?: string;
+                /** @description Column filter (text). */
+                number?: string;
+                /** @description Comma-separated columns, `-` for descending: number, reference_number, subject_type, status, created_at, closed_at */
+                ordering?: string;
+                /** @description Column filter (text). */
+                reference_number?: string;
+                /** @description Column filter (choice). */
+                status?: string;
+                /** @description Column filter (choice). */
+                subject_type?: string;
             };
             header?: never;
             path?: never;
@@ -4584,6 +7198,24 @@ export interface operations {
     notifications_list: {
         parameters: {
             query?: {
+                /** @description Column filter (date). */
+                created_at_from?: string;
+                /** @description Column filter (date). */
+                created_at_to?: string;
+                /** @description Column filter (choice). */
+                email_status?: string;
+                /** @description Column filter (choice). */
+                event?: string;
+                /** @description Comma-separated columns, `-` for descending: event, title, reference_number, email_status, created_at, read_at */
+                ordering?: string;
+                /** @description Column filter (date). */
+                read_at_from?: string;
+                /** @description Column filter (date). */
+                read_at_to?: string;
+                /** @description Column filter (text). */
+                reference_number?: string;
+                /** @description Column filter (text). */
+                title?: string;
                 unread?: boolean;
             };
             header?: never;
@@ -4619,6 +7251,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OpenNotificationResponse"];
+                };
+            };
+        };
+    };
+    api_v1_notifications_delay_policy_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DelayAlertPolicyResponse"];
+                };
+            };
+        };
+    };
+    api_v1_notifications_delay_policy_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DelayAlertPolicyRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DelayAlertPolicyRequest"];
+                "multipart/form-data": components["schemas"]["DelayAlertPolicyRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DelayAlertPolicyResponse"];
                 };
             };
         };
@@ -4730,6 +7406,31 @@ export interface operations {
             };
         };
     };
+    notifications_test_email: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestEmailRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TestEmailRequest"];
+                "multipart/form-data": components["schemas"]["TestEmailRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestEmailResponse"];
+                };
+            };
+        };
+    };
     api_v1_notifications_unread_count_retrieve: {
         parameters: {
             query?: never;
@@ -4822,6 +7523,138 @@ export interface operations {
             };
         };
     };
+    regions_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegionListResponse"];
+                };
+            };
+        };
+    };
+    regions_governorates_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GovernorateListResponse"];
+                };
+            };
+        };
+    };
+    regions_governorate_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GovernorateResponse"];
+                };
+            };
+        };
+    };
+    regions_governorate_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedGovernorateUpdateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedGovernorateUpdateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedGovernorateUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GovernorateResponse"];
+                };
+            };
+        };
+    };
+    regions_governorate_image: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": string;
+                };
+            };
+        };
+    };
+    regions_governorate_image_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["GovernorateImageUploadRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GovernorateResponse"];
+                };
+            };
+        };
+    };
     api_v1_reports_dashboard_retrieve: {
         parameters: {
             query?: {
@@ -4903,6 +7736,150 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportFilterOptionsResponse"];
+                };
+            };
+        };
+    };
+    api_v1_reports_oversight_staff_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Column filter (number). */
+                actions_max?: string;
+                /** @description Column filter (number). */
+                actions_min?: string;
+                /** @description Column filter (number). */
+                completed_max?: string;
+                /** @description Column filter (number). */
+                completed_min?: string;
+                date_from?: string;
+                date_to?: string;
+                /** @description Column filter (id). */
+                department?: string;
+                /** @description Column filter (text). */
+                full_name?: string;
+                /** @description Column filter (date). */
+                last_activity_at_from?: string;
+                /** @description Column filter (date). */
+                last_activity_at_to?: string;
+                /** @description Column filter (number). */
+                open_requests_max?: string;
+                /** @description Column filter (number). */
+                open_requests_min?: string;
+                /** @description Comma-separated columns, `-` for descending: full_name, role, department, status, open_requests, overdue_requests, paused_requests, completed, rejected, actions, last_activity_at */
+                ordering?: string;
+                /** @description Column filter (number). */
+                overdue_requests_max?: string;
+                /** @description Column filter (number). */
+                overdue_requests_min?: string;
+                /** @description Column filter (number). */
+                paused_requests_max?: string;
+                /** @description Column filter (number). */
+                paused_requests_min?: string;
+                /** @description Column filter (number). */
+                rejected_max?: string;
+                /** @description Column filter (number). */
+                rejected_min?: string;
+                /** @description Column filter (choice). */
+                role?: string;
+                /** @description Column filter (choice). */
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffWorkloadResponse"];
+                };
+            };
+        };
+    };
+    api_v1_reports_oversight_summary_retrieve: {
+        parameters: {
+            query?: {
+                date_from?: string;
+                date_to?: string;
+                /** @description System Administrator only. */
+                department?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OversightSummaryResponse"];
+                };
+            };
+        };
+    };
+    api_v1_reports_oversight_work_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Column filter (id). */
+                assigned_to?: string;
+                /** @description Column filter (text). */
+                citizen?: string;
+                /** @description Column filter (date). */
+                closed_at_from?: string;
+                /** @description Column filter (date). */
+                closed_at_to?: string;
+                /** @description Column filter (number). */
+                delay_alert_count_max?: string;
+                /** @description Column filter (number). */
+                delay_alert_count_min?: string;
+                /** @description Column filter (choice). */
+                delay_level?: string;
+                /** @description Column filter (id). */
+                department?: string;
+                /** @description Column filter (text). */
+                last_action?: string;
+                /** @description Column filter (date). */
+                last_action_at_from?: string;
+                /** @description Column filter (date). */
+                last_action_at_to?: string;
+                /** @description Comma-separated columns, `-` for descending: reference_number, service, department, citizen, assigned_to, status, delay_level, paused, submitted_at, taken_at, closed_at, due_at, last_action, last_action_at, delay_alert_count */
+                ordering?: string;
+                /** @description Column filter (boolean). */
+                paused?: string;
+                /** @description Column filter (text). */
+                reference_number?: string;
+                /** @description Column filter (text). */
+                service?: string;
+                /** @description Column filter (choice). */
+                status?: string;
+                /** @description Column filter (date). */
+                submitted_at_from?: string;
+                /** @description Column filter (date). */
+                submitted_at_to?: string;
+                /** @description Column filter (date). */
+                taken_at_from?: string;
+                /** @description Column filter (date). */
+                taken_at_to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkRegisterResponse"];
                 };
             };
         };
@@ -4993,26 +7970,70 @@ export interface operations {
             };
         };
     };
+    api_v1_reports_trends_retrieve: {
+        parameters: {
+            query?: {
+                date_from?: string;
+                date_to?: string;
+                /** @description System Administrator only. */
+                department?: number;
+                employee?: number;
+                /**
+                 * @description Chosen from the length of the period if omitted.
+                 *
+                 *     * `day` - day
+                 *     * `week` - week
+                 *     * `month` - month
+                 */
+                interval?: "day" | "week" | "month";
+                service?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrendsResponse"];
+                };
+            };
+        };
+    };
     requests_list: {
         parameters: {
             query?: {
-                /** @description An employee, for following the department. */
-                assigned_to?: number;
+                /** @description Column filter (id). */
+                assigned_to?: string;
                 assigned_to_me?: boolean;
-                /** @description System Administrator: one department. */
-                department?: number;
+                /** @description Column filter (text). */
+                citizen?: string;
+                /** @description Column filter (date). */
+                closed_at_from?: string;
+                /** @description Column filter (date). */
+                closed_at_to?: string;
+                /** @description Column filter (choice). */
+                delay_level?: string;
+                /** @description Column filter (id). */
+                department?: string;
+                /** @description Comma-separated columns, `-` for descending: reference_number, service, citizen, department, status, assigned_to, delay_level, submitted_at, closed_at, due_at */
+                ordering?: string;
+                /** @description Column filter (text). */
+                reference_number?: string;
                 /** @description Reference number, applicant name or service name. */
                 search?: string;
-                /**
-                 * @description * `DRAFT` - Draft
-                 *     * `NEW` - New
-                 *     * `IN_PROGRESS` - In Progress
-                 *     * `AWAITING_DOCUMENTS` - Awaiting Documents
-                 *     * `COMPLETED` - Completed
-                 *     * `REJECTED` - Rejected
-                 *     * `CANCELLED` - Cancelled
-                 */
-                status?: "DRAFT" | "NEW" | "IN_PROGRESS" | "AWAITING_DOCUMENTS" | "COMPLETED" | "REJECTED" | "CANCELLED";
+                /** @description Column filter (text). */
+                service?: string;
+                /** @description Column filter (choice). */
+                status?: string;
+                /** @description Column filter (date). */
+                submitted_at_from?: string;
+                /** @description Column filter (date). */
+                submitted_at_to?: string;
                 unassigned?: boolean;
             };
             header?: never;
@@ -5295,16 +8316,28 @@ export interface operations {
     my_requests_list: {
         parameters: {
             query?: {
-                /**
-                 * @description * `DRAFT` - Draft
-                 *     * `NEW` - New
-                 *     * `IN_PROGRESS` - In Progress
-                 *     * `AWAITING_DOCUMENTS` - Awaiting Documents
-                 *     * `COMPLETED` - Completed
-                 *     * `REJECTED` - Rejected
-                 *     * `CANCELLED` - Cancelled
-                 */
-                status?: "DRAFT" | "NEW" | "IN_PROGRESS" | "AWAITING_DOCUMENTS" | "COMPLETED" | "REJECTED" | "CANCELLED";
+                /** @description Column filter (date). */
+                closed_at_from?: string;
+                /** @description Column filter (date). */
+                closed_at_to?: string;
+                /** @description Column filter (date). */
+                created_at_from?: string;
+                /** @description Column filter (date). */
+                created_at_to?: string;
+                /** @description Column filter (id). */
+                department?: string;
+                /** @description Comma-separated columns, `-` for descending: reference_number, service, department, status, created_at, submitted_at, closed_at, due_at */
+                ordering?: string;
+                /** @description Column filter (text). */
+                reference_number?: string;
+                /** @description Column filter (text). */
+                service?: string;
+                /** @description Column filter (choice). */
+                status?: string;
+                /** @description Column filter (date). */
+                submitted_at_from?: string;
+                /** @description Column filter (date). */
+                submitted_at_to?: string;
             };
             header?: never;
             path?: never;
@@ -5648,15 +8681,43 @@ export interface operations {
     services_list: {
         parameters: {
             query?: {
+                /** @description Column filter (number). */
+                completion_days_max?: string;
+                /** @description Column filter (number). */
+                completion_days_min?: string;
+                /** @description Column filter (date). */
+                created_at_from?: string;
+                /** @description Column filter (date). */
+                created_at_to?: string;
+                /** @description Column filter (number). */
+                current_version_max?: string;
+                /** @description Column filter (number). */
+                current_version_min?: string;
                 /** @description System Administrator only. */
                 department_id?: number;
+                /** @description Column filter (text). */
+                department_name?: string;
+                /** @description Column filter (text). */
+                description?: string;
+                /** @description Column filter (number). */
+                fee_max?: string;
+                /** @description Column filter (number). */
+                fee_min?: string;
+                /** @description Column filter (text). */
+                name?: string;
+                /** @description Comma-separated columns, `-` for descending: name, description, department_name, status, completion_days, fee, stamp_value, current_version, created_at, updated_at */
+                ordering?: string;
                 search?: string;
-                /**
-                 * @description * `DRAFT` - Draft
-                 *     * `ACTIVE` - Active
-                 *     * `SUSPENDED` - Suspended
-                 */
-                status?: "DRAFT" | "ACTIVE" | "SUSPENDED";
+                /** @description Column filter (number). */
+                stamp_value_max?: string;
+                /** @description Column filter (number). */
+                stamp_value_min?: string;
+                /** @description Column filter (choice). */
+                status?: string;
+                /** @description Column filter (date). */
+                updated_at_from?: string;
+                /** @description Column filter (date). */
+                updated_at_to?: string;
             };
             header?: never;
             path?: never;
@@ -6040,7 +9101,7 @@ export interface operations {
             };
         };
     };
-    api_v1_services_catalog_departments_retrieve: {
+    catalog_departments_list: {
         parameters: {
             query?: never;
             header?: never;
@@ -6055,6 +9116,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CatalogDepartmentsResponse"];
+                };
+            };
+        };
+    };
+    api_v1_services_catalog_departments_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                department_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogDepartmentResponse"];
+                };
+            };
+        };
+    };
+    catalog_featured_departments_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogFeaturedDepartmentsResponse"];
                 };
             };
         };
@@ -6074,6 +9175,219 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StampTypeListResponse"];
+                };
+            };
+        };
+    };
+    services_stamp_types_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StampTypeWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["StampTypeWriteRequest"];
+                "multipart/form-data": components["schemas"]["StampTypeWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StampTypeResponse"];
+                };
+            };
+        };
+    };
+    services_stamp_types_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stamp_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StampTypeDeletedResponse"];
+                };
+            };
+        };
+    };
+    services_stamp_types_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stamp_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedStampTypeUpdateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedStampTypeUpdateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedStampTypeUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StampTypeResponse"];
+                };
+            };
+        };
+    };
+    services_stamp_types_image: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stamp_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": string;
+                };
+            };
+        };
+    };
+    services_stamp_types_image_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stamp_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["StampTypeImageRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StampTypeResponse"];
+                };
+            };
+        };
+    };
+    services_stamp_types_image_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stamp_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StampTypeResponse"];
+                };
+            };
+        };
+    };
+    services_stamp_types_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stamp_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StampTypeStatusRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["StampTypeStatusRequest"];
+                "multipart/form-data": components["schemas"]["StampTypeStatusRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StampTypeResponse"];
+                };
+            };
+        };
+    };
+    services_stamp_types_usage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stamp_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StampUsageResponse"];
+                };
+            };
+        };
+    };
+    translation_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TranslationPreviewRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TranslationPreviewRequest"];
+                "multipart/form-data": components["schemas"]["TranslationPreviewRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranslationPreviewResponse"];
                 };
             };
         };

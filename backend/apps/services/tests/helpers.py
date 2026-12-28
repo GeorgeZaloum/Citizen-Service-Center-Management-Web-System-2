@@ -15,11 +15,22 @@ def make_service(department, *, status=Service.STATUS_ACTIVE, with_definition=Tr
     fields.setdefault("name", f"Service {next(_numbers)}")
     fields.setdefault("description", "Issued by the department.")
     fields.setdefault("completion_days", 3)
+    # Its English written and reviewed, so it can be published (apps/translation).
+    fields.setdefault("name_en", f"{fields['name']} (EN)")
+    fields.setdefault("description_en", "Issued by the department (EN).")
+    fields.setdefault("translation_status", "REVIEWED")
     service = Service.objects.create(department=department, **fields)
     if with_definition:
-        ServiceField.objects.create(service=service, label="Purpose", field_type=ServiceField.TYPE_TEXT, order=1)
+        ServiceField.objects.create(
+            service=service, label="Purpose", label_en="Purpose (EN)", field_type=ServiceField.TYPE_TEXT, order=1
+        )
         RequiredAttachment.objects.create(
-            service=service, name="Lease contract", allowed_types=["PDF"], max_size_mb=5, order=1
+            service=service,
+            name="Lease contract",
+            name_en="Lease contract (EN)",
+            allowed_types=["PDF"],
+            max_size_mb=5,
+            order=1,
         )
     if status != Service.STATUS_DRAFT:
         service.status = Service.STATUS_ACTIVE

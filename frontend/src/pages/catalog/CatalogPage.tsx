@@ -1,13 +1,12 @@
-import AccessTimeRounded from "@mui/icons-material/AccessTimeRounded";
-import PaymentsRounded from "@mui/icons-material/PaymentsRounded";
-import StorefrontRounded from "@mui/icons-material/StorefrontRounded";
+import AccessTimeRounded from "@mui/icons-material/AccessTimeOutlined";
+import PaymentsRounded from "@mui/icons-material/PaymentsOutlined";
+import StorefrontRounded from "@mui/icons-material/StorefrontOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import CardActionArea from "@mui/material/CardActionArea";
 import CardContent from "@mui/material/CardContent";
 import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
 import Container from "@mui/material/Container";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
@@ -24,6 +23,8 @@ import { costLabel, daysLabel } from "@/features/services/format";
 import { useCatalog, useCatalogDepartments } from "@/features/services/hooks";
 import { useDebounce } from "@/hooks/use-debounce";
 import { formatNumber } from "@/lib/format";
+import { tx } from "@/lib/data-text";
+import { EagleLoader } from "@/components/eagle/EagleLoader";
 
 /** UC-27: the public catalog of active services, grouped by department, with search and a department filter. */
 export default function CatalogPage() {
@@ -46,8 +47,8 @@ export default function CatalogPage() {
     const byDepartment = new Map<string, CatalogService[]>();
     for (const service of services ?? []) {
       if (departmentId && service.department_id !== departmentId) continue;
-      byDepartment.set(service.department_name, [
-        ...(byDepartment.get(service.department_name) ?? []),
+      byDepartment.set(tx(service, "department_name"), [
+        ...(byDepartment.get(tx(service, "department_name")) ?? []),
         service,
       ]);
     }
@@ -67,8 +68,8 @@ export default function CatalogPage() {
     content = <ErrorState error={catalog.error} onRetry={() => void catalog.refetch()} />;
   } else if (!services) {
     content = (
-      <Box role="status" sx={{ py: 8, display: "grid", placeItems: "center" }}>
-        <CircularProgress size={32} />
+      <Box sx={{ py: 8, display: "grid", placeItems: "center" }}>
+        <EagleLoader size={88} />
       </Box>
     );
   } else if (!groups.length && selected && !debouncedSearch) {
@@ -129,7 +130,7 @@ export default function CatalogPage() {
                   >
                     <CardContent sx={{ display: "flex", flexDirection: "column", gap: 1, width: "100%" }}>
                       <Typography variant="h6" component="h3">
-                        {service.name}
+                        {tx(service)}
                       </Typography>
                       <Typography
                         color="text.secondary"
@@ -141,7 +142,7 @@ export default function CatalogPage() {
                           overflow: "hidden",
                         }}
                       >
-                        {service.description}
+                        {tx(service, "description")}
                       </Typography>
                       <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", rowGap: 1 }}>
                         <Chip size="small" icon={<PaymentsRounded />} label={costLabel(t, service)} />
@@ -189,7 +190,7 @@ export default function CatalogPage() {
             {departments.map((department) => (
               <Chip
                 key={department.id}
-                label={`${department.name} (${formatNumber(department.service_count)})`}
+                label={`${tx(department)} (${formatNumber(department.service_count)})`}
                 color={departmentId === department.id ? "primary" : "default"}
                 onClick={() => selectDepartment(department.id)}
               />

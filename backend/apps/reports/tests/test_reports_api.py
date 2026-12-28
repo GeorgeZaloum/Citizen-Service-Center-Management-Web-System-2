@@ -1,3 +1,4 @@
+import io
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -305,3 +306,71 @@ class ExportReportTests(ReportsTestCase):
     def test_the_export_uses_the_managers_scope(self):
         response = self.export("xlsx", department=self.other_department.id)
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+
+class TrendsTests(ReportsTestCase):
+    """The line charts: the same indicators as the cards, per day, week or month."""
+
+    def trends(self, client=None, **params):
+        return (client or self.manager_client).get(reverse("reports-trends"), params)
+
+    def test_points_add_up_to_the_dashboard_and_stay_in_the_department(self):
+        pay(self.fast, 12)
+        pay(self.slow, 7, refunded=True)
+        pay(self.elsewhere, 100)
+        response = self.trends()
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        trends = response.json()["data"]["trends"]
+        self.assertEqual(trends["interval"], "day")
+        self.assertEqual(len(trends["points"]), 30)
+        dashboard = self.dashboard().json()["data"]["dashboard"]
+        self.assertEqual(trends["totals"]["submitted"], dashboard["requests"]["total"])
+        self.assertEqual(trends["totals"]["completed"], 2)
+        self.assertEqual(trends["totals"]["gross"], 19)
+        self.assertEqual(trends["totals"]["net"], 12)
+        yesterday = (timezone.localdate() - timedelta(days=1)).isoformat()
+        point = next(p for p in trends["points"] if p["start"] == yesterday)
+        self.assertEqual(point["completed"], 2)
+        self.assertEqual(point["avg_hours"], 6.0)
+        self.assertEqual(trends["totals"]["avg_hours"], dashboard["processing_time"]["avg_hours"])
+
+    def test_interval_from_the_period_or_chosen(self):
+        today = timezone.localdate()
+        long = {"date_from": (today - timedelta(days=200)).isoformat(), "date_to": today.isoformat()}
+        self.assertEqual(self.trends(**long).json()["data"]["trends"]["interval"], "week")
+        monthly = self.trends(**long, interval="month").json()["data"]["trends"]
+        self.assertEqual(monthly["interval"], "month")
+        self.assertTrue(all(p["start"].endswith("-01") for p in monthly["points"]))
+        self.assertEqual(monthly["totals"]["completed"], 2)
+
+    def test_admin_sees_the_center_and_others_are_refused(self):
+        totals = self.trends(self.admin_client).json()["data"]["trends"]["totals"]
+        self.assertEqual(totals["completed"], 3)
+        self.assertEqual(self.trends(interval="year").status_code, status.HTTP_400_BAD_REQUEST)
+        outside = self.trends(department=self.other_department.id)
+        self.assertEqual(outside.status_code, status.HTTP_403_FORBIDDEN)
+        employee = logged_in_client(self.employee).get(reverse("reports-trends"))
+        self.assertEqual(employee.status_code, status.HTTP_403_FORBIDDEN)
+
+
+class DemoHistoryCommandTests(ReportsTestCase):
+    """seed_demo_history: closed requests over the past days for the line charts, removable."""
+
+    def test_creates_a_closed_history_and_removes_it(self):
+        from django.core.management import call_command
+
+        before = Request.objects.count()
+        call_command("seed_demo_history", days=40, per_day=3, stdout=io.StringIO())
+        history = Request.objects.filter(form_data__demo_history=True)
+        self.assertGreater(history.count(), 20)
+        self.assertFalse(history.exclude(status__in=[Request.STATUS_COMPLETED, Request.STATUS_REJECTED]).exists())
+        self.assertTrue(Rating.objects.filter(request__in=history).exists())
+        totals = self.trends_totals()
+        self.assertGreater(totals["submitted"], 10)
+        call_command("seed_demo_history", reset=True, stdout=io.StringIO())
+        self.assertEqual(Request.objects.count(), before)
+
+    def trends_totals(self):
+        today = timezone.localdate()
+        params = {"date_from": (today - timedelta(days=60)).isoformat(), "date_to": today.isoformat()}
+        return self.admin_client.get(reverse("reports-trends"), params).json()["data"]["trends"]["totals"]

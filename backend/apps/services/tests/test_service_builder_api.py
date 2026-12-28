@@ -267,7 +267,9 @@ class EditServiceTests(ServiceTestCase):
         service = response.json()["data"]["service"]
         self.assertEqual((service["stamp_value"], service["total_cost"], service["current_version"]), (4, 1004, 2))
         definition = ServiceVersion.objects.get(service=self.service, number=2).definition
-        self.assertEqual(definition["stamps"], [{"code": "LOCAL", "name": "LOCAL", "price": 1, "quantity": 4}])
+        self.assertEqual(
+            definition["stamps"], [{"code": "LOCAL", "name": "LOCAL", "name_en": "", "price": 1, "quantity": 4}]
+        )
 
     def test_editing_a_draft_updates_it_without_a_version(self):
         draft = make_service(self.municipality, status=Service.STATUS_DRAFT)
@@ -363,6 +365,9 @@ class SuperviseServicesTests(ServiceTestCase):
     def test_search_matches_the_department_name(self):
         found = self.admin_client.get(reverse("services-list-create"), {"search": self.traffic.name[:4]})
         self.assertEqual([s["name"] for s in found.json()["data"]["services"]], ["Driving Licence"])
+        type(self.traffic).objects.filter(id=self.traffic.id).update(name_en="Highway Office")
+        english = self.admin_client.get(reverse("services-list-create"), {"search": "highway"})
+        self.assertEqual([s["name"] for s in english.json()["data"]["services"]], ["Driving Licence"])
 
     def test_2a_no_services(self):
         empty = self.admin_client.get(reverse("services-list-create"), {"search": "nothing"})

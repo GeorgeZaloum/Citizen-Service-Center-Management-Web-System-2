@@ -14,6 +14,7 @@ PLAIN_FIELDS = [
     "smtp_username",
     "smtp_use_tls",
     "smtp_from_email",
+    "smtp_from_name",
 ]
 # Stripe Test Mode only (project decision 4.5): a live key is refused.
 KEY_PREFIXES = {

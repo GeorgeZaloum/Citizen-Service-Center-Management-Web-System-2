@@ -1,4 +1,4 @@
-import CloseRounded from "@mui/icons-material/CloseRounded";
+import CloseRounded from "@mui/icons-material/CloseOutlined";
 import Box from "@mui/material/Box";
 import Dialog from "@mui/material/Dialog";
 import IconButton from "@mui/material/IconButton";
@@ -9,7 +9,7 @@ import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { DamascenePattern } from "@/components/common/DamascenePattern";
+import { primitives } from "@/app/theme/tokens";
 import { LogoMark } from "@/components/common/Logo";
 
 import { LoginDialogContent } from "./LoginDialogContent";
@@ -48,28 +48,27 @@ export function AuthDialogHeader({
         overflow: "hidden",
         px: { xs: 2.5, sm: 3.5 },
         pt: 3,
-        pb: 2.5,
-        bgcolor: "background.default",
-        borderBottom: 1,
-        borderColor: "divider",
+        pb: 2.75,
+        color: "#F1ECDF",
+        bgcolor: primitives.velvet[800],
+        backgroundImage: `radial-gradient(90% 140% at 100% 0%, ${primitives.velvet[600]}, transparent 60%)`,
       }}
     >
-      <DamascenePattern opacity={0.07} />
       <IconButton
         onClick={onClose}
         aria-label={t("actions.close")}
         // Above the logo row that follows it, which otherwise covers most of the button.
-        sx={{ position: "absolute", top: 10, right: 10, zIndex: 1 }}
+        sx={{ position: "absolute", top: 10, insetInlineEnd: 10, zIndex: 1, color: "inherit" }}
       >
         <CloseRounded />
       </IconButton>
       <Box sx={{ position: "relative", display: "flex", alignItems: "center", gap: 1.75 }}>
-        <LogoMark size={48} />
+        <LogoMark size={52} bare />
         <Box>
-          <Typography id={titleId} variant="h4" component="h2">
+          <Typography id={titleId} variant="h4" component="h2" sx={{ color: "inherit" }}>
             {title}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" sx={{ color: primitives.gold[300] }}>
             {subtitle}
           </Typography>
         </Box>

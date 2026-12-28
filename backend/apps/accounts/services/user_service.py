@@ -2,7 +2,7 @@ from django.db import transaction
 
 from apps.accounts.repositories import SessionRepository, UserRepository
 from apps.accounts.selectors import get_visible_user
-from apps.accounts.services.account_rules import ensure_contact_available, reject_fixed_fields
+from apps.accounts.services.account_rules_service import AccountRulesService
 from apps.audit.models import ActivityLog
 from apps.audit.services import AuditService
 from apps.departments.models import Department
@@ -147,7 +147,7 @@ class UserService:
                 code="email_taken",
                 details={"email": ["The email is used by another account."], "existing_manager_id": existing.id},
             )
-        ensure_contact_available(email=email, phone=phone)
+        AccountRulesService.ensure_contact_available(email=email, phone=phone)
 
     @staticmethod
     @transaction.atomic
@@ -178,7 +178,7 @@ class UserService:
         *, actor, user_id, submitted_fields, full_name=None, email=None, phone=None, job_title=None, ip=None
     ):
         """The department is not edited here (transfer is UC-17); sending it is refused and recorded."""
-        reject_fixed_fields(
+        AccountRulesService.reject_fixed_fields(
             actor=actor,
             target_id=user_id,
             submitted_fields=submitted_fields,
@@ -187,7 +187,7 @@ class UserService:
         )
         user = UserService.get_managed_user(actor=actor, user_id=user_id, operation="edit", ip=ip)
         email = email.strip().lower() if email else None
-        ensure_contact_available(email=email, phone=phone, exclude_id=user.id)
+        AccountRulesService.ensure_contact_available(email=email, phone=phone, exclude_id=user.id)
 
         changes = {"full_name": full_name.strip() if full_name else None, "email": email, "phone": phone}
         changes = {field: value for field, value in changes.items() if value}
@@ -227,10 +227,7 @@ class UserService:
     @transaction.atomic
     def _apply_password_reset(*, actor, user, new_password, ip):
         was_locked = user.locked_until is not None
-        user.set_password(new_password)
-        user.failed_attempts = 0
-        user.locked_until = None
-        user.save(update_fields=["password", "failed_attempts", "locked_until"])
+        UserRepository.set_password(user, new_password, failed_attempts=0, locked_until=None)
         ended_sessions = SessionRepository.revoke_all(user_id=user.id)
         AuditService.log(
             action=ActivityLog.ACTION_PASSWORD_RESET,

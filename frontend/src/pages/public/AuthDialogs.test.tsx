@@ -8,12 +8,12 @@ import { mockAdapter, setMockLatency } from "@/mocks/adapter";
 import { DEMO_PASSWORD, resetMockDb } from "@/mocks/db";
 import { renderRoutes, signOut } from "@/test/render";
 
-import LandingPage from "./LandingPage";
+import LandingPage from "./landing/LandingPage";
 
 const routes: RouteObject[] = [
   { path: "/", element: <LandingPage /> },
-  { path: "/login", element: <LandingPage authMode="login" /> },
-  { path: "/register", element: <LandingPage authMode="register" /> },
+  { path: "/login", element: <LandingPage /> },
+  { path: "/register", element: <LandingPage /> },
   { path: "/citizen", element: <p>citizen home</p> },
 ];
 

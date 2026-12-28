@@ -9,6 +9,15 @@ class ServiceFieldRepository:
         return ServiceField.objects.filter(service_id=service_id, id=field_id).first()
 
     @staticmethod
+    def of(service):
+        """The form fields in their display order."""
+        return ServiceField.objects.filter(service=service).order_by("order", "id")
+
+    @staticmethod
+    def ids_of(service) -> set[int]:
+        return set(ServiceField.objects.filter(service=service).values_list("id", flat=True))
+
+    @staticmethod
     def label_taken(service_id: int, label: str, exclude_id=None) -> bool:
         return (
             ServiceField.objects.filter(service_id=service_id, label__iexact=label.strip())

@@ -12,6 +12,7 @@ import {
 } from "../core";
 import type { Route } from "../router";
 import { amountDue, paymentState, versionOf } from "./payments";
+import { en } from "../english";
 
 const userById = (id: number | null) => (id ? db.state.users.find((user) => user.id === id) : undefined);
 
@@ -66,7 +67,9 @@ function toEntry(entry: MockArchiveEntry): ArchivedRequest {
     reference_number: entry.reference_number,
     citizen_name: entry.citizen_name,
     service_name: entry.service_name,
+    service_name_en: en(entry.service_name),
     department_name: findDepartment(entry.department_id)?.name ?? "",
+    department_name_en: en(findDepartment(entry.department_id)?.name ?? ""),
     final_status: entry.final_status,
     submitted_at: entry.submitted_at,
     closed_at: entry.closed_at,

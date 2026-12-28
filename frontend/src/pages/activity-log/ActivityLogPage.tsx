@@ -12,6 +12,9 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { useActivityLogFilters, useActivityLogs } from "@/features/reports/hooks";
 import { formatDateTime } from "@/lib/format";
 import { useScopeParams, type ReportScopeName } from "@/pages/reports/scope";
+import { tx } from "@/lib/data-text";
+import { actionLabel } from "@/lib/action-labels";
+import { useColumnFilters, useRememberFilters } from "@/hooks/use-column-filters";
 
 function Values({ value }: { value: Record<string, unknown> | null }) {
   if (!value || !Object.keys(value).length) return <>—</>;
@@ -22,7 +25,10 @@ function Values({ value }: { value: Record<string, unknown> | null }) {
       sx={{ display: "block", fontSize: 12, whiteSpace: "pre-wrap", wordBreak: "break-word", maxWidth: 260 }}
     >
       {Object.entries(value)
-        .map(([key, item]) => `${key}: ${typeof item === "object" ? JSON.stringify(item) : String(item)}`)
+        .map(
+          ([key, item]) =>
+            `${key}: ${item === null ? "—" : typeof item === "object" ? JSON.stringify(item) : String(item)}`,
+        )
         .join("\n")}
     </Box>
   );
@@ -38,7 +44,9 @@ export default function ActivityLogPage({ scope }: { scope: ReportScopeName }) {
   const user = Number(state.params.get("user")) || undefined;
   const department = Number(state.params.get("department")) || undefined;
   const action = state.params.get("action") ?? "";
+  const columnFilters = useColumnFilters("activity-log");
   const logs = useActivityLogs({
+    ...columnFilters.params,
     ...state.scope,
     user,
     department: isAdmin ? department : undefined,
@@ -46,10 +54,17 @@ export default function ActivityLogPage({ scope }: { scope: ReportScopeName }) {
     page: Number(state.params.get("page")) || 1,
     page_size: Number(state.params.get("page_size")) || 20,
   });
+  useRememberFilters("activity-log", logs.data?.filters, columnFilters.remember);
   const columns: Column<ActivityLogEntry>[] = [
-    { key: "time", header: t("log.time"), render: (row) => formatDateTime(row.created_at) },
+    {
+      key: "time",
+      filterKey: "created_at",
+      header: t("log.time"),
+      render: (row) => formatDateTime(row.created_at),
+    },
     {
       key: "user",
+      filterKey: "user_name",
       header: t("log.user"),
       render: (row) => (
         <Box>
@@ -57,7 +72,7 @@ export default function ActivityLogPage({ scope }: { scope: ReportScopeName }) {
           {row.user_role && (
             <Typography variant="caption" color="text.secondary">
               {t(`roles.${row.user_role}`)}
-              {isAdmin && row.department_name ? ` · ${row.department_name}` : ""}
+              {isAdmin && tx(row, "department_name") ? ` · ${tx(row, "department_name")}` : ""}
             </Typography>
           )}
         </Box>
@@ -65,10 +80,15 @@ export default function ActivityLogPage({ scope }: { scope: ReportScopeName }) {
     },
     {
       key: "action",
+      filterKey: "action_text",
       header: t("log.action"),
       render: (row) => (
         <Box>
-          <Typography dir="ltr" sx={{ textAlign: "start", fontFamily: "monospace", fontSize: 13 }}>
+          <Typography fontWeight={600}>{actionLabel(row.action)}</Typography>
+          <Typography
+            dir="ltr"
+            sx={{ textAlign: "start", fontFamily: "monospace", fontSize: 12, color: "text.secondary" }}
+          >
             {row.action}
           </Typography>
           <Typography variant="caption" color="text.secondary" dir="ltr">
@@ -94,6 +114,7 @@ export default function ActivityLogPage({ scope }: { scope: ReportScopeName }) {
       ? [
           {
             key: "ip",
+            filterKey: "ip_address",
             header: t("log.ip"),
             hideOnMobile: true,
             render: (row: ActivityLogEntry) => <span dir="ltr">{row.ip_address ?? "—"}</span>,
@@ -114,6 +135,7 @@ export default function ActivityLogPage({ scope }: { scope: ReportScopeName }) {
         caption={t(isAdmin ? "log.adminTitle" : "log.managerTitle")}
         columns={columns}
         rows={logs.data?.items}
+        {...columnFilters.tableProps(logs.data?.filters)}
         getRowId={(row) => row.id}
         loading={logs.isPending}
         error={logs.isError && !state.invalid ? logs.error : undefined}
@@ -163,7 +185,7 @@ export default function ActivityLogPage({ scope }: { scope: ReportScopeName }) {
                 <MenuItem value="">{t("period.allDepartments")}</MenuItem>
                 {filters.data?.departments?.map((item) => (
                   <MenuItem key={item.id} value={String(item.id)}>
-                    {item.name}
+                    {tx(item)}
                   </MenuItem>
                 ))}
               </TextField>
@@ -178,8 +200,8 @@ export default function ActivityLogPage({ scope }: { scope: ReportScopeName }) {
             >
               <MenuItem value="">{t("log.allActions")}</MenuItem>
               {filters.data?.actions.map((item) => (
-                <MenuItem key={item} value={item} dir="ltr">
-                  {item}
+                <MenuItem key={item} value={item}>
+                  {actionLabel(item)}
                 </MenuItem>
               ))}
             </TextField>

@@ -19,6 +19,8 @@ import { useReportFilters } from "@/features/reports/hooks";
 import { useDebounce } from "@/hooks/use-debounce";
 import { formatDate } from "@/lib/format";
 import { AREA_BASE, type ReportScopeName } from "@/pages/reports/scope";
+import { tx } from "@/lib/data-text";
+import { useColumnFilters, useRememberFilters } from "@/hooks/use-column-filters";
 
 import { ComplaintStatusChip } from "./ComplaintStatusChip";
 
@@ -40,7 +42,9 @@ export default function ComplaintsListPage({ scope }: { scope: ReportScopeName }
   const level = (params.get("routed_to") as ComplaintLevel) || undefined;
   const department = Number(params.get("department")) || undefined;
   const options = useReportFilters();
+  const columnFilters = useColumnFilters("complaints");
   const complaints = useComplaints({
+    ...columnFilters.params,
     search: debouncedSearch || undefined,
     status,
     subject_type: subject,
@@ -49,6 +53,7 @@ export default function ComplaintsListPage({ scope }: { scope: ReportScopeName }
     page: Number(params.get("page")) || 1,
     page_size: Number(params.get("page_size")) || 20,
   });
+  useRememberFilters("complaints", complaints.data?.filters, columnFilters.remember);
 
   const update = (changes: Record<string, string | number | undefined>, resetPage = true) => {
     const next = new URLSearchParams(params);
@@ -68,6 +73,7 @@ export default function ComplaintsListPage({ scope }: { scope: ReportScopeName }
   const columns: Column<ComplaintRow>[] = [
     {
       key: "number",
+      filterKey: "number",
       header: t("mine.number"),
       render: (row) => (
         <Box>
@@ -75,18 +81,22 @@ export default function ComplaintsListPage({ scope }: { scope: ReportScopeName }
             {row.number}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            <span dir="ltr">{row.reference_number}</span> · {row.service_name}
+            <span dir="ltr">{row.reference_number}</span> · {tx(row, "service_name")}
           </Typography>
         </Box>
       ),
     },
     {
       key: "status",
+      filterKey: "status",
+      choiceLabel: (value: string) => t(`status.${value}`),
       header: t("mine.status"),
       render: (row) => <ComplaintStatusChip status={row.status ?? "OPEN"} />,
     },
     {
       key: "subject",
+      filterKey: "subject_type",
+      choiceLabel: (value: string) => t(`staffSubject.${value}`),
       header: t("handle.subject"),
       render: (row) =>
         row.subject_type === "EMPLOYEE"
@@ -99,18 +109,32 @@ export default function ComplaintsListPage({ scope }: { scope: ReportScopeName }
             key: "department",
             header: t("handle.department"),
             hideOnMobile: true,
-            render: (row: ComplaintRow) => row.department_name,
+            render: (row: ComplaintRow) => tx(row, "department_name"),
           },
           {
             key: "level",
+            filterKey: "routed_to",
+            choiceLabel: (value: string) => t(`level.${value}`),
             header: t("handle.level"),
             hideOnMobile: true,
             render: (row: ComplaintRow) => t(`level.${row.routed_to}`),
           },
         ]
       : []),
-    { key: "citizen", header: t("handle.citizen"), hideOnMobile: true, render: (row) => row.citizen_name },
-    { key: "date", header: t("mine.date"), hideOnMobile: true, render: (row) => formatDate(row.created_at) },
+    {
+      key: "citizen",
+      filterKey: "citizen",
+      header: t("handle.citizen"),
+      hideOnMobile: true,
+      render: (row) => row.citizen_name,
+    },
+    {
+      key: "date",
+      filterKey: "created_at",
+      header: t("mine.date"),
+      hideOnMobile: true,
+      render: (row) => formatDate(row.created_at),
+    },
   ];
 
   const filtered = !!(search || status || subject || level || department);
@@ -130,7 +154,7 @@ export default function ComplaintsListPage({ scope }: { scope: ReportScopeName }
             {complaints.data.open_by_department.map((row) => (
               <Chip
                 key={row.department_id}
-                label={`${row.department_name}: ${row.open}`}
+                label={`${tx(row, "department_name")}: ${row.open}`}
                 onClick={() => update({ department: row.department_id })}
                 color={department === row.department_id ? "primary" : "default"}
               />
@@ -142,6 +166,7 @@ export default function ComplaintsListPage({ scope }: { scope: ReportScopeName }
         caption={t("handle.title")}
         columns={columns}
         rows={complaints.data?.items}
+        {...columnFilters.tableProps(complaints.data?.filters)}
         getRowId={(row) => row.id}
         loading={complaints.isPending}
         error={complaints.isError ? complaints.error : undefined}

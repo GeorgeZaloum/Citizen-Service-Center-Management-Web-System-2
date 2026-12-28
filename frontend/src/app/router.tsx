@@ -1,15 +1,17 @@
 import Box from "@mui/material/Box";
-import CircularProgress from "@mui/material/CircularProgress";
 import { lazy, Suspense, type ReactNode } from "react";
 import { createBrowserRouter, Navigate, type RouteObject } from "react-router-dom";
 
-import { GuestOnly, RequireAuth, RequireRole, RoleHomeRedirect } from "@/components/guards/RouteGuards";
+import { RequireAuth, RequireRole, RoleHomeRedirect } from "@/components/guards/RouteGuards";
 import { AppShell } from "@/components/layout/AppShell";
+import { EagleLoader } from "@/components/eagle/EagleLoader";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 
-const LandingPage = lazy(() => import("@/pages/public/LandingPage"));
+const LandingPage = lazy(() => import("@/pages/public/landing/LandingPage"));
+const GovernoratePage = lazy(() => import("@/pages/governorates/GovernoratePage"));
 const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
 const DesignSystemPage = lazy(() => import("@/pages/DesignSystemPage"));
+const EagleLabPage = lazy(() => import("@/pages/lab/EagleLabPage"));
 const ProfilePage = lazy(() => import("@/pages/account/ProfilePage"));
 const ChangePasswordPage = lazy(() => import("@/pages/account/ChangePasswordPage"));
 const MemberHomePage = lazy(() => import("@/pages/home/MemberHomePage"));
@@ -38,6 +40,11 @@ const ArchiveDetailPage = lazy(() => import("@/pages/archive/ArchiveDetailPage")
 const IntegrationSettingsPage = lazy(() => import("@/pages/settings/IntegrationSettingsPage"));
 const NotificationsPage = lazy(() => import("@/pages/notifications/NotificationsPage"));
 const NotificationTemplatesPage = lazy(() => import("@/pages/settings/NotificationTemplatesPage"));
+const StampsPage = lazy(() => import("@/pages/settings/StampsPage"));
+const CalendarPage = lazy(() => import("@/pages/settings/CalendarPage"));
+const OversightPage = lazy(() => import("@/pages/reports/OversightPage"));
+const AutomationPage = lazy(() => import("@/pages/settings/AutomationPage"));
+const LandingAdminPage = lazy(() => import("@/pages/settings/LandingAdminPage"));
 const TrackRequestPage = lazy(() => import("@/pages/my-requests/TrackRequestPage"));
 const MyComplaintsPage = lazy(() => import("@/pages/my-requests/MyComplaintsPage"));
 const MyComplaintPage = lazy(() =>
@@ -54,8 +61,8 @@ function page(element: ReactNode) {
   return (
     <Suspense
       fallback={
-        <Box role="status" sx={{ py: 10, display: "grid", placeItems: "center" }}>
-          <CircularProgress size={32} />
+        <Box sx={{ py: 12, display: "grid", placeItems: "center" }}>
+          <EagleLoader size={104} />
         </Box>
       }
     >
@@ -66,18 +73,22 @@ function page(element: ReactNode) {
 
 /** Route map of Sprints 1 – 5 (one interface per role, UC-02 step 4). */
 export const routes: RouteObject[] = [
+  ...(import.meta.env.DEV ? [{ path: "lab/eagle", element: page(<EagleLabPage />) }] : []),
+  // The new identity's pages bring their own header and footer (no PublicLayout frame).
+  // Login and registration are dialogs over the welcome page, each with its own URL: one element for the
+  // three addresses, so opening a dialog does not start the page again.
+  {
+    element: page(<LandingPage />),
+    children: [
+      { index: true, element: null },
+      { path: "login", element: null },
+      { path: "register", element: null },
+    ],
+  },
+  { path: "governorates/:slug", element: page(<GovernoratePage />) },
   {
     element: <PublicLayout />,
     children: [
-      { index: true, element: page(<LandingPage />) },
-      // Login and registration are dialogs over the landing page, each with its own URL.
-      {
-        element: <GuestOnly />,
-        children: [
-          { path: "login", element: page(<LandingPage authMode="login" />) },
-          { path: "register", element: page(<LandingPage authMode="register" />) },
-        ],
-      },
       { path: "forgot-password", element: <Navigate to="/login" replace /> },
       // UC-27, UC-28: the public catalog, for visitors and every role.
       { path: "services", element: page(<CatalogPage />) },
@@ -145,6 +156,7 @@ export const routes: RouteObject[] = [
                 element: page(<ComplaintDetailPage scope="manager" />),
               },
               { path: "manager/activity-log", element: page(<ActivityLogPage scope="manager" />) },
+              { path: "manager/oversight", element: page(<OversightPage scope="manager" />) },
             ],
           },
           {
@@ -165,6 +177,11 @@ export const routes: RouteObject[] = [
               { path: "admin/archive", element: page(<ArchiveListPage scope="admin" />) },
               { path: "admin/archive/:entryId", element: page(<ArchiveDetailPage scope="admin" />) },
               { path: "admin/integrations", element: page(<IntegrationSettingsPage />) },
+              { path: "admin/stamps", element: page(<StampsPage />) },
+              { path: "admin/calendar", element: page(<CalendarPage />) },
+              { path: "admin/oversight", element: page(<OversightPage scope="admin" />) },
+              { path: "admin/automation", element: page(<AutomationPage />) },
+              { path: "admin/landing", element: page(<LandingAdminPage />) },
               { path: "admin/notification-templates", element: page(<NotificationTemplatesPage />) },
               // Sprint 5: UC-58, UC-59, UC-62 – UC-65, UC-67
               { path: "admin/dashboard", element: page(<DashboardPage scope="admin" />) },

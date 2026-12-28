@@ -17,12 +17,17 @@ export function InfoList({ items, columns = 2 }: { items: InfoItem[]; columns?: 
         display: "grid",
         gridTemplateColumns: { xs: "1fr", sm: `repeat(${columns}, minmax(0, 1fr))` },
         columnGap: 3,
-        rowGap: 2,
+        rowGap: 2.25,
       }}
     >
       {items.map((item) => (
         <Box key={item.label} sx={{ minWidth: 0 }}>
-          <Typography component="dt" variant="body2" color="text.secondary" sx={{ mb: 0.25 }}>
+          <Typography
+            component="dt"
+            variant="caption"
+            color="text.secondary"
+            sx={{ display: "block", mb: 0.25, fontWeight: 500 }}
+          >
             {item.label}
           </Typography>
           <Typography component="dd" sx={{ m: 0, fontWeight: 500, overflowWrap: "anywhere" }}>

@@ -13,7 +13,7 @@ import {
   rateRequest,
   submitComplaint,
 } from "@/features/feedback/api";
-import { getDashboard, getStalled, listActivityLogs, runReport } from "@/features/reports/api";
+import { getDashboard, getStalled, getTrends, listActivityLogs, runReport } from "@/features/reports/api";
 
 import { mockAdapter, setMockLatency } from "./adapter";
 import { db, DEMO_PASSWORD, resetMockDb } from "./db";
@@ -122,6 +122,26 @@ describe("mock server: indicators, reports and the activity log (UC-60 – UC-67
       "invalid_period",
     );
     expect(Array.isArray((await getStalled({})).stalled)).toBe(true);
+  });
+
+  it("draws the line charts with the same totals as the dashboard", async () => {
+    await signInAs(MANAGER);
+    const dashboard = await getDashboard({});
+    const trends = await getTrends({});
+    expect(trends.interval).toBe("day");
+    expect(trends.points.length).toBe(30);
+    expect(trends.totals.submitted).toBe(dashboard.requests.total);
+    expect(trends.totals.avg_hours).toBe(dashboard.processing_time.avg_hours);
+    const monthly = await getTrends({ date_from: "2026-01-01", date_to: "2026-06-30", interval: "month" });
+    expect(monthly.points.map((point) => point.start.slice(5))).toEqual([
+      "01-01",
+      "02-01",
+      "03-01",
+      "04-01",
+      "05-01",
+      "06-01",
+    ]);
+    expect((await failure(getTrends({ department: 2 }))).code).toBe("outside_scope");
   });
 
   it("compares the departments for the administrator and runs every report", async () => {

@@ -1,5 +1,5 @@
-import CheckCircleRounded from "@mui/icons-material/CheckCircleRounded";
-import RadioButtonUncheckedRounded from "@mui/icons-material/RadioButtonUncheckedRounded";
+import CheckCircleRounded from "@mui/icons-material/CheckCircleOutlined";
+import RadioButtonUncheckedRounded from "@mui/icons-material/RadioButtonUncheckedOutlined";
 import Box from "@mui/material/Box";
 import LinearProgress from "@mui/material/LinearProgress";
 import Typography from "@mui/material/Typography";

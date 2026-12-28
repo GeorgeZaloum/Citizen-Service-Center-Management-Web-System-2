@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 
-import type { ActivityLogParams, ReportFormat, ReportType, ScopeParams } from "@/api/contracts";
+import type { ActivityLogParams, ReportFormat, ReportType, ScopeParams, TrendParams } from "@/api/contracts";
 
 import {
   exportReport,
@@ -9,6 +9,7 @@ import {
   getReportFilters,
   getRevenue,
   getStalled,
+  getTrends,
   listActivityLogs,
   runReport,
 } from "./api";
@@ -35,6 +36,15 @@ export function useRevenue(params: ScopeParams) {
     queryKey: ["reports", "revenue", params],
     queryFn: () => getRevenue(params),
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useTrends(params: TrendParams, enabled = true) {
+  return useQuery({
+    queryKey: ["reports", "trends", params],
+    queryFn: () => getTrends(params),
+    placeholderData: keepPreviousData,
+    enabled,
   });
 }
 

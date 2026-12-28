@@ -1,4 +1,4 @@
-import NotificationsRounded from "@mui/icons-material/NotificationsRounded";
+import NotificationsRounded from "@mui/icons-material/NotificationsOutlined";
 import Badge from "@mui/material/Badge";
 import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";

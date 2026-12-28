@@ -51,6 +51,12 @@ class RequestStatusService:
             new_value={"status": to_status, **({k: _plain(v) for k, v in (extra or {}).items()})},
             ip=ip,
         )
+        if Request.STATUS_AWAITING_DOCUMENTS in (from_status, to_status) and to_status in Request.OPEN_STATUSES:
+            # The clock stops while the citizen owes documents and resumes when they arrive.
+            from .request_deadline_service import RequestDeadlineService
+
+            RequestDeadlineService.refresh_one(request.id)
+            request.refresh_from_db(fields=["due_at", "sla_paused_at", "delay_level"])
 
 
 def _plain(value):

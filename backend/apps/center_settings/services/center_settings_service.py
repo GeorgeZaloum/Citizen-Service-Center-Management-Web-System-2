@@ -7,7 +7,9 @@ from apps.center_settings.repositories import CenterSettingsRepository
 from shared.exceptions import ValidationFailed
 from shared.utils import changed_values, snapshot
 
-CENTER_FIELDS = ["name", "address", "contact_phones", "work_start", "work_end"]
+CENTER_FIELDS = ["name", "address", "contact_phones", "work_start", "work_end", "weekend_days"]
+# A change to these moves the due dates of the open requests.
+CALENDAR_FIELDS = {"work_start", "work_end", "weekend_days"}
 
 
 class CenterSettingsService:
@@ -24,6 +26,14 @@ class CenterSettingsService:
                 code="invalid_working_hours",
                 details={"work_end": ["The working hours must end after they start."]},
             )
+        weekend = sorted(set(attrs.get("weekend_days", [4, 5])))
+        if len(weekend) > 3:
+            raise ValidationFailed(
+                "At most three days off a week.",
+                code="invalid_weekend",
+                details={"weekend_days": ["At most three days off a week."]},
+            )
+        attrs = {**attrs, "weekend_days": weekend}
         current = CenterSettingsRepository.get()
         before = snapshot(current, CENTER_FIELDS) if current else {}
         settings_row = current or CenterSettings()
@@ -42,5 +52,12 @@ class CenterSettingsService:
                 old_value=old_value if current else None,
                 new_value=new_value,
                 ip=ip,
+            )
+        if CALENDAR_FIELDS & set(new_value or {}):
+            # Imported here: requests already depends on this module for the calendar itself.
+            from apps.requests.services import RequestDeadlineService
+
+            transaction.on_commit(
+                lambda: RequestDeadlineService.recalculate_open(actor=actor, reason="working_hours_changed", ip=ip)
             )
         return settings_row

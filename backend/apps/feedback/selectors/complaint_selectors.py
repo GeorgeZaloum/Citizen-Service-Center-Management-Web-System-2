@@ -3,6 +3,34 @@ from django.db.models import Count, Q, QuerySet
 from apps.accounts.models import User
 from apps.feedback.models import Complaint
 from shared.constants import ACCOUNT_ACTIVE, ROLE_DEPT_MANAGER, ROLE_EMPLOYEE, ROLE_SYSTEM_ADMIN
+from shared.filters import ChoiceColumn, ColumnFilterSet, DateColumn, TextColumn
+
+COMPLAINT_COLUMNS = ColumnFilterSet(
+    {
+        "number": TextColumn("number"),
+        "reference_number": TextColumn("request__reference_number"),
+        "citizen": TextColumn("citizen__full_name"),
+        "subject_user": TextColumn("subject_user__full_name"),
+        "subject_type": ChoiceColumn("subject_type", Complaint.SUBJECT_CHOICES),
+        "routed_to": ChoiceColumn("routed_to", Complaint.LEVEL_CHOICES),
+        "status": ChoiceColumn("status", Complaint.STATUS_CHOICES),
+        "text": TextColumn("text"),
+        "handled_by": TextColumn("handled_by__full_name"),
+        "created_at": DateColumn("created_at"),
+        "closed_at": DateColumn("closed_at"),
+    }
+)
+
+MY_COMPLAINT_COLUMNS = ColumnFilterSet(
+    {
+        "number": TextColumn("number"),
+        "reference_number": TextColumn("request__reference_number"),
+        "subject_type": ChoiceColumn("subject_type", Complaint.SUBJECT_CHOICES),
+        "status": ChoiceColumn("status", Complaint.STATUS_CHOICES),
+        "created_at": DateColumn("created_at"),
+        "closed_at": DateColumn("closed_at"),
+    }
+)
 
 
 def _with_relations(queryset):
@@ -22,6 +50,19 @@ def request_handler(request) -> User | None:
         .first()
     )
     return change.changed_by if change else None
+
+
+def complaint_timeline(request):
+    """The steps of the request a complaint is about, each with who made it (UC-58 step 2)."""
+    return request.status_changes.select_related("changed_by").order_by("created_at", "id")
+
+
+def get_citizen_complaint(citizen, complaint_id: int):
+    return citizen_complaints(citizen).filter(id=complaint_id).first()
+
+
+def get_visible_complaint(actor, complaint_id: int):
+    return complaints_visible_to(actor).filter(id=complaint_id).first()
 
 
 def department_managers(department_id: int) -> QuerySet[User]:
@@ -120,10 +161,16 @@ def open_complaints_by_department() -> list[dict]:
     rows = (
         Complaint.objects.filter(status__in=Complaint.ACTIVE_STATUSES)
         .order_by()
-        .values("department_id", "department__name")
+        .values("department_id", "department__name", "department__name_en")
         .annotate(open=Count("id"))
         .order_by("department__name")
     )
     return [
-        {"department_id": r["department_id"], "department_name": r["department__name"], "open": r["open"]} for r in rows
+        {
+            "department_id": r["department_id"],
+            "department_name": r["department__name"],
+            "department_name_en": r["department__name_en"],
+            "open": r["open"],
+        }
+        for r in rows
     ]

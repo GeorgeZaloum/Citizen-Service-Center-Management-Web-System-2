@@ -11,6 +11,8 @@ openpyxl>=3.1,<4
 reportlab>=4.2,<5
 arabic-reshaper>=3.0,<4
 python-bidi>=0.6,<1
+# Machine translation (apps/translation): the free Google endpoint, MyMemory as fallback
+requests>=2.32,<3
 
 # Development
 pytest>=8.3,<9

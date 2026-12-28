@@ -50,7 +50,9 @@ class BrowseDepartmentsTests(DepartmentTestCase):
     def test_department_page_lists_members_and_actions(self):
         data = self.client.get(self.detail_url(self.municipality)).json()["data"]["department"]
         self.assertEqual([e["id"] for e in data["employees"]], [self.employee.id])
-        self.assertEqual(data["actions"], ["EDIT", "SUSPEND", "ADD_MANAGER", "REMOVE_MANAGER"])
+        self.assertEqual(
+            data["actions"], ["EDIT", "SUSPEND", "ADD_MANAGER", "SCHEDULE_CLOSURE", "NOTICE", "REMOVE_MANAGER"]
+        )
 
     def test_only_the_system_administrator_manages_departments(self):
         for user in (self.manager, self.employee):
@@ -69,6 +71,17 @@ class CreateDepartmentTests(DepartmentTestCase):
         department = response.json()["data"]["department"]
         self.assertEqual((department["status"], department["has_managers"]), ("ACTIVE", False))
         self.assertTrue(ActivityLog.objects.filter(action="DEPARTMENT_CREATED", entity_id=department["id"]).exists())
+
+    def test_icon_is_chosen_from_the_set_and_defaults_to_general(self):
+        response = self.client.post(
+            self.url, {"name": "Health", "authority": "Ministry", "icon": "health"}, format="json"
+        )
+        self.assertEqual(response.json()["data"]["department"]["icon"], "health")
+        response = self.client.post(self.url, {"name": "Other", "authority": "Ministry"}, format="json")
+        self.assertEqual(response.json()["data"]["department"]["icon"], "general")
+        response = self.client.post(self.url, {"name": "Bad", "authority": "x", "icon": "rocket"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("icon", response.json()["error"]["details"])
 
     def test_4a_missing_fields(self):
         response = self.client.post(self.url, {"description": "x"}, format="json")
@@ -89,7 +102,11 @@ class EditDepartmentTests(DepartmentTestCase):
         self.assertEqual(response.json()["data"]["department"]["name"], "City Council")
         self.assertEqual(response.json()["data"]["department"]["managers"][0]["id"], self.manager.id)
         log = ActivityLog.objects.get(action="DEPARTMENT_UPDATED")
-        self.assertEqual((log.old_value, log.new_value), ({"name": "Municipality"}, {"name": "City Council"}))
+        # The English follows a new Arabic name (machine translation, the fake engine in tests).
+        self.assertEqual(
+            (log.old_value, log.new_value),
+            ({"name": "Municipality", "name_en": ""}, {"name": "City Council", "name_en": "EN:City Council"}),
+        )
 
     def test_4a_missing_fields(self):
         response = self.client.patch(self.detail_url(self.municipality), {"name": "", "authority": ""}, format="json")
@@ -97,6 +114,13 @@ class EditDepartmentTests(DepartmentTestCase):
         self.assertEqual(set(response.json()["error"]["details"]), {"name", "authority"})
         self.municipality.refresh_from_db()
         self.assertEqual(self.municipality.name, "Municipality")
+
+    def test_icon_can_be_changed_and_reaches_the_public_catalog(self):
+        self.client.patch(self.detail_url(self.municipality), {"icon": "housing"}, format="json")
+        log = ActivityLog.objects.get(action="DEPARTMENT_UPDATED")
+        self.assertEqual((log.old_value, log.new_value), ({"icon": "general"}, {"icon": "housing"}))
+        catalog = APIClient().get(reverse("catalog-departments")).json()["data"]["departments"]
+        self.assertEqual({d["name"]: d["icon"] for d in catalog}["Municipality"], "housing")
 
     def test_4b_name_of_another_department(self):
         response = self.client.patch(self.detail_url(self.municipality), {"name": "traffic"}, format="json")

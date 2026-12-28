@@ -1,8 +1,8 @@
-import AttachFileRounded from "@mui/icons-material/AttachFileRounded";
-import CheckCircleRounded from "@mui/icons-material/CheckCircleRounded";
-import DeleteOutlineRounded from "@mui/icons-material/DeleteOutlineRounded";
-import OpenInNewRounded from "@mui/icons-material/OpenInNewRounded";
-import UploadFileRounded from "@mui/icons-material/UploadFileRounded";
+import AttachFileRounded from "@mui/icons-material/AttachFileOutlined";
+import CheckCircleRounded from "@mui/icons-material/CheckCircleOutlined";
+import DeleteOutlineRounded from "@mui/icons-material/DeleteOutlineOutlined";
+import OpenInNewRounded from "@mui/icons-material/OpenInNewOutlined";
+import UploadFileRounded from "@mui/icons-material/UploadFileOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
@@ -21,6 +21,8 @@ import { acceptOf, fileProblem } from "@/features/my-requests/files";
 import { answerText, useMoney } from "@/features/my-requests/format";
 import { formatDateTime } from "@/lib/format";
 import { openProtected } from "@/lib/open-file";
+import { tx } from "@/lib/data-text";
+import { EagleLoader } from "@/components/eagle/EagleLoader";
 
 /** A titled card, as on the employee's request page. */
 export function Section({
@@ -58,8 +60,8 @@ export function Section({
 
 export function PageLoader() {
   return (
-    <Box role="status" sx={{ py: 10, display: "grid", placeItems: "center" }}>
-      <CircularProgress size={32} />
+    <Box sx={{ py: 10, display: "grid", placeItems: "center" }}>
+      <EagleLoader size={88} />
     </Box>
   );
 }
@@ -67,7 +69,9 @@ export function PageLoader() {
 export function AnswersList({ answers }: { answers: FormAnswer[] }) {
   const { t } = useTranslation("requests");
   if (!answers.length) return <Typography color="text.secondary">{t("form.noFields")}</Typography>;
-  return <InfoList items={answers.map((answer) => ({ label: answer.label, value: answerText(answer) }))} />;
+  return (
+    <InfoList items={answers.map((answer) => ({ label: tx(answer, "label"), value: answerText(answer) }))} />
+  );
 }
 
 /** FR-REQ-03: the fee, each stamp and the total of the request's version. */
@@ -85,7 +89,7 @@ export function CostBreakdown({ cost }: { cost: RequestCost }) {
     <Box>
       {line(t("review.fee"), cost.fee)}
       {cost.stamps.map((stamp) =>
-        line(t("review.stamp", { name: stamp.name, quantity: stamp.quantity }), stamp.price * stamp.quantity),
+        line(t("review.stamp", { name: tx(stamp), quantity: stamp.quantity }), stamp.price * stamp.quantity),
       )}
       {cost.stamps.length > 1 && line(t("review.stampsTotal"), cost.stamp_value)}
       <Divider sx={{ my: 0.5 }} />
@@ -154,7 +158,7 @@ export function FileSlot({
       sx={{
         p: 2,
         border: 1,
-        borderRadius: 2,
+        borderRadius: 1,
         borderColor: message ? "error.main" : uploaded ? "primary.light" : "divider",
         bgcolor: uploaded ? "sage.soft" : "transparent",
       }}

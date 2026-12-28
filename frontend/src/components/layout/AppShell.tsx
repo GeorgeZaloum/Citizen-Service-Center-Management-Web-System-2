@@ -1,21 +1,21 @@
-import MenuRounded from "@mui/icons-material/MenuRounded";
+import MenuRounded from "@mui/icons-material/MenuOutlined";
 import AppBar from "@mui/material/AppBar";
-import BottomNavigation from "@mui/material/BottomNavigation";
-import BottomNavigationAction from "@mui/material/BottomNavigationAction";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
-import Paper from "@mui/material/Paper";
 import { alpha, useTheme } from "@mui/material/styles";
 import Toolbar from "@mui/material/Toolbar";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink, Outlet, ScrollRestoration, matchPath, useLocation } from "react-router-dom";
 
+import { useColorArea } from "@/app/theme/ColorModeProvider";
+import { LanguageSwitch } from "@/components/common/LanguageSwitch";
 import { Logo } from "@/components/common/Logo";
 import { isManager, useCurrentUser } from "@/features/auth";
 
 import { AccountMenu } from "./AccountMenu";
+import { BottomNav } from "./BottomNav";
 import { NAVIGATION } from "./navigation";
 import { NotificationBell } from "./NotificationBell";
 import { Sidebar } from "./Sidebar";
@@ -37,6 +37,8 @@ export function AppShell() {
   const { t } = useTranslation();
   const theme = useTheme();
   const user = useCurrentUser();
+  // Citizens stay in the public look; the staff dashboards are light by default.
+  useColorArea(user?.role === "CITIZEN" ? "public" : "staff");
   const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -75,12 +77,18 @@ export function AppShell() {
           color="inherit"
           elevation={0}
           sx={{
-            bgcolor: alpha(theme.palette.background.paper, 0.92),
-            backdropFilter: "blur(8px)",
+            bgcolor: alpha(theme.palette.background.paper, 0.9),
+            backdropFilter: "saturate(1.4) blur(10px)",
             borderBottom: `1px solid ${theme.palette.divider}`,
           }}
         >
-          <Toolbar sx={{ minHeight: theme.layout.topBarHeight, gap: 1 }}>
+          <Toolbar
+            sx={{
+              minHeight: `${theme.layout.topBarHeight}px !important`,
+              gap: 0.75,
+              px: { xs: 1.5, sm: 2.5 },
+            }}
+          >
             {manager && (
               <IconButton
                 edge="start"
@@ -91,33 +99,78 @@ export function AppShell() {
                 <MenuRounded />
               </IconButton>
             )}
-            <Box sx={{ display: manager ? { xs: "flex", md: "none" } : "flex", minWidth: 0 }}>
-              <Logo size={34} withText={!manager} />
+            <Box
+              component={NavLink}
+              to="/"
+              aria-label={t("nav.website")}
+              sx={{
+                display: manager ? { xs: "flex", md: "none" } : "flex",
+                minWidth: 0,
+                textDecoration: "none",
+              }}
+            >
+              <Logo size={34} withText={!manager} compact={!manager} />
             </Box>
             {!manager && (
               <Box
                 component="nav"
                 aria-label={t("nav.mainNavigation")}
-                sx={{ display: { xs: "none", md: "flex" }, gap: 0.5, ml: 3 }}
+                sx={{
+                  display: { xs: "none", md: "flex" },
+                  alignSelf: "stretch",
+                  gap: { md: 0, lg: 0.5 },
+                  ml: { md: 1.5, lg: 3 },
+                }}
               >
-                {items.map((item, index) => (
-                  <Button
-                    key={item.to}
-                    component={NavLink}
-                    to={item.to}
-                    end={item.end}
-                    color={index === activeIndex ? "primary" : "inherit"}
-                    aria-current={index === activeIndex ? "page" : undefined}
-                    sx={{ fontWeight: index === activeIndex ? 700 : 500 }}
-                  >
-                    {t(item.labelKey)}
-                  </Button>
-                ))}
+                {items.map((item, index) => {
+                  const active = index === activeIndex;
+                  return (
+                    <Button
+                      key={item.to}
+                      component={NavLink}
+                      to={item.to}
+                      end={item.end}
+                      color="inherit"
+                      aria-current={active ? "page" : undefined}
+                      sx={{
+                        position: "relative",
+                        borderRadius: 0,
+                        px: { md: 1, lg: 1.5 },
+                        minWidth: 0,
+                        whiteSpace: "nowrap",
+                        fontWeight: active ? 700 : 500,
+                        color: active ? "text.primary" : "text.secondary",
+                        "&:hover": { bgcolor: "transparent", color: "text.primary" },
+                        "&::after": {
+                          content: '""',
+                          position: "absolute",
+                          insetInline: 12,
+                          bottom: 0,
+                          height: 2,
+                          borderRadius: 2,
+                          bgcolor: active ? "gold.main" : "transparent",
+                        },
+                      }}
+                    >
+                      {t(item.labelKey)}
+                    </Button>
+                  );
+                })}
               </Box>
             )}
             <Box sx={{ flex: 1 }} />
             <NotificationBell />
+            <LanguageSwitch />
             <ThemeToggle />
+            <Box
+              sx={{
+                width: "1px",
+                height: 28,
+                bgcolor: "divider",
+                mx: 0.75,
+                display: { xs: "none", sm: "block" },
+              }}
+            />
             <AccountMenu />
           </Toolbar>
         </AppBar>
@@ -131,15 +184,12 @@ export function AppShell() {
             width: "100%",
             maxWidth: theme.layout.contentMaxWidth,
             mx: "auto",
-            px: { xs: 2, sm: 3, md: 4 },
-            pt: { xs: 3, md: 4 },
+            px: { xs: 2, sm: 3, md: 4, lg: 5 },
+            pt: { xs: 2.5, md: 3.5 },
             pb: { xs: manager ? 4 : `${theme.layout.bottomNavHeight + 24}px`, md: 6 },
             outline: "none",
-            animation: "csc-fade-in 250ms ease-out",
-            "@keyframes csc-fade-in": {
-              from: { opacity: 0.85, transform: "translateY(4px)" },
-              to: { opacity: 1, transform: "none" },
-            },
+            animation: "csc-fade-in 200ms ease-out",
+            "@keyframes csc-fade-in": { from: { opacity: 0.6 }, to: { opacity: 1 } },
           }}
           key={pathname}
         >
@@ -150,36 +200,7 @@ export function AppShell() {
         <ScrollRestoration getKey={(location) => location.pathname} />
       </Box>
 
-      {!manager && (
-        <Paper
-          component="nav"
-          aria-label={t("nav.mainNavigation")}
-          sx={{
-            display: { xs: "block", md: "none" },
-            position: "fixed",
-            insetInline: 0,
-            bottom: 0,
-            zIndex: theme.zIndex.appBar,
-            borderTop: `1px solid ${theme.palette.divider}`,
-            borderRadius: 0,
-          }}
-        >
-          <BottomNavigation showLabels value={activeIndex} sx={{ height: theme.layout.bottomNavHeight }}>
-            {items.map((item) => {
-              const Icon = item.icon;
-              return (
-                <BottomNavigationAction
-                  key={item.to}
-                  component={NavLink}
-                  to={item.to}
-                  label={t(item.labelKey)}
-                  icon={<Icon />}
-                />
-              );
-            })}
-          </BottomNavigation>
-        </Paper>
-      )}
+      {!manager && <BottomNav role={user.role} />}
     </Box>
   );
 }

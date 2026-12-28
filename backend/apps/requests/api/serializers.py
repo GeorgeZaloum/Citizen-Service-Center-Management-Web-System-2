@@ -38,7 +38,9 @@ class RequestSerializer(PaymentStateMixin, serializers.ModelSerializer):
     """A row of the department's requests list, oldest first (FR-PRC-01, FR-PRC-09, FR-PRC-11)."""
 
     service_name = serializers.CharField(source="service.name", read_only=True)
+    service_name_en = serializers.CharField(source="service.name_en", read_only=True)
     department_name = serializers.CharField(source="department.name", read_only=True)
+    department_name_en = serializers.CharField(source="department.name_en", read_only=True)
     citizen_name = serializers.CharField(source="citizen.full_name", read_only=True)
     assigned_to = PersonSerializer(read_only=True, allow_null=True)
     is_overdue = serializers.BooleanField(read_only=True)
@@ -51,7 +53,9 @@ class RequestSerializer(PaymentStateMixin, serializers.ModelSerializer):
             "reference_number",
             "status",
             "service_name",
+            "service_name_en",
             "department_name",
+            "department_name_en",
             "citizen_name",
             "assigned_to",
             "amount_due",
@@ -97,6 +101,7 @@ class InternalNoteSerializer(serializers.ModelSerializer):
 
 class FormAnswerSerializer(serializers.Serializer):
     label = serializers.CharField()
+    label_en = serializers.CharField(allow_blank=True, default="")
     field_type = serializers.CharField()
     value = serializers.JSONField(allow_null=True)
 
@@ -158,7 +163,9 @@ class CitizenRequestSerializer(PaymentStateMixin, serializers.ModelSerializer):
     """FR-REQ-07: a row of the citizen's own requests and drafts."""
 
     service_name = serializers.CharField(source="service.name", read_only=True)
+    service_name_en = serializers.CharField(source="service.name_en", read_only=True)
     department_name = serializers.CharField(source="department.name", read_only=True)
+    department_name_en = serializers.CharField(source="department.name_en", read_only=True)
 
     class Meta:
         model = Request
@@ -168,7 +175,9 @@ class CitizenRequestSerializer(PaymentStateMixin, serializers.ModelSerializer):
             "status",
             "service_id",
             "service_name",
+            "service_name_en",
             "department_name",
+            "department_name_en",
             "amount_due",
             "payment_state",
             "created_at",
@@ -184,6 +193,8 @@ class CitizenFormAnswerSerializer(FormAnswerSerializer):
     is_required = serializers.BooleanField()
     help_text = serializers.CharField(allow_blank=True)
     options = serializers.ListField(child=serializers.CharField(), help_text="Drop-down list only.")
+    help_text_en = serializers.CharField(allow_blank=True, default="")
+    options_en = serializers.ListField(child=serializers.CharField(allow_blank=True), default=list)
 
 
 class RequirementSerializer(serializers.Serializer):
@@ -192,6 +203,8 @@ class RequirementSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField()
     description = serializers.CharField()
+    name_en = serializers.CharField(allow_blank=True, default="")
+    description_en = serializers.CharField(allow_blank=True, default="")
     allowed_types = serializers.ListField(child=serializers.CharField())
     max_size_mb = serializers.IntegerField()
     is_required = serializers.BooleanField()
@@ -201,6 +214,7 @@ class RequirementSerializer(serializers.Serializer):
 class StampLineSerializer(serializers.Serializer):
     code = serializers.CharField()
     name = serializers.CharField()
+    name_en = serializers.CharField(allow_blank=True, default="")
     price = serializers.IntegerField()
     quantity = serializers.IntegerField()
 
@@ -314,6 +328,7 @@ class TrackingSerializer(PaymentStateMixin, serializers.ModelSerializer):
     """FR-TRK-01: the current state of the citizen's request and what is required of them now."""
 
     service_name = serializers.CharField(source="service.name", read_only=True)
+    service_name_en = serializers.CharField(source="service.name_en", read_only=True)
     actions = serializers.SerializerMethodField()
 
     class Meta:
@@ -322,6 +337,7 @@ class TrackingSerializer(PaymentStateMixin, serializers.ModelSerializer):
             "id",
             "reference_number",
             "service_name",
+            "service_name_en",
             "status",
             "submitted_at",
             "due_at",
@@ -354,18 +370,13 @@ class TimelineSerializer(serializers.Serializer):
 
 # ---------------------------------------------------------------------- input
 class RequestListQuerySerializer(serializers.Serializer):
-    status = serializers.ChoiceField(choices=Request.STATUS_CHOICES, required=False)
+    """Status, employee and department are column filters (REQUEST_COLUMNS), several values allowed."""
+
     search = serializers.CharField(
         required=False, max_length=150, help_text="Reference number, applicant name or service name."
     )
     assigned_to_me = serializers.BooleanField(required=False)
-    assigned_to = serializers.IntegerField(required=False, help_text="An employee, for following the department.")
     unassigned = serializers.BooleanField(required=False)
-    department = serializers.IntegerField(required=False, help_text="System Administrator: one department.")
-
-
-class CitizenRequestListQuerySerializer(serializers.Serializer):
-    status = serializers.ChoiceField(choices=Request.STATUS_CHOICES, required=False)
 
 
 class TrackQuerySerializer(serializers.Serializer):

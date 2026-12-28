@@ -8,10 +8,10 @@ from apps.feedback.repositories import ComplaintRepository
 from apps.feedback.selectors import (
     active_complaint,
     can_handle,
-    citizen_complaints,
     complaint_subjects,
-    complaints_visible_to,
     department_managers,
+    get_citizen_complaint,
+    get_visible_complaint,
     system_admins,
 )
 from apps.notifications.models import Notification
@@ -134,7 +134,7 @@ class ComplaintService:
     # ------------------------------------------------------------------ UC-57 the citizen's complaints
     @staticmethod
     def get_own_or_404(*, citizen, complaint_id, ip=None) -> Complaint:
-        complaint = citizen_complaints(citizen).filter(id=complaint_id).first()
+        complaint = get_citizen_complaint(citizen, complaint_id)
         if complaint is not None:
             return complaint
         ComplaintService._record_if_exists(citizen, complaint_id, "complaint of another citizen", ip)
@@ -144,7 +144,7 @@ class ComplaintService:
     @staticmethod
     def get_visible_or_404(*, actor, complaint_id, ip=None) -> Complaint:
         """UC-58 2a: the subject of a complaint, or a manager of another department, gets "not found"."""
-        complaint = complaints_visible_to(actor).filter(id=complaint_id).first()
+        complaint = get_visible_complaint(actor, complaint_id)
         if complaint is not None:
             return complaint
         ComplaintService._record_if_exists(actor, complaint_id, "complaint outside scope", ip)

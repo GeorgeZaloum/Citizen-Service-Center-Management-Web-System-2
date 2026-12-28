@@ -2,6 +2,7 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.feedback.models import Complaint, Rating
+from apps.feedback.selectors import complaint_timeline
 
 
 # ---------------------------------------------------------------------- ratings (UC-55)
@@ -36,6 +37,7 @@ class MyComplaintSerializer(serializers.ModelSerializer):
 
     reference_number = serializers.CharField(source="request.reference_number", read_only=True)
     service_name = serializers.CharField(source="request.service.name", read_only=True)
+    service_name_en = serializers.CharField(source="request.service.name_en", read_only=True)
 
     class Meta:
         model = Complaint
@@ -45,6 +47,7 @@ class MyComplaintSerializer(serializers.ModelSerializer):
             "request_id",
             "reference_number",
             "service_name",
+            "service_name_en",
             "subject_type",
             "status",
             "text",
@@ -76,7 +79,9 @@ class ComplaintOptionsSerializer(serializers.Serializer):
 class ComplaintRowSerializer(serializers.ModelSerializer):
     reference_number = serializers.CharField(source="request.reference_number", read_only=True)
     service_name = serializers.CharField(source="request.service.name", read_only=True)
+    service_name_en = serializers.CharField(source="request.service.name_en", read_only=True)
     department_name = serializers.CharField(source="department.name", read_only=True)
+    department_name_en = serializers.CharField(source="department.name_en", read_only=True)
     citizen_name = serializers.CharField(source="citizen.full_name", read_only=True)
     subject_name = serializers.SerializerMethodField()
 
@@ -88,8 +93,10 @@ class ComplaintRowSerializer(serializers.ModelSerializer):
             "request_id",
             "reference_number",
             "service_name",
+            "service_name_en",
             "department_id",
             "department_name",
+            "department_name_en",
             "citizen_name",
             "subject_type",
             "subject_name",
@@ -154,7 +161,7 @@ class ComplaintDetailSerializer(ComplaintRowSerializer):
     def get_request(self, obj):
         request = obj.request
         rating = getattr(request, "rating", None) if hasattr(request, "rating") else None
-        changes = request.status_changes.select_related("changed_by").order_by("created_at", "id")
+        changes = complaint_timeline(request)
         return {
             "id": request.id,
             "reference_number": request.reference_number,
@@ -178,15 +185,10 @@ class ComplaintDetailSerializer(ComplaintRowSerializer):
 
 
 class ComplaintQuerySerializer(serializers.Serializer):
-    status = serializers.ChoiceField(choices=Complaint.STATUS_CHOICES, required=False)
-    subject_type = serializers.ChoiceField(choices=Complaint.SUBJECT_CHOICES, required=False)
-    routed_to = serializers.ChoiceField(choices=Complaint.LEVEL_CHOICES, required=False)
+    """Status, subject and level are column filters (COMPLAINT_COLUMNS)."""
+
     department = serializers.IntegerField(required=False, min_value=1, help_text="System Administrator only.")
     search = serializers.CharField(required=False, allow_blank=True, max_length=100)
-
-
-class MyComplaintQuerySerializer(serializers.Serializer):
-    status = serializers.ChoiceField(choices=Complaint.STATUS_CHOICES, required=False)
 
 
 class OpenByDepartmentSerializer(serializers.Serializer):

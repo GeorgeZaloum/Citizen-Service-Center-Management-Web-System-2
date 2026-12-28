@@ -25,6 +25,7 @@ import { useServerErrors } from "@/hooks/use-server-errors";
 import { formatDate } from "@/lib/format";
 import { emailField, phoneField } from "@/lib/schemas";
 import { toast } from "@/lib/toast";
+import { tx } from "@/lib/data-text";
 
 /** UC-08: email and phone are editable; name, national ID, role, department and ID images are fixed. */
 export default function ProfilePage() {
@@ -95,7 +96,7 @@ export default function ProfilePage() {
                   },
                   {
                     label: t("fields.department"),
-                    value: user.department?.name ?? t("account.noDepartment"),
+                    value: tx(user.department) || t("account.noDepartment"),
                   },
                   {
                     label: t("fields.status"),

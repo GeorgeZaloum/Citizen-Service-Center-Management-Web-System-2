@@ -14,6 +14,17 @@ class Notification(models.Model):
     EVENT_REQUEST_OVERDUE = "REQUEST_OVERDUE"
     EVENT_COMPLAINT_RECEIVED = "COMPLAINT_RECEIVED"
     EVENT_COMPLAINT_CLOSED = "COMPLAINT_CLOSED"
+    # Professor's additions (2026-12-07).
+    EVENT_REQUEST_DUE_SOON = "REQUEST_DUE_SOON"
+    EVENT_REQUEST_ESCALATED = "REQUEST_ESCALATED"
+    EVENT_DEPARTMENT_CLOSING = "DEPARTMENT_CLOSING"
+    EVENT_DEPARTMENT_CLOSING_STAFF = "DEPARTMENT_CLOSING_STAFF"
+    EVENT_CLOSURE_REMINDER = "DEPARTMENT_CLOSURE_REMINDER"
+    EVENT_CLOSURE_CANCELLED = "DEPARTMENT_CLOSURE_CANCELLED"
+    EVENT_DEPARTMENT_CLOSED = "DEPARTMENT_CLOSED"
+    EVENT_MONTHLY_ARCHIVE_DONE = "MONTHLY_ARCHIVE_DONE"
+    EVENT_MONTHLY_ARCHIVE_FAILED = "MONTHLY_ARCHIVE_FAILED"
+    EVENT_STAMP_TYPE_CHANGED = "STAMP_TYPE_CHANGED"
 
     EVENT_CHOICES = [
         (EVENT_REQUEST_SUBMITTED, "Request submitted"),
@@ -26,6 +37,16 @@ class Notification(models.Model):
         (EVENT_REQUEST_OVERDUE, "Request overdue"),
         (EVENT_COMPLAINT_RECEIVED, "Complaint received"),
         (EVENT_COMPLAINT_CLOSED, "Complaint closed"),
+        (EVENT_REQUEST_DUE_SOON, "Request due soon"),
+        (EVENT_REQUEST_ESCALATED, "Overdue request escalated"),
+        (EVENT_DEPARTMENT_CLOSING, "Department closing (citizen)"),
+        (EVENT_DEPARTMENT_CLOSING_STAFF, "Department closing (staff)"),
+        (EVENT_CLOSURE_REMINDER, "Department closure reminder"),
+        (EVENT_CLOSURE_CANCELLED, "Department closure cancelled"),
+        (EVENT_DEPARTMENT_CLOSED, "Department closed"),
+        (EVENT_MONTHLY_ARCHIVE_DONE, "Monthly archive completed"),
+        (EVENT_MONTHLY_ARCHIVE_FAILED, "Monthly archive failed"),
+        (EVENT_STAMP_TYPE_CHANGED, "Stamp price changed"),
     ]
 
     EMAIL_NOT_SENT = "NOT_SENT"

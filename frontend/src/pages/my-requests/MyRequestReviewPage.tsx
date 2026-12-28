@@ -1,8 +1,7 @@
-import ArrowForwardRounded from "@mui/icons-material/ArrowForwardRounded";
-import CheckCircleRounded from "@mui/icons-material/CheckCircleRounded";
-import EditRounded from "@mui/icons-material/EditRounded";
-import PaymentRounded from "@mui/icons-material/PaymentRounded";
-import SendRounded from "@mui/icons-material/SendRounded";
+import CheckCircleRounded from "@mui/icons-material/CheckCircleOutlined";
+import EditRounded from "@mui/icons-material/EditOutlined";
+import PaymentRounded from "@mui/icons-material/PaymentOutlined";
+import SendRounded from "@mui/icons-material/SendOutlined";
 import Alert from "@mui/material/Alert";
 import AlertTitle from "@mui/material/AlertTitle";
 import Box from "@mui/material/Box";
@@ -15,6 +14,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link as RouterLink, Navigate, useParams } from "react-router-dom";
 
+import { BackArrow } from "@/components/common/ForwardArrow";
 import type { CitizenRequestDetail } from "@/api/contracts";
 import { ApiError } from "@/api/errors";
 import { ErrorState } from "@/components/common/ErrorState";
@@ -24,6 +24,7 @@ import { useMyRequest, useSubmitRequest } from "@/features/my-requests/hooks";
 import { useStartCheckout } from "@/features/payments/hooks";
 import { errorMessage } from "@/lib/error-messages";
 import { toast } from "@/lib/toast";
+import { tx } from "@/lib/data-text";
 
 import { AnswersList, CostBreakdown, FileSlot, PageLoader, Section } from "./RequestParts";
 
@@ -93,7 +94,7 @@ function Review({
         description={t("review.subtitle")}
         breadcrumbs={[
           { label: t("nav.myRequests"), to: "/citizen/requests" },
-          { label: t("form.title", { service: request.service_name }), to: editPath },
+          { label: t("form.title", { service: tx(request, "service_name") }), to: editPath },
           { label: t("review.title") },
         ]}
       />
@@ -109,10 +110,10 @@ function Review({
             {t("review.missingBody")}
             <Box component="ul" sx={{ m: 0, mt: 1, pl: 2.5 }}>
               {missingFields.map((field) => (
-                <li key={`f${field.field_id}`}>{t("review.missingField", { label: field.label })}</li>
+                <li key={`f${field.field_id}`}>{t("review.missingField", { label: tx(field, "label") })}</li>
               ))}
               {missingDocuments.map((item) => (
-                <li key={`d${item.id}`}>{t("review.missingDocument", { name: item.name })}</li>
+                <li key={`d${item.id}`}>{t("review.missingDocument", { name: tx(item) })}</li>
               ))}
             </Box>
           </Alert>
@@ -130,7 +131,7 @@ function Review({
                 return (
                   <FileSlot
                     key={requirement.id}
-                    name={requirement.name}
+                    name={tx(requirement)}
                     required={requirement.is_required}
                     allowedTypes={requirement.allowed_types}
                     maxSizeMb={requirement.max_size_mb}
@@ -159,7 +160,7 @@ function Review({
           >
             {submit.isPending ? t("review.submitting") : t("review.submit")}
           </Button>
-          <Button size="large" component={RouterLink} to={editPath} startIcon={<ArrowForwardRounded />}>
+          <Button size="large" component={RouterLink} to={editPath} startIcon={<BackArrow />}>
             {t("review.backToEdit")}
           </Button>
         </Stack>
@@ -191,7 +192,7 @@ function Submitted({ request }: { request: CitizenRequestDetail }) {
           {request.reference_number}
         </Typography>
         <Typography sx={{ mb: 3 }}>
-          {t("review.submittedBody", { department: request.department_name })}
+          {t("review.submittedBody", { department: tx(request, "department_name") })}
         </Typography>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} justifyContent="center">
           {request.actions.includes("PAY") && (

@@ -1,4 +1,4 @@
-import BrokenImageRounded from "@mui/icons-material/BrokenImageRounded";
+import BrokenImageRounded from "@mui/icons-material/BrokenImageOutlined";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Dialog from "@mui/material/Dialog";

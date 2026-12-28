@@ -10,9 +10,11 @@ import type {
 import { rememberCsrfToken } from "@/api/csrf";
 import { ENDPOINTS } from "@/api/endpoints";
 import { api } from "@/api/http-client";
+import { IS_APP, setAppToken } from "@/app/native/app-target";
 
 /** GET /auth/csrf/: sets the csrftoken cookie. Called on start-up and after login and logout. */
 export async function fetchCsrfToken(): Promise<string> {
+  if (IS_APP) return ""; // the app authenticates with its token, not cookies
   const envelope = await api.get<{ csrf_token: string }>(ENDPOINTS.csrf);
   rememberCsrfToken(envelope.data.csrf_token);
   return envelope.data.csrf_token;
@@ -30,6 +32,13 @@ export async function register(input: RegisterRequest): Promise<User> {
 
 /** UC-02: Django rotates the CSRF token on login, so it is fetched again right after. */
 export async function login(input: LoginRequest): Promise<CurrentUser> {
+  if (IS_APP) {
+    const mobile = await api.post<{ token: string; user: CurrentUser }>(ENDPOINTS.mobileLogin, input, {
+      skipSessionExpiry: true,
+    });
+    setAppToken(mobile.data.token);
+    return mobile.data.user;
+  }
   const envelope = await api.post<{ user: CurrentUser }>(ENDPOINTS.login, input, { skipSessionExpiry: true });
   await fetchCsrfToken();
   return envelope.data.user;
@@ -37,6 +46,14 @@ export async function login(input: LoginRequest): Promise<CurrentUser> {
 
 /** UC-06 */
 export async function logout(): Promise<void> {
+  if (IS_APP) {
+    try {
+      await api.post<null>(ENDPOINTS.mobileLogout, undefined, { skipSessionExpiry: true });
+    } finally {
+      setAppToken(null);
+    }
+    return;
+  }
   await api.post<null>(ENDPOINTS.logout, undefined, { skipSessionExpiry: true });
 }
 

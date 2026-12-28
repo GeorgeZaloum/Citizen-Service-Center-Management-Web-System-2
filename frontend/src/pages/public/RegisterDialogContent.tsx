@@ -18,6 +18,7 @@ import { ImageUpload } from "@/components/form/ImageUpload";
 import { PasswordField } from "@/components/form/PasswordField";
 import { useRegister } from "@/features/auth";
 import { useServerErrors } from "@/hooks/use-server-errors";
+import { joinList } from "@/lib/format";
 import {
   emailField,
   idImageField,
@@ -150,7 +151,7 @@ export function RegisterDialogContent({
           {existing && (
             <Alert severity="warning" sx={{ mb: 3 }} role="alert">
               <AlertTitle>{t("auth.accountExists")}</AlertTitle>
-              {existing.map((field) => t(`auth.accountExistsFields.${field}`)).join("، ")}.{" "}
+              {joinList(existing.map((field) => t(`auth.accountExistsFields.${field}`)))}.{" "}
               {t("auth.accountExistsHint")}{" "}
               <Link component="button" type="button" onClick={() => onLogin()} fontWeight={600}>
                 {tc("actions.login")}

@@ -13,6 +13,8 @@ import type {
   Revenue,
   ScopeParams,
   StalledRequest,
+  TrendParams,
+  Trends,
 } from "@/api/contracts";
 import { ENDPOINTS } from "@/api/endpoints";
 import { toApiError } from "@/api/errors";
@@ -37,6 +39,11 @@ export async function getStalled(
 
 export async function getRevenue(params: ScopeParams): Promise<Revenue> {
   return (await api.get<{ revenue: Revenue }>(ENDPOINTS.revenue, cleanParams(params))).data.revenue;
+}
+
+/** The line charts: the indicators per day, week or month of the period. */
+export async function getTrends(params: TrendParams): Promise<Trends> {
+  return (await api.get<{ trends: Trends }>(ENDPOINTS.trends, cleanParams(params))).data.trends;
 }
 
 // ---------------------------------------------------------------------- UC-64, UC-65

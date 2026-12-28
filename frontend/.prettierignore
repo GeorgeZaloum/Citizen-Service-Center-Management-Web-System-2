@@ -1,5 +1,8 @@
 dist
+dist-pwa
 node_modules
 coverage
 src/api/schema.d.ts
 package-lock.json
+dist-app
+android

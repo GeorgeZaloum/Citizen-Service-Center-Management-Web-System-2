@@ -1,19 +1,43 @@
 from .service_selectors import (
+    SERVICE_COLUMNS,
     catalog_departments,
+    catalog_featured_departments,
     catalog_services,
     count_department_services,
+    department_of_service,
     filter_services,
+    get_catalog_department,
+    get_catalog_guide_service,
     get_catalog_service,
     get_visible_service,
     services_visible_to,
 )
+from .stamp_type_selectors import (
+    active_stamp_types,
+    get_stamp_type_with_usage,
+    managers_of_services_using_stamp,
+    services_using_stamp,
+    stamp_types,
+    stamp_types_with_usage,
+)
 
 __all__ = [
+    "SERVICE_COLUMNS",
+    "active_stamp_types",
     "catalog_departments",
+    "catalog_featured_departments",
     "catalog_services",
     "count_department_services",
+    "department_of_service",
     "filter_services",
+    "get_catalog_department",
+    "get_catalog_guide_service",
     "get_catalog_service",
+    "get_stamp_type_with_usage",
     "get_visible_service",
+    "managers_of_services_using_stamp",
+    "services_using_stamp",
     "services_visible_to",
+    "stamp_types",
+    "stamp_types_with_usage",
 ]

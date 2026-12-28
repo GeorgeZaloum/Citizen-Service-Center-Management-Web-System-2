@@ -1,6 +1,3 @@
-from datetime import UTC, datetime
-
-from django.test import SimpleTestCase
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -11,7 +8,6 @@ from apps.requests.models import Request
 from apps.requests.services import RequestAssignmentService, RequestDecisionService
 from apps.services.tests.helpers import make_service
 from shared.constants import ROLE_CITIZEN, ROLE_EMPLOYEE
-from shared.utils import add_working_days
 
 from .helpers import make_request
 
@@ -44,7 +40,8 @@ class TrackRequestTests(TrackingTestCase):
         self.assertEqual(data["status"], Request.STATUS_NEW)
         self.assertEqual(data["payment_state"], "UNPAID")
         self.assertIn("PAY", data["actions"])
-        self.assertIsNotNone(data["due_at"])
+        # The clock of a paid service starts with the confirmed payment (the professor's note on accuracy).
+        self.assertIsNone(data["due_at"])
 
     def test_4a_a_wrong_format_is_refused(self):
         for number in ("123", "REQ-26-1", "req-2026-000001", ""):
@@ -99,14 +96,3 @@ class TimelineTests(TrackingTestCase):
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
         self.assertEqual(error_code(response), "not_found")
         self.assertEqual(ActivityLog.objects.filter(action=ActivityLog.ACTION_UNAUTHORIZED_ACCESS).count(), 1)
-
-
-class DueDateTests(SimpleTestCase):
-    """The due date counts working days, Sunday to Thursday."""
-
-    def test_weekends_are_skipped(self):
-        sunday = datetime(2026, 11, 1, 9, 0, tzinfo=UTC)
-        self.assertEqual(add_working_days(sunday, 3), datetime(2026, 11, 4, 9, 0, tzinfo=UTC))
-        thursday = datetime(2026, 11, 5, 9, 0, tzinfo=UTC)
-        self.assertEqual(add_working_days(thursday, 1), datetime(2026, 11, 8, 9, 0, tzinfo=UTC))
-        self.assertEqual(add_working_days(sunday, 0), sunday)

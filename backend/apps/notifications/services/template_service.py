@@ -4,10 +4,9 @@ from django.db import transaction
 
 from apps.audit.models import ActivityLog
 from apps.audit.services import AuditService
+from apps.notifications.models import ALLOWED_PLACEHOLDERS, DEFAULTS, SAMPLE_CONTEXT
 from apps.notifications.repositories import NotificationTemplateRepository
 from shared.exceptions import ResourceNotFound, ValidationFailed
-
-from .default_templates import ALLOWED_PLACEHOLDERS, DEFAULTS, SAMPLE_CONTEXT
 
 SUBJECT_MAX = 200
 BODY_MAX = 5000
@@ -29,6 +28,7 @@ class TemplateService:
             "is_default": row is None,
             "updated_at": row.updated_at if row else None,
             "preview": {"subject": fill(subject, SAMPLE_CONTEXT), "body": fill(body, SAMPLE_CONTEXT)},
+            "sample_values": {name: str(SAMPLE_CONTEXT[name]) for name in ALLOWED_PLACEHOLDERS[event]},
         }
 
     @staticmethod

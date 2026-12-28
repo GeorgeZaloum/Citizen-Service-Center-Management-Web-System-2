@@ -27,7 +27,19 @@ class SeedCommandTests(TestCase):
         )
         self.assertEqual(CenterSettings.objects.get().name, "مركز خدمة المواطن")
         stamps = dict(StampType.objects.values_list("code", "price"))
-        self.assertEqual(stamps, {"FISCAL": 3, "LOCAL": 1, "RED_CRESCENT": 2, "MARTYR": 2})
+        self.assertEqual(
+            stamps,
+            {
+                "FISCAL": 3,
+                "LOCAL": 1,
+                "RED_CRESCENT": 2,
+                "MILITARY_SUPPORT": 5,
+                "RECONSTRUCTION": 5,
+                "BAR_ASSOCIATION": 5,
+                "CONSULAR": 25,
+                "GENERAL_SECURITY": 10,
+            },
+        )
         admin = User.objects.get(email="admin@csc.test")
         self.assertEqual(admin.role, ROLE_SYSTEM_ADMIN)
         self.assertTrue(admin.check_password("Admin-Pass1"))

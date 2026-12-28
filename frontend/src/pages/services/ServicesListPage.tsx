@@ -1,4 +1,4 @@
-import AddRounded from "@mui/icons-material/AddRounded";
+import AddRounded from "@mui/icons-material/AddOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import MenuItem from "@mui/material/MenuItem";
@@ -21,6 +21,8 @@ import { costLabel, daysLabel } from "@/features/services/format";
 import { useServices } from "@/features/services/hooks";
 import { useDebounce } from "@/hooks/use-debounce";
 import { formatNumber } from "@/lib/format";
+import { tx } from "@/lib/data-text";
+import { useColumnFilters, useRememberFilters } from "@/hooks/use-column-filters";
 
 const STATUSES: ServiceStatus[] = ["DRAFT", "ACTIVE", "SUSPENDED"];
 
@@ -40,13 +42,16 @@ export default function ServicesListPage({ scope }: { scope: "manager" | "admin"
   const status = (params.get("status") as ServiceStatus) || undefined;
   const departmentId = Number(params.get("department")) || undefined;
   const departments = useDepartments({ page_size: 100 }, isAdmin);
+  const columnFilters = useColumnFilters("services");
   const services = useServices({
+    ...columnFilters.params,
     status,
     search: debouncedSearch || undefined,
     department_id: isAdmin ? departmentId : undefined,
     page: Number(params.get("page")) || 1,
     page_size: Number(params.get("page_size")) || 20,
   });
+  useRememberFilters("services", services.data?.filters, columnFilters.remember);
 
   const update = (changes: Record<string, string | number | undefined>, resetPage = true) => {
     const next = new URLSearchParams(params);
@@ -66,10 +71,11 @@ export default function ServicesListPage({ scope }: { scope: "manager" | "admin"
   const columns: Column<Service>[] = [
     {
       key: "name",
+      filterKey: "name",
       header: t("fields.name"),
       render: (row) => (
         <Box>
-          <Typography fontWeight={600}>{row.name}</Typography>
+          <Typography fontWeight={600}>{tx(row)}</Typography>
           <Typography variant="body2" color="text.secondary">
             {isAdmin ? row.department_name : daysLabel(t, row.completion_days)}
           </Typography>
@@ -78,6 +84,8 @@ export default function ServicesListPage({ scope }: { scope: "manager" | "admin"
     },
     {
       key: "status",
+      filterKey: "status",
+      choiceLabel: (value: string) => t(`serviceStatus.${value}`),
       header: t("fields.status"),
       render: (row) => (
         <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5, alignItems: "flex-start" }}>
@@ -93,6 +101,7 @@ export default function ServicesListPage({ scope }: { scope: "manager" | "admin"
     { key: "cost", header: t("catalog.cost"), hideOnMobile: true, render: (row) => costLabel(t, row) },
     {
       key: "version",
+      filterKey: "current_version",
       header: t("fields.version"),
       hideOnMobile: true,
       render: (row) => (row.current_version ? formatNumber(row.current_version) : t("builder.noVersion")),
@@ -122,6 +131,7 @@ export default function ServicesListPage({ scope }: { scope: "manager" | "admin"
         caption={t(isAdmin ? "builder.adminListTitle" : "builder.listTitle")}
         columns={columns}
         rows={services.data?.items}
+        {...columnFilters.tableProps(services.data?.filters)}
         getRowId={(row) => row.id}
         loading={services.isPending}
         error={services.isError ? services.error : undefined}
@@ -177,7 +187,7 @@ export default function ServicesListPage({ scope }: { scope: "manager" | "admin"
                 <MenuItem value="">{t("builder.allDepartments")}</MenuItem>
                 {departments.data?.items.map((department) => (
                   <MenuItem key={department.id} value={department.id}>
-                    {department.name}
+                    {tx(department)}
                   </MenuItem>
                 ))}
               </TextField>

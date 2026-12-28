@@ -3,6 +3,7 @@ import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
 
 import type { ServiceStamp } from "@/api/contracts";
+import { tx } from "@/lib/data-text";
 import { formatNumber } from "@/lib/format";
 
 import { StampImage } from "./StampImage";
@@ -20,10 +21,18 @@ export function ServiceStamps({ stamps, fee }: { stamps: ServiceStamp[]; fee: nu
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, mb: 2 }}>
           {stamps.map((stamp) => (
             <Box key={stamp.code} sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
-              <StampImage code={stamp.code} name={stamp.name} price={stamp.unit_price} width={56} />
+              <StampImage
+                code={stamp.code}
+                name={tx(stamp)}
+                price={stamp.unit_price}
+                width={56}
+                imageUrl={stamp.image_url}
+                color={stamp.color}
+                emblem={stamp.emblem}
+              />
               <Box>
                 <Typography fontWeight={600}>
-                  {t("stamps.count", { count: stamp.quantity, name: stamp.name })}
+                  {t("stamps.count", { count: stamp.quantity, name: tx(stamp) })}
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
                   {t("money.amount", { amount: formatNumber(stamp.total) })}

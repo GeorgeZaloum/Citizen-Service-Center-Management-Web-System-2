@@ -1,6 +1,8 @@
 from django.db import models
 from django.db.models.functions import Lower
 
+from apps.translation.services import TRANSLATION_STATUS_CHOICES
+
 
 class Service(models.Model):
     """A transaction a department offers (ERD `services`), built without code (FR-SRV-01 – 08).
@@ -28,6 +30,11 @@ class Service(models.Model):
     department = models.ForeignKey("departments.Department", on_delete=models.PROTECT, related_name="services")
     name = models.CharField(max_length=150)
     description = models.TextField()
+    # English, filled by machine translation when the Arabic is written and reviewed by the manager
+    # before publishing (apps/translation); covers the service, its fields and its attachments.
+    name_en = models.CharField(max_length=200, blank=True, default="")
+    description_en = models.TextField(blank=True, default="")
+    translation_status = models.CharField(max_length=10, choices=TRANSLATION_STATUS_CHOICES, default="MACHINE")
     completion_days = models.PositiveIntegerField()
     fee = models.PositiveIntegerField(default=0, help_text="New Syrian pounds; 0 only for a free service.")
     # The total of the service's stamps (ServiceStamp), kept up to date by ServiceService.

@@ -1,11 +1,10 @@
-import DoneAllRounded from "@mui/icons-material/DoneAllRounded";
-import NotificationsNoneRounded from "@mui/icons-material/NotificationsNoneRounded";
+import DoneAllRounded from "@mui/icons-material/DoneAllOutlined";
+import NotificationsNoneRounded from "@mui/icons-material/NotificationsNoneOutlined";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
@@ -30,6 +29,8 @@ import { useMarkAllRead, useNotifications, useOpenNotification } from "@/feature
 import { errorMessage } from "@/lib/error-messages";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { toast } from "@/lib/toast";
+import { tx } from "@/lib/data-text";
+import { EagleLoader } from "@/components/eagle/EagleLoader";
 
 const REQUEST_PATH: Record<Role, string> = {
   CITIZEN: "/citizen/requests",
@@ -77,8 +78,8 @@ export default function NotificationsPage() {
       {notifications.isError ? (
         <ErrorState error={notifications.error} onRetry={() => void notifications.refetch()} />
       ) : !data ? (
-        <Box role="status" sx={{ py: 10, display: "grid", placeItems: "center" }}>
-          <CircularProgress size={32} />
+        <Box sx={{ py: 10, display: "grid", placeItems: "center" }}>
+          <EagleLoader size={88} />
         </Box>
       ) : data.items.length === 0 ? (
         <EmptyState
@@ -164,7 +165,7 @@ function RelatedRequestInfo({ request }: { request: RelatedRequest }) {
         columns={1}
         items={[
           { label: t("reference"), value: <span dir="ltr">{request.reference_number}</span> },
-          { label: t("service"), value: request.service_name },
+          { label: t("service"), value: tx(request, "service_name") },
           { label: t("status"), value: <RequestStatusChip status={request.status ?? "NEW"} /> },
           { label: t("dueDate"), value: formatDate(request.due_at) },
           ...(request.days_overdue > 0

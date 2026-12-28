@@ -1,21 +1,15 @@
 from drf_spectacular.utils import extend_schema
 from rest_framework.views import APIView
 
-from apps.accounts.models import User
-from apps.audit.selectors import ACTION_TYPES, staff_of_department
+from apps.audit.selectors import ACTION_TYPES, ACTIVITY_LOG_COLUMNS, department_names, log_filter_options
 from apps.audit.services import ActivityLogQueryService
-from apps.departments.models import Department
 from shared.constants import ROLE_SYSTEM_ADMIN
-from shared.pagination import paginate
-from shared.permissions import IsAccountManager
+from shared.filters import filter_and_paginate
 from shared.responses import envelope, success_response
 from shared.utils import client_ip
 
+from .permissions import CanViewActivityLog
 from .serializers import ActivityLogFiltersSerializer, ActivityLogQuerySerializer, ActivityLogSerializer
-
-
-class CanViewActivityLog(IsAccountManager):
-    """FR-LOG-03 (Department Manager, own department) and FR-LOG-04 (System Administrator, everything)."""
 
 
 class ActivityLogListView(APIView):
@@ -27,17 +21,17 @@ class ActivityLogListView(APIView):
         tags=["activity-log"],
         operation_id="activity_logs_list",
         summary="UC-66, UC-67 Activity log entries within my scope, newest first, page by page",
-        parameters=[ActivityLogQuerySerializer],
+        parameters=[ActivityLogQuerySerializer, *ACTIVITY_LOG_COLUMNS.openapi_parameters()],
         responses={200: envelope("ActivityLogListResponse", {"entries": ActivityLogSerializer(many=True)}, True)},
     )
     def get(self, request):
         query = ActivityLogQuerySerializer(data=request.query_params)
         query.is_valid(raise_exception=True)
         queryset = ActivityLogQueryService.search(actor=request.user, **query.validated_data, ip=client_ip(request))
-        rows, meta = paginate(request, queryset)
+        rows, meta = filter_and_paginate(request, queryset, ACTIVITY_LOG_COLUMNS)
         context = {
             "show_ip": request.user.role == ROLE_SYSTEM_ADMIN,
-            "department_names": dict(Department.objects.values_list("id", "name")),
+            "department_names": department_names(),
         }
         return success_response(
             data={"entries": ActivityLogSerializer(rows, many=True, context=context).data},
@@ -55,15 +49,5 @@ class ActivityLogFiltersView(APIView):
         responses={200: envelope("ActivityLogFiltersResponse", {"filters": ActivityLogFiltersSerializer()})},
     )
     def get(self, request):
-        if request.user.role == ROLE_SYSTEM_ADMIN:
-            users = User.objects.order_by("full_name", "id")
-            departments = [{"id": d.id, "name": d.name} for d in Department.objects.order_by("name")]
-        else:
-            users = staff_of_department(request.user.department_id)
-            departments = None
-        filters = {
-            "actions": ACTION_TYPES,
-            "users": [{"id": u.id, "name": u.full_name, "role": u.role} for u in users],
-            "departments": departments,
-        }
+        filters = {"actions": ACTION_TYPES, **log_filter_options(request.user)}
         return success_response(data={"filters": ActivityLogFiltersSerializer(filters).data}, message="Filters")

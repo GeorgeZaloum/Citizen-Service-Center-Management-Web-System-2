@@ -1,7 +1,22 @@
 from django.db.models import Q, QuerySet
 
 from apps.accounts.models import User
-from shared.constants import ROLE_DEPT_MANAGER, ROLE_EMPLOYEE, ROLE_SYSTEM_ADMIN
+from shared.constants import ACCOUNT_STATUS_CHOICES, ROLE_CHOICES, ROLE_DEPT_MANAGER, ROLE_EMPLOYEE, ROLE_SYSTEM_ADMIN
+from shared.filters import ChoiceColumn, ColumnFilterSet, DateColumn, TextColumn
+
+USER_COLUMNS = ColumnFilterSet(
+    {
+        "full_name": TextColumn("full_name"),
+        "email": TextColumn("email"),
+        "phone": TextColumn("phone"),
+        "national_id": TextColumn("national_id"),
+        "job_title": TextColumn("job_title"),
+        "role": ChoiceColumn("role", ROLE_CHOICES),
+        "status": ChoiceColumn("status", ACCOUNT_STATUS_CHOICES),
+        "department_name": TextColumn("department__name"),
+        "created_at": DateColumn("created_at"),
+    }
+)
 
 
 def users_queryset() -> QuerySet[User]:
