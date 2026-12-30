@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 
 import { primitives } from "@/app/theme/tokens";
 import { EmblemSvg } from "@/components/eagle/EmblemSvg";
+import { useCenterSettings } from "@/features/center-settings/hooks";
+import { tx } from "@/lib/data-text";
 
 interface LogoProps {
   size?: number;
@@ -52,6 +54,8 @@ export function LogoMark({ size = 40, bare = false }: { size?: number; bare?: bo
 
 export function Logo({ size = 40, withText = true, subtitle, onVelvet = false, compact = false }: LogoProps) {
   const { t } = useTranslation();
+  // The name the administrator gave the center (UC-19).
+  const name = tx(useCenterSettings().data) || t("app.name");
   return (
     <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, minWidth: 0 }}>
       <LogoMark size={size} bare={onVelvet} />
@@ -75,14 +79,14 @@ export function Logo({ size = 40, withText = true, subtitle, onVelvet = false, c
               <>
                 {/* On a phone the short name, so it is never cut. */}
                 <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
-                  {t("app.name")}
+                  {name}
                 </Box>
                 <Box component="span" sx={{ display: { xs: "inline", sm: "none" } }}>
-                  {t("app.shortName")}
+                  {name === t("app.name") ? t("app.shortName") : name}
                 </Box>
               </>
             ) : (
-              t("app.name")
+              name
             )}
           </Typography>
           {subtitle && (

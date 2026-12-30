@@ -66,12 +66,14 @@ export const common = {
   },
   nativeApp: {
     serverTitle: "Server address",
-    serverBody: "Type the address of the computer that runs the service center on your network, as shown in the “app server” window on that computer.",
+    serverBody:
+      "Type the address of the computer that runs the service center on your network, as shown in the “app server” window on that computer.",
     serverLabel: "Address",
     serverHint: "For example 192.168.1.20 or 192.168.1.20:8000",
     connect: "Connect",
     connecting: "Connecting…",
-    cannotReach: "The server cannot be reached. Make sure the computer runs the server and the phone is on the same network.",
+    cannotReach:
+      "The server cannot be reached. Make sure the computer runs the server and the phone is on the same network.",
     unreachableNow: "The connection to the server {{server}} was lost.",
     retry: "Try again",
     changeServer: "Change the server address",

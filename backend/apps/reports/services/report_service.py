@@ -23,13 +23,20 @@ FORMATS = {
     FORMAT_EXCEL: ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ExcelWriter),
 }
 
-# The reports are read in the language of the interface; the file carries the same labels.
+# The screen shows the labels in the language of the interface; the exported file is in Arabic.
 TITLES = {
     TYPE_REQUESTS: "تقرير الطلبات",
     TYPE_PROCESSING_TIME: "تقرير زمن المعالجة",
     TYPE_PRODUCTIVITY: "تقرير إنتاجية الموظفين",
     TYPE_SATISFACTION: "تقرير الرضا والتقييمات",
     TYPE_REVENUE: "تقرير الإيرادات (مبالغ اختبارية)",
+}
+TITLES_EN = {
+    TYPE_REQUESTS: "Requests report",
+    TYPE_PROCESSING_TIME: "Processing time report",
+    TYPE_PRODUCTIVITY: "Employee productivity report",
+    TYPE_SATISFACTION: "Satisfaction and ratings report",
+    TYPE_REVENUE: "Revenue report (test amounts)",
 }
 STATUS_NAMES = {
     "NEW": "جديد",
@@ -42,56 +49,69 @@ STATUS_NAMES = {
     "REFUNDED": "مسترد",
 }
 
+STATUS_NAMES_EN = {
+    "NEW": "New",
+    "IN_PROGRESS": "In progress",
+    "AWAITING_DOCUMENTS": "Awaiting documents",
+    "COMPLETED": "Completed",
+    "REJECTED": "Rejected",
+    "CANCELLED": "Cancelled",
+}
 
-def _column(key, label, kind="text"):
-    return {"key": key, "label": label, "kind": kind}
+
+def _total(label, label_en, value):
+    return {"label": label, "label_en": label_en, "value": value}
+
+
+def _column(key, label, label_en, kind="text"):
+    return {"key": key, "label": label, "label_en": label_en, "kind": kind}
 
 
 COLUMNS = {
     TYPE_REQUESTS: [
-        _column("reference_number", "الرقم المرجعي"),
-        _column("service_name", "الخدمة"),
-        _column("department_name", "القسم"),
-        _column("status", "الحالة", "status"),
-        _column("employee_name", "الموظف"),
-        _column("submitted_at", "تاريخ التقديم", "datetime"),
-        _column("closed_at", "تاريخ الإغلاق", "datetime"),
+        _column("reference_number", "الرقم المرجعي", "Reference number"),
+        _column("service_name", "الخدمة", "Service"),
+        _column("department_name", "القسم", "Department"),
+        _column("status", "الحالة", "Status", "status"),
+        _column("employee_name", "الموظف", "Employee"),
+        _column("submitted_at", "تاريخ التقديم", "Submitted on", "datetime"),
+        _column("closed_at", "تاريخ الإغلاق", "Closed on", "datetime"),
     ],
     TYPE_PROCESSING_TIME: [
-        _column("reference_number", "الرقم المرجعي"),
-        _column("service_name", "الخدمة"),
-        _column("employee_name", "الموظف"),
-        _column("started_at", "بدء المعالجة", "datetime"),
-        _column("closed_at", "الإنجاز", "datetime"),
-        _column("hours", "المدة (ساعة)", "number"),
+        _column("reference_number", "الرقم المرجعي", "Reference number"),
+        _column("service_name", "الخدمة", "Service"),
+        _column("employee_name", "الموظف", "Employee"),
+        _column("started_at", "بدء المعالجة", "Processing started", "datetime"),
+        _column("closed_at", "الإنجاز", "Completed on", "datetime"),
+        _column("hours", "المدة (ساعة)", "Duration (hours)", "number"),
     ],
     TYPE_PRODUCTIVITY: [
-        _column("employee_name", "الموظف"),
-        _column("department_name", "القسم"),
-        _column("completed", "منجزة", "number"),
-        _column("rejected", "مرفوضة", "number"),
-        _column("processed", "المجموع", "number"),
-        _column("open_now", "مفتوحة لديه الآن", "number"),
-        _column("avg_hours", "متوسط المدة (ساعة)", "number"),
+        _column("employee_name", "الموظف", "Employee"),
+        _column("department_name", "القسم", "Department"),
+        _column("completed", "منجزة", "Completed", "number"),
+        _column("rejected", "مرفوضة", "Rejected", "number"),
+        _column("processed", "المجموع", "Total", "number"),
+        _column("open_now", "مفتوحة لديه الآن", "Open now", "number"),
+        _column("avg_hours", "متوسط المدة (ساعة)", "Average duration (hours)", "number"),
     ],
     TYPE_SATISFACTION: [
-        _column("reference_number", "الرقم المرجعي"),
-        _column("service_name", "الخدمة"),
-        _column("employee_name", "الموظف"),
-        _column("service_score", "تقييم الخدمة", "number"),
-        _column("employee_score", "تقييم الموظف", "number"),
-        _column("comment", "التعليق"),
-        _column("created_at", "التاريخ", "datetime"),
+        _column("reference_number", "الرقم المرجعي", "Reference number"),
+        _column("service_name", "الخدمة", "Service"),
+        _column("employee_name", "الموظف", "Employee"),
+        _column("service_score", "تقييم الخدمة", "Service rating", "number"),
+        _column("employee_score", "تقييم الموظف", "Employee rating", "number"),
+        _column("comment", "التعليق", "Comment"),
+        _column("created_at", "التاريخ", "Date", "datetime"),
     ],
     TYPE_REVENUE: [
-        _column("receipt_number", "رقم الإيصال"),
-        _column("reference_number", "الرقم المرجعي"),
-        _column("service_name", "الخدمة"),
-        _column("department_name", "القسم"),
-        _column("amount", "المبلغ (ل.س)", "number"),
-        _column("status", "الحالة", "status"),
-        _column("paid_at", "تاريخ الدفع", "datetime"),
-        _column("refunded_at", "تاريخ الاسترداد", "datetime"),
+        _column("receipt_number", "رقم الإيصال", "Receipt number"),
+        _column("reference_number", "الرقم المرجعي", "Reference number"),
+        _column("service_name", "الخدمة", "Service"),
+        _column("department_name", "القسم", "Department"),
+        _column("amount", "المبلغ (ل.س)", "Amount (SYP)", "number"),
+        _column("status", "الحالة", "Status", "status"),
+        _column("paid_at", "تاريخ الدفع", "Paid on", "datetime"),
+        _column("refunded_at", "تاريخ الاسترداد", "Refunded on", "datetime"),
     ],
 }
 
@@ -107,6 +127,7 @@ class ReportService:
         return {
             "type": report_type,
             "title": TITLES[report_type],
+            "title_en": TITLES_EN[report_type],
             "filters": scope.filters(),
             "columns": COLUMNS[report_type],
             "rows": rows,
@@ -120,7 +141,9 @@ class ReportService:
             {
                 "reference_number": r.reference_number,
                 "service_name": r.service.name,
+                "service_name_en": r.service.name_en,
                 "department_name": r.department.name,
+                "department_name_en": r.department.name_en,
                 "status": r.status,
                 "employee_name": r.assigned_to.full_name if r.assigned_to_id else None,
                 "submitted_at": r.submitted_at,
@@ -129,8 +152,10 @@ class ReportService:
             for r in selectors.requests_submitted_in(scope)
         ]
         counts = selectors.request_counts(scope)
-        totals = [{"label": "عدد الطلبات", "value": counts["total"]}] + [
-            {"label": STATUS_NAMES[s["status"]], "value": s["count"]} for s in counts["by_status"] if s["count"]
+        totals = [_total("عدد الطلبات", "Requests", counts["total"])] + [
+            {"label": STATUS_NAMES[s["status"]], "label_en": STATUS_NAMES_EN[s["status"]], "value": s["count"]}
+            for s in counts["by_status"]
+            if s["count"]
         ]
         return rows, totals
 
@@ -139,17 +164,17 @@ class ReportService:
         rows = selectors.completed_with_times(scope)
         summary = selectors.processing_time(scope, rows)
         return rows, [
-            {"label": "الطلبات المنجزة", "value": len(rows)},
-            {"label": "متوسط المدة (ساعة)", "value": summary["avg_hours"]},
+            _total("الطلبات المنجزة", "Completed requests", len(rows)),
+            _total("متوسط المدة (ساعة)", "Average duration (hours)", summary["avg_hours"]),
         ]
 
     @staticmethod
     def _productivity(scope):
         rows = selectors.productivity(scope)
         return rows, [
-            {"label": "منجزة", "value": sum(r["completed"] for r in rows)},
-            {"label": "مرفوضة", "value": sum(r["rejected"] for r in rows)},
-            {"label": "المجموع", "value": sum(r["processed"] for r in rows)},
+            _total("منجزة", "Completed", sum(r["completed"] for r in rows)),
+            _total("مرفوضة", "Rejected", sum(r["rejected"] for r in rows)),
+            _total("المجموع", "Total", sum(r["processed"] for r in rows)),
         ]
 
     @staticmethod
@@ -158,6 +183,7 @@ class ReportService:
             {
                 "reference_number": r.request.reference_number,
                 "service_name": r.service.name,
+                "service_name_en": r.service.name_en,
                 "employee_name": r.employee.full_name,
                 "service_score": r.service_score,
                 "employee_score": r.employee_score,
@@ -168,10 +194,18 @@ class ReportService:
         ]
         summary = selectors.satisfaction(scope)
         return rows, [
-            {"label": "عدد التقييمات", "value": summary["ratings"]},
-            {"label": "متوسط تقييم الخدمة", "value": summary["avg_service_score"]},
-            {"label": "متوسط تقييم الموظف", "value": summary["avg_employee_score"]},
-            {"label": "عدد الشكاوى", "value": summary["complaints"]},
+            _total("عدد التقييمات", "Ratings", summary["ratings"]),
+            {
+                "label": "متوسط تقييم الخدمة",
+                "label_en": "Average service rating",
+                "value": summary["avg_service_score"],
+            },
+            {
+                "label": "متوسط تقييم الموظف",
+                "label_en": "Average employee rating",
+                "value": summary["avg_employee_score"],
+            },
+            _total("عدد الشكاوى", "Complaints", summary["complaints"]),
         ]
 
     @staticmethod
@@ -181,7 +215,9 @@ class ReportService:
                 "receipt_number": p.receipt_number,
                 "reference_number": p.request.reference_number,
                 "service_name": p.request.service.name,
+                "service_name_en": p.request.service.name_en,
                 "department_name": p.department.name,
+                "department_name_en": p.department.name_en,
                 "amount": p.amount,
                 "status": p.status,
                 "paid_at": p.paid_at,
@@ -191,9 +227,9 @@ class ReportService:
         ]
         summary = selectors.revenue(scope)
         return rows, [
-            {"label": "إجمالي المدفوع (ل.س)", "value": summary["gross"]},
-            {"label": "المسترد (ل.س)", "value": summary["refunded"]},
-            {"label": "الصافي (ل.س)", "value": summary["net"]},
+            _total("إجمالي المدفوع (ل.س)", "Total paid (SYP)", summary["gross"]),
+            _total("المسترد (ل.س)", "Refunded (SYP)", summary["refunded"]),
+            _total("الصافي (ل.س)", "Net (SYP)", summary["net"]),
         ]
 
     # ------------------------------------------------------------------ UC-65

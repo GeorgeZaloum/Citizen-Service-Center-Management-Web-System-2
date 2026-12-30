@@ -8,6 +8,7 @@ from django.db import transaction
 from apps.accounts.repositories import UserRepository
 from apps.audit.models import ActivityLog
 from apps.audit.services import AuditService
+from apps.center_settings.models.center_settings import DEFAULT_ABOUT, DEFAULT_ABOUT_EN
 from apps.center_settings.repositories import CenterSettingsRepository
 from apps.center_settings.services import CenterSettingsService
 from apps.departments.repositories import DepartmentRepository
@@ -197,8 +198,12 @@ class Command(BaseCommand):
         CenterSettingsService.update(
             actor=None,
             attrs={
-                "name": "مركز خدمة المواطن",
+                "name": "مركز خدمات المواطنين",
+                "name_en": "Citizen Service Center",
+                "about": DEFAULT_ABOUT,
+                "about_en": DEFAULT_ABOUT_EN,
                 "address": "يحدده مدير النظام من إعدادات المركز",
+                "address_en": "To be set by the System Administrator",
                 "contact_phones": "يحددها مدير النظام",
                 "work_start": time(8, 0),
                 "work_end": time(15, 0),

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
 
+import { splashOpen } from "@/app/splash";
 import type { Language } from "@/i18n";
 import { TITLE } from "./title-path";
 
@@ -115,7 +116,7 @@ diffuseColor.a *= uFade * (1. - smoothstep(uTop.x, uTop.y, gl_FragCoord.y));`,
     g.visible = away < 1 && Boolean(scene.environment);
     if (!g.visible) return;
     const d = Math.min(delta, 0.05);
-    age.current += d;
+    if (splashOpen()) age.current += d; // drawn behind the loading screen, written once it has left
     // The pen: a breath after the eagle has come out of the velvet, then in one go.
     if (age.current > 0.5 && ink.current < 1) {
       if (!ink.current) dispatchEvent(new Event("title")); // the words below wait for the pen

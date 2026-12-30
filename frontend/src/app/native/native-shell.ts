@@ -9,9 +9,13 @@ import { IS_APP } from "./app-target";
  */
 export async function startNativeShell(client: QueryClient): Promise<void> {
   if (!IS_APP) return;
-  const [{ App }, { StatusBar, Style }] = await Promise.all([import("@capacitor/app"), import("@capacitor/status-bar")]);
+  const [{ App }, { StatusBar, Style }] = await Promise.all([
+    import("@capacitor/app"),
+    import("@capacitor/status-bar"),
+  ]);
   void App.addListener("backButton", ({ canGoBack }) => {
-    if (canGoBack && window.history.length > 1 && window.location.pathname !== "/citizen") window.history.back();
+    if (canGoBack && window.history.length > 1 && window.location.pathname !== "/citizen")
+      window.history.back();
     else void App.exitApp();
   });
   void App.addListener("resume", () => void client.invalidateQueries());

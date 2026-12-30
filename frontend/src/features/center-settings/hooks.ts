@@ -32,7 +32,11 @@ export function useUpdateCenterSettings() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (input: CenterSettingsRequest) => updateCenterSettings(input),
-    onSuccess: (settings) => client.setQueryData(KEY, settings),
+    onSuccess: (settings) => {
+      client.setQueryData(KEY, settings);
+      // The calendar carries the working hours and the weekly days off.
+      void client.invalidateQueries({ queryKey: ["calendar"] });
+    },
   });
 }
 
@@ -90,5 +94,7 @@ function useCalendarChange<T, R>(fn: (input: T) => Promise<R>) {
 }
 
 export const useSaveCalendarEntry = () =>
-  useCalendarChange(({ id, input }: { id: number | null; input: CalendarEntryWrite }) => saveCalendarEntry(id, input));
+  useCalendarChange(({ id, input }: { id: number | null; input: CalendarEntryWrite }) =>
+    saveCalendarEntry(id, input),
+  );
 export const useDeleteCalendarEntry = () => useCalendarChange((id: number) => deleteCalendarEntry(id));

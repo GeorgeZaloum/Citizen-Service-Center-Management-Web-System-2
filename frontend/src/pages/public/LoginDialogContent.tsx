@@ -21,6 +21,7 @@ import { FormField } from "@/components/form/FormField";
 import { PasswordField } from "@/components/form/PasswordField";
 import { fetchCsrfToken, useAuthStore, useLogin } from "@/features/auth";
 import { useCenterSettings } from "@/features/center-settings/hooks";
+import { tx } from "@/lib/data-text";
 import { useCountdown } from "@/hooks/use-countdown";
 import { useServerErrors } from "@/hooks/use-server-errors";
 import { errorMessage } from "@/lib/error-messages";
@@ -59,12 +60,12 @@ function ForgotPasswordView({ onBack }: { onBack: () => void }) {
           </>
         ) : (
           <Stack spacing={0.5}>
-            <Typography fontWeight={600}>{data.name}</Typography>
+            <Typography fontWeight={600}>{tx(data)}</Typography>
             <Typography>
               {t("landing.phones")}: <LtrText>{data.contact_phones}</LtrText>
             </Typography>
             <Typography>
-              {t("landing.address")}: {data.address}
+              {t("landing.address")}: {tx(data, "address")}
             </Typography>
             <Typography>
               {t("landing.hours")}:{" "}

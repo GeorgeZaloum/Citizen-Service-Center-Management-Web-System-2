@@ -7,6 +7,7 @@ import { Link as RouterLink } from "react-router-dom";
 import { EagleMark } from "@/components/eagle/EagleMark";
 import { useCenterSettings } from "@/features/center-settings/hooks";
 import { useCatalogDepartments } from "@/features/services/hooks";
+import { tx } from "@/lib/data-text";
 
 // The footer of the public site: the center's information (from its settings), every department
 // (from the catalog: a new department appears here by itself), and the links.
@@ -51,13 +52,13 @@ export function SiteFooterNew() {
             <EagleMark size={46} />
             <Box>
               <Typography sx={{ fontFamily: "Alexandria", fontWeight: 700, color: "#F2ECDD" }}>
-                {center?.name ?? t("header.centerName")}
+                {tx(center) || t("header.centerName")}
               </Typography>
               <Typography sx={{ fontSize: "0.8rem" }}>{t("footer.country")}</Typography>
             </Box>
           </Box>
           <Typography sx={{ lineHeight: 1.9, fontSize: "0.92rem", maxWidth: 360 }}>
-            {t("footer.about")}
+            {center ? tx(center, "about") : null}
           </Typography>
         </Box>
         <Box>
@@ -77,7 +78,7 @@ export function SiteFooterNew() {
           >
             <div>
               <dt>{t("footer.address")}</dt>
-              <dd>{center?.address ?? "—"}</dd>
+              <dd>{tx(center, "address") || "—"}</dd>
             </div>
             <div>
               <dt>{t("footer.phone")}</dt>
@@ -99,7 +100,7 @@ export function SiteFooterNew() {
             {(departments ?? []).map((department) => (
               <li key={department.id}>
                 <Link component={RouterLink} to={`/services?department=${department.id}`} sx={link}>
-                  {department.name}
+                  {tx(department)}
                   {!department.available && t("footer.unavailable")}
                 </Link>
               </li>

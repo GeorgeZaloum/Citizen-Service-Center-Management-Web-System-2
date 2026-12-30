@@ -8,9 +8,27 @@ import type { Route } from "../router";
 // copies of the server's ones in public/governorates/<slug>.jpg.
 
 const REGIONS: Region[] = [
-  { slug: "coastal", name: "الإقليم الغربي (الساحلي)", description: "الساحل والجبال المطلة على المتوسط.", order: 1, governorates: ["latakia", "tartus"] },
-  { slug: "north", name: "الإقليم الشمالي", description: "حلب وإدلب وسهول الشمال.", order: 2, governorates: ["aleppo", "idlib"] },
-  { slug: "center", name: "الإقليم الأوسط", description: "حمص وحماة على ضفاف العاصي.", order: 3, governorates: ["homs", "hama"] },
+  {
+    slug: "coastal",
+    name: "الإقليم الغربي (الساحلي)",
+    description: "الساحل والجبال المطلة على المتوسط.",
+    order: 1,
+    governorates: ["latakia", "tartus"],
+  },
+  {
+    slug: "north",
+    name: "الإقليم الشمالي",
+    description: "حلب وإدلب وسهول الشمال.",
+    order: 2,
+    governorates: ["aleppo", "idlib"],
+  },
+  {
+    slug: "center",
+    name: "الإقليم الأوسط",
+    description: "حمص وحماة على ضفاف العاصي.",
+    order: 3,
+    governorates: ["homs", "hama"],
+  },
   {
     slug: "south",
     name: "الإقليم الجنوبي",
@@ -18,7 +36,13 @@ const REGIONS: Region[] = [
     order: 4,
     governorates: ["damascus", "rif-dimashq", "daraa", "as-suwayda", "quneitra"],
   },
-  { slug: "east", name: "الإقليم الشرقي", description: "الجزيرة السورية ووادي الفرات.", order: 5, governorates: ["deir-ez-zor", "raqqa", "hasakah"] },
+  {
+    slug: "east",
+    name: "الإقليم الشرقي",
+    description: "الجزيرة السورية ووادي الفرات.",
+    order: 5,
+    governorates: ["deir-ez-zor", "raqqa", "hasakah"],
+  },
 ];
 
 type Seed = [slug: string, name: string, wing: Wing, feather: number, summary: string];

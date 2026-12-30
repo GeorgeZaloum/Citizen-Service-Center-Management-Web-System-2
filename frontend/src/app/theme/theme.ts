@@ -155,7 +155,10 @@ export function createAppTheme(mode: ColorMode = "light", direction: "rtl" | "lt
             outlinedPrimary: {
               color: colors.text.primary,
               borderColor: colors.borderStrong,
-              "&:hover": { borderColor: colors.text.secondary, backgroundColor: alpha(colors.text.primary, 0.04) },
+              "&:hover": {
+                borderColor: colors.text.secondary,
+                backgroundColor: alpha(colors.text.primary, 0.04),
+              },
             },
           },
         },

@@ -246,6 +246,12 @@ class FilterReportsTests(ReportsTestCase):
             report = response.json()["data"]["report"]
             self.assertEqual(len(report["rows"]), count, report_type)
             self.assertTrue(report["columns"] and report["totals"], report_type)
+            # Every label is there in both languages, for the English interface (NFR-USE-01).
+            for text in [report["title_en"], *(x["label_en"] for x in report["columns"] + report["totals"])]:
+                self.assertRegex(text, r"^[A-Za-z][A-Za-z ()]+$")
+            for column in ("service_name", "department_name"):
+                if column in {x["key"] for x in report["columns"]}:
+                    self.assertIn(f"{column}_en", report["rows"][0], report_type)
             self.assertEqual(report["filters"]["department"], self.department.id)
 
     def test_the_employee_filter_narrows_the_rows(self):

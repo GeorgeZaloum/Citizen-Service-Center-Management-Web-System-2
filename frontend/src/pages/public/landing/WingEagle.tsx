@@ -43,7 +43,7 @@ export function WingEagle({
           </linearGradient>
         ))}
       </defs>
-      <path d={EMBLEM_PATH} fill="url(#wg)" fillRule="evenodd" />
+      <path d={EMBLEM_PATH} fill="url(#wg)" fillRule="evenodd" onClick={() => onPick?.(-1)} />
       {EMBLEM_STARS.map((s) => (
         <polygon key={s.x} points={star(s.x, s.y, s.r)} fill="url(#wg)" />
       ))}

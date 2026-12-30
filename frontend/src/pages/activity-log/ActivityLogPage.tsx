@@ -13,7 +13,7 @@ import { useActivityLogFilters, useActivityLogs } from "@/features/reports/hooks
 import { formatDateTime } from "@/lib/format";
 import { useScopeParams, type ReportScopeName } from "@/pages/reports/scope";
 import { tx } from "@/lib/data-text";
-import { actionLabel } from "@/lib/action-labels";
+import { actionLabel, entityLabel } from "@/lib/action-labels";
 import { useColumnFilters, useRememberFilters } from "@/hooks/use-column-filters";
 
 function Values({ value }: { value: Record<string, unknown> | null }) {
@@ -91,8 +91,8 @@ export default function ActivityLogPage({ scope }: { scope: ReportScopeName }) {
           >
             {row.action}
           </Typography>
-          <Typography variant="caption" color="text.secondary" dir="ltr">
-            {row.entity_type}
+          <Typography variant="caption" color="text.secondary">
+            {entityLabel(row.entity_type)}
             {row.entity_id ? ` #${row.entity_id}` : ""}
           </Typography>
         </Box>

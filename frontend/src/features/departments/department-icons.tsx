@@ -54,12 +54,27 @@ import type { Schemas } from "@/api/contracts";
 
 export type DepartmentIcon = Schemas["IconEnum"];
 
-export const DEPARTMENT_ICONS: { key: DepartmentIcon; label: string; labelEn: string; Icon: SvgIconComponent }[] = [
+export const DEPARTMENT_ICONS: {
+  key: DepartmentIcon;
+  label: string;
+  labelEn: string;
+  Icon: SvgIconComponent;
+}[] = [
   { key: "general", label: "عام", labelEn: "General", Icon: AccountBalanceRounded },
   { key: "civil_registry", label: "السجل المدني", labelEn: "Civil registry", Icon: BadgeRounded },
   { key: "family", label: "الأسرة", labelEn: "Family", Icon: FamilyRestroomRounded },
-  { key: "identity", label: "الهوية والبصمة", labelEn: "Identity and fingerprints", Icon: FingerprintRounded },
-  { key: "passports", label: "الهجرة والجوازات", labelEn: "Immigration and passports", Icon: FlightTakeoffRounded },
+  {
+    key: "identity",
+    label: "الهوية والبصمة",
+    labelEn: "Identity and fingerprints",
+    Icon: FingerprintRounded,
+  },
+  {
+    key: "passports",
+    label: "الهجرة والجوازات",
+    labelEn: "Immigration and passports",
+    Icon: FlightTakeoffRounded,
+  },
   { key: "traffic", label: "المرور والمركبات", labelEn: "Traffic and vehicles", Icon: DirectionsCarRounded },
   { key: "transport", label: "النقل", labelEn: "Transport", Icon: DirectionsBusRounded },
   { key: "municipality", label: "البلدية", labelEn: "Municipality", Icon: LocationCityRounded },
@@ -77,7 +92,12 @@ export const DEPARTMENT_ICONS: { key: DepartmentIcon; label: string; labelEn: st
   { key: "health", label: "الصحة", labelEn: "Health", Icon: LocalHospitalRounded },
   { key: "insurance", label: "التأمينات", labelEn: "Insurance", Icon: HealthAndSafetyRounded },
   { key: "pensions", label: "المعاشات", labelEn: "Pensions", Icon: ElderlyRounded },
-  { key: "social_affairs", label: "الشؤون الاجتماعية", labelEn: "Social affairs", Icon: VolunteerActivismRounded },
+  {
+    key: "social_affairs",
+    label: "الشؤون الاجتماعية",
+    labelEn: "Social affairs",
+    Icon: VolunteerActivismRounded,
+  },
   { key: "childhood", label: "الطفولة", labelEn: "Childhood", Icon: ChildCareRounded },
   { key: "education", label: "التربية والتعليم", labelEn: "Education", Icon: SchoolRounded },
   { key: "labor", label: "العمل", labelEn: "Labour", Icon: WorkRounded },
@@ -98,7 +118,12 @@ export const DEPARTMENT_ICONS: { key: DepartmentIcon; label: string; labelEn: st
   { key: "documents", label: "الوثائق", labelEn: "Documents", Icon: DescriptionRounded },
   { key: "certificates", label: "الشهادات", labelEn: "Certificates", Icon: WorkspacePremiumRounded },
   { key: "licenses", label: "التراخيص", labelEn: "Licences", Icon: VerifiedRounded },
-  { key: "complaints", label: "الشكاوى والاستعلام", labelEn: "Complaints and inquiries", Icon: SupportAgentRounded },
+  {
+    key: "complaints",
+    label: "الشكاوى والاستعلام",
+    labelEn: "Complaints and inquiries",
+    Icon: SupportAgentRounded,
+  },
   { key: "translation", label: "الترجمة", labelEn: "Translation", Icon: TranslateRounded },
   { key: "statistics", label: "الإحصاء", labelEn: "Statistics", Icon: QueryStatsRounded },
 ];

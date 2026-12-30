@@ -1,3 +1,5 @@
+import AddRounded from "@mui/icons-material/AddOutlined";
+import DeleteOutlineRounded from "@mui/icons-material/DeleteOutlineOutlined";
 import EditRounded from "@mui/icons-material/EditOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -23,11 +25,15 @@ import {
   getFeaturedDepartments,
   getGovernorate,
   listGovernorates,
+  listRegions,
   setFeaturedDepartments,
   updateGovernorate,
+  updateRegion,
   uploadGovernorateImage,
 } from "@/features/regions/api";
-import type { GovernorateSummary } from "@/features/regions/types";
+import { regionKeys } from "@/features/regions/hooks";
+import { BLANK, landmarkChanges, MAX_LANDMARKS, type LandmarkRow } from "@/features/regions/landmarks";
+import type { GovernorateSummary, Landmark, Region } from "@/features/regions/types";
 import { usePlaceNames } from "@/features/regions/use-place-names";
 import { tx } from "@/lib/data-text";
 import { errorMessage } from "@/lib/error-messages";
@@ -35,7 +41,8 @@ import { toast } from "@/lib/toast";
 
 /**
  * The landing page's content (professor's note 9): the System Administrator chooses up to three
- * featured departments, and edits each governorate's texts (Arabic and English) and photo.
+ * featured departments, and edits the regions' descriptions and each governorate's texts, landmarks and photo
+ * (Arabic and English).
  */
 export default function LandingAdminPage() {
   const { t } = useTranslation("admin");
@@ -44,6 +51,7 @@ export default function LandingAdminPage() {
       <PageHeader title={t("landing.title")} description={t("landing.subtitle")} />
       <Stack spacing={3}>
         <FeaturedCard />
+        <RegionsCard />
         <GovernoratesCard />
       </Stack>
     </>
@@ -124,10 +132,106 @@ function FeaturedCard() {
   );
 }
 
+function RegionsCard() {
+  const { t } = useTranslation("admin");
+  const names = usePlaceNames();
+  const regions = useQuery({ queryKey: regionKeys.regions, queryFn: listRegions });
+  const [editing, setEditing] = useState<Region | null>(null);
+  return (
+    <Card>
+      <CardContent>
+        <Typography variant="h6" component="h2" gutterBottom>
+          {t("landing.regions")}
+        </Typography>
+        {regions.isError ? (
+          <ErrorState onRetry={() => void regions.refetch()} />
+        ) : !regions.data ? (
+          <Skeleton variant="rounded" height={160} />
+        ) : (
+          <Stack divider={<Divider flexItem />}>
+            {regions.data.map((region) => (
+              <Stack key={region.slug} direction="row" spacing={2} alignItems="center" sx={{ py: 1.25 }}>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography fontWeight={600}>{names.region(region.slug, region.name)}</Typography>
+                  <Typography variant="body2" color="text.secondary" noWrap>
+                    {tx(region, "description")}
+                  </Typography>
+                </Box>
+                <IconButton
+                  aria-label={`${t("landing.edit")}: ${names.region(region.slug, region.name)}`}
+                  onClick={() => setEditing(region)}
+                >
+                  <EditRounded />
+                </IconButton>
+              </Stack>
+            ))}
+          </Stack>
+        )}
+      </CardContent>
+      {editing && <RegionDialog region={editing} onClose={() => setEditing(null)} />}
+    </Card>
+  );
+}
+
+function RegionDialog({ region, onClose }: { region: Region; onClose: () => void }) {
+  const { t } = useTranslation("admin");
+  const names = usePlaceNames();
+  const client = useQueryClient();
+  const [arabic, setArabic] = useState(region.description);
+  const [english, setEnglish] = useState(region.description_en ?? "");
+  const save = useMutation({
+    mutationFn: () =>
+      updateRegion(region.slug, {
+        ...(arabic !== region.description ? { description: arabic } : {}),
+        ...(english !== (region.description_en ?? "") ? { description_en: english } : {}),
+      }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: regionKeys.regions });
+      toast.success(t("landing.regionSaved"));
+      onClose();
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+  return (
+    <FormDialog
+      open
+      title={names.region(region.slug, region.name)}
+      loading={save.isPending}
+      onSubmit={(event: FormEvent) => {
+        event.preventDefault();
+        save.mutate();
+      }}
+      onClose={onClose}
+      maxWidth="md"
+    >
+      <Box sx={{ display: "grid", gap: 2, pt: 1, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }}>
+        <TextField
+          required
+          label={t("landing.regionText")}
+          value={arabic}
+          onChange={(event) => setArabic(event.target.value)}
+          multiline
+          minRows={3}
+          slotProps={{ htmlInput: { maxLength: 300 } }}
+        />
+        <TextField
+          label={t("landing.regionTextEn")}
+          value={english}
+          onChange={(event) => setEnglish(event.target.value)}
+          helperText={t("landing.englishHint")}
+          multiline
+          minRows={3}
+          slotProps={{ htmlInput: { dir: "ltr", maxLength: 400 } }}
+        />
+      </Box>
+    </FormDialog>
+  );
+}
+
 function GovernoratesCard() {
   const { t } = useTranslation("admin");
   const names = usePlaceNames();
-  const governorates = useQuery({ queryKey: ["governorates"], queryFn: listGovernorates });
+  const governorates = useQuery({ queryKey: regionKeys.governorates, queryFn: listGovernorates });
   const [editing, setEditing] = useState<GovernorateSummary | null>(null);
   return (
     <Card>
@@ -178,26 +282,94 @@ function GovernoratesCard() {
   );
 }
 
+function LandmarksEditor({
+  rows,
+  onChange,
+}: {
+  rows: LandmarkRow[];
+  onChange: (rows: LandmarkRow[]) => void;
+}) {
+  const { t } = useTranslation("admin");
+  const set = (index: number, side: "ar" | "en", key: keyof Landmark, value: string) =>
+    onChange(rows.map((r, i) => (i === index ? { ...r, [side]: { ...r[side], [key]: value } } : r)));
+  return (
+    <Stack spacing={2}>
+      <Typography fontWeight={600}>{t("landing.landmarks")}</Typography>
+      {rows.map((row, index) => (
+        <Stack key={index} direction="row" spacing={1} alignItems="flex-start">
+          <Box sx={{ flex: 1, display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }}>
+            {(["name", "description"] as const).flatMap((key) =>
+              (["ar", "en"] as const).map((side) => (
+                <TextField
+                  key={`${key}-${side}`}
+                  size="small"
+                  required={side === "ar"}
+                  multiline={key === "description"}
+                  label={t(`landing.landmark_${key}_${side}`)}
+                  value={row[side][key]}
+                  onChange={(event) => set(index, side, key, event.target.value)}
+                  slotProps={{
+                    htmlInput: {
+                      maxLength: key === "name" ? 120 : 500,
+                      ...(side === "en" ? { dir: "ltr" } : {}),
+                    },
+                  }}
+                />
+              )),
+            )}
+          </Box>
+          <IconButton
+            aria-label={`${t("landing.landmarkRemove")}: ${row.ar.name}`}
+            onClick={() => onChange(rows.filter((_, i) => i !== index))}
+          >
+            <DeleteOutlineRounded />
+          </IconButton>
+        </Stack>
+      ))}
+      <Button
+        variant="outlined"
+        startIcon={<AddRounded />}
+        disabled={rows.length >= MAX_LANDMARKS}
+        onClick={() => onChange([...rows, { ar: BLANK, en: BLANK }])}
+        sx={{ alignSelf: "flex-start" }}
+      >
+        {t("landing.landmarkAdd")}
+      </Button>
+    </Stack>
+  );
+}
+
 function GovernorateDialog({ slug, name, onClose }: { slug: string; name: string; onClose: () => void }) {
   const { t } = useTranslation("admin");
   const client = useQueryClient();
-  const detail = useQuery({ queryKey: ["governorate", slug], queryFn: () => getGovernorate(slug) });
+  const detail = useQuery({ queryKey: regionKeys.governorate(slug), queryFn: () => getGovernorate(slug) });
   const [values, setValues] = useState({ summary: "", article: "", summary_en: "", article_en: "" });
+  const [landmarks, setLandmarks] = useState<LandmarkRow[]>([]);
   const [photo, setPhoto] = useState<File | null>(null);
   const [credit, setCredit] = useState({ image_author: "", image_license: "", image_source_url: "" });
   useEffect(() => {
-    if (detail.data)
-      setValues({
-        summary: detail.data.summary,
-        article: detail.data.article,
-        summary_en: detail.data.summary_en ?? "",
-        article_en: detail.data.article_en ?? "",
-      });
+    if (!detail.data) return;
+    const english = detail.data.landmarks_en ?? [];
+    setLandmarks(
+      detail.data.landmarks.map((ar, index) => {
+        const en = english[index] ?? BLANK;
+        return { ar, en, was: { ar, en } };
+      }),
+    );
+    setValues({
+      summary: detail.data.summary,
+      article: detail.data.article,
+      summary_en: detail.data.summary_en ?? "",
+      article_en: detail.data.article_en ?? "",
+    });
   }, [detail.data]);
   const save = useMutation({
     mutationFn: async () => {
       const original = detail.data;
-      const input: Record<string, string> = {};
+      const input: Parameters<typeof updateGovernorate>[1] = landmarkChanges(
+        landmarks,
+        original?.landmarks.length ?? 0,
+      );
       for (const key of ["summary", "article", "summary_en", "article_en"] as const) {
         const before = key.endsWith("_en")
           ? ((original?.[key] as string | undefined) ?? "")
@@ -208,8 +380,8 @@ function GovernorateDialog({ slug, name, onClose }: { slug: string; name: string
       if (photo) await uploadGovernorateImage(slug, photo, credit);
     },
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ["governorates"] });
-      void client.invalidateQueries({ queryKey: ["governorate", slug] });
+      // The regions' key begins every other one: the public pages show the new text at once.
+      void client.invalidateQueries({ queryKey: regionKeys.regions });
       toast.success(t("landing.saved"));
       onClose();
     },
@@ -265,6 +437,8 @@ function GovernorateDialog({ slug, name, onClose }: { slug: string; name: string
               slotProps={{ htmlInput: { dir: "ltr" } }}
             />
           </Box>
+          <Divider />
+          <LandmarksEditor rows={landmarks} onChange={setLandmarks} />
           <Divider />
           <Typography fontWeight={600}>{t("landing.photo")}</Typography>
           <Button component="label" variant="outlined" sx={{ alignSelf: "flex-start" }}>

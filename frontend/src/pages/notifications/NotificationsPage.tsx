@@ -29,7 +29,7 @@ import { useMarkAllRead, useNotifications, useOpenNotification } from "@/feature
 import { errorMessage } from "@/lib/error-messages";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { toast } from "@/lib/toast";
-import { tx } from "@/lib/data-text";
+import { isEnglish, tx } from "@/lib/data-text";
 import { EagleLoader } from "@/components/eagle/EagleLoader";
 
 const REQUEST_PATH: Record<Role, string> = {
@@ -39,9 +39,22 @@ const REQUEST_PATH: Record<Role, string> = {
   SYSTEM_ADMIN: "/admin/requests",
 };
 
+/**
+ * The title in the page's language: the message itself is stored as it was sent, in Arabic, so the English
+ * page names its event, with the reference number that the message mentions.
+ */
+function useTitle() {
+  const { t } = useTranslation("notifications");
+  return (item: NotificationItem) =>
+    isEnglish()
+      ? [t(`events.${item.event}`), item.title.match(/REQ-\d{4}-\d+/)?.[0]].filter(Boolean).join(" · ")
+      : item.title;
+}
+
 /** UC-52 the user's notifications, and UC-53 what an overdue alert shows about its request. */
 export default function NotificationsPage() {
   const { t } = useTranslation("notifications");
+  const titleOf = useTitle();
   const [page, setPage] = useState(1);
   const [opened, setOpened] = useState<OpenedNotification | null>(null);
   const notifications = useNotifications({ page, page_size: 20 });
@@ -100,7 +113,7 @@ export default function NotificationsPage() {
                 <ListItemText
                   primary={
                     <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
-                      <Typography fontWeight={item.is_read ? 400 : 700}>{item.title}</Typography>
+                      <Typography fontWeight={item.is_read ? 400 : 700}>{titleOf(item)}</Typography>
                       {!item.is_read && <Chip size="small" color="primary" label={t("unread")} />}
                     </Box>
                   }
@@ -128,14 +141,17 @@ export default function NotificationsPage() {
 function OpenedDialog({ opened, onClose }: { opened: OpenedNotification | null; onClose: () => void }) {
   const { t } = useTranslation("notifications");
   const user = useCurrentUser();
+  const titleOf = useTitle();
   if (!opened || !user) return null;
   const { notification, request } = opened;
   const hasRequest = notification.request_id !== null;
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>{notification.title}</DialogTitle>
+      <DialogTitle>{titleOf(notification)}</DialogTitle>
       <DialogContent>
-        <Typography sx={{ whiteSpace: "pre-line", mb: 2 }}>{notification.body}</Typography>
+        <Typography dir="auto" sx={{ whiteSpace: "pre-line", mb: 2 }}>
+          {notification.body}
+        </Typography>
         {request && <RelatedRequestInfo request={request} />}
         {hasRequest && !request && <Alert severity="info">{t("requestUnavailable")}</Alert>}
       </DialogContent>

@@ -26,7 +26,16 @@ function VelvetScreen({ children }: { children: ReactNode }) {
         background: `radial-gradient(120% 80% at 50% 0%, ${primitives.velvet[700]} 0%, ${primitives.velvet[900]} 55%, ${primitives.velvet[950]} 100%)`,
       }}
     >
-      <Box sx={{ width: "100%", maxWidth: 380, textAlign: "center", display: "grid", justifyItems: "center", gap: 2 }}>
+      <Box
+        sx={{
+          width: "100%",
+          maxWidth: 380,
+          textAlign: "center",
+          display: "grid",
+          justifyItems: "center",
+          gap: 2,
+        }}
+      >
         <LogoMark size={88} />
         {children}
       </Box>
@@ -46,7 +55,9 @@ function ServerSetup({ lost }: { lost: boolean }) {
   const { t } = useTranslation();
   const current = serverUrl();
   const [value, setValue] = useState(current?.replace(/^https?:\/\//, "") ?? "");
-  const [error, setError] = useState<string | null>(lost && current ? t("nativeApp.unreachableNow", { server: current }) : null);
+  const [error, setError] = useState<string | null>(
+    lost && current ? t("nativeApp.unreachableNow", { server: current }) : null,
+  );
   const [busy, setBusy] = useState(false);
 
   const connect = async (event: FormEvent) => {
@@ -80,8 +91,14 @@ function ServerSetup({ lost }: { lost: boolean }) {
       <Typography component="h1" variant="h5" sx={{ fontWeight: 700 }}>
         {t("nativeApp.serverTitle")}
       </Typography>
-      <Typography sx={{ color: `${primitives.ivory[50]}CC`, lineHeight: 1.8 }}>{t("nativeApp.serverBody")}</Typography>
-      <Box component="form" onSubmit={(event: FormEvent) => void connect(event)} sx={{ width: "100%", display: "grid", gap: 2, mt: 1 }}>
+      <Typography sx={{ color: `${primitives.ivory[50]}CC`, lineHeight: 1.8 }}>
+        {t("nativeApp.serverBody")}
+      </Typography>
+      <Box
+        component="form"
+        onSubmit={(event: FormEvent) => void connect(event)}
+        sx={{ width: "100%", display: "grid", gap: 2, mt: 1 }}
+      >
         <TextField
           value={value}
           onChange={(event) => setValue(event.target.value)}
@@ -97,12 +114,24 @@ function ServerSetup({ lost }: { lost: boolean }) {
           sx={{
             "& .MuiInputBase-root": { bgcolor: `${primitives.velvet[950]}99`, color: primitives.ivory[50] },
             "& .MuiInputLabel-root": { color: `${primitives.ivory[50]}B3` },
-            "& .MuiFormHelperText-root": { color: error ? primitives.gold[200] : `${primitives.ivory[50]}99` },
+            "& .MuiFormHelperText-root": {
+              color: error ? primitives.gold[200] : `${primitives.ivory[50]}99`,
+            },
             "& .MuiOutlinedInput-notchedOutline": { borderColor: `${primitives.gold[400]}66` },
           }}
         />
-        <Button type="submit" variant="contained" size="large" disabled={busy || !value.trim()} sx={goldButton}>
-          {busy ? <CircularProgress size={22} sx={{ color: primitives.velvet[900] }} /> : t("nativeApp.connect")}
+        <Button
+          type="submit"
+          variant="contained"
+          size="large"
+          disabled={busy || !value.trim()}
+          sx={goldButton}
+        >
+          {busy ? (
+            <CircularProgress size={22} sx={{ color: primitives.velvet[900] }} />
+          ) : (
+            t("nativeApp.connect")
+          )}
         </Button>
       </Box>
     </VelvetScreen>

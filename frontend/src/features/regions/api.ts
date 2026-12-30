@@ -1,11 +1,12 @@
 import { api } from "@/api/http-client";
 
-import type { GovernorateDetail, GovernorateSummary, Region } from "./types";
+import type { GovernorateDetail, GovernorateSummary, Landmark, Region } from "./types";
 
 export const REGION_ENDPOINTS = {
   regions: "/regions/",
   governorates: "/regions/governorates/",
   governorate: (slug: string) => `/regions/governorates/${slug}/`,
+  region: (slug: string) => `/regions/${slug}/`,
 } as const;
 
 export async function listRegions(): Promise<Region[]> {
@@ -42,6 +43,16 @@ export interface GovernorateTextInput {
   article?: string;
   summary_en?: string;
   article_en?: string;
+  landmarks?: Landmark[];
+  landmarks_en?: Landmark[];
+}
+
+/** A region's description; a changed Arabic text is translated again unless its English is sent. */
+export async function updateRegion(
+  slug: string,
+  input: { description?: string; description_en?: string },
+): Promise<Region> {
+  return (await api.patch<{ region: Region }>(REGION_ENDPOINTS.region(slug), input)).data.region;
 }
 
 /** The governorate's texts; a changed Arabic text is translated again unless its English is sent. */

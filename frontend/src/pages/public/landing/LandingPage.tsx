@@ -8,9 +8,10 @@ import "@fontsource/aref-ruqaa/400.css";
 
 import "./welcome.css";
 
-import { useEffect, useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { Navigate, useLocation, useNavigationType } from "react-router-dom";
 
+import { useSplashHold } from "@/app/splash";
 import { useColorArea, useColorMode } from "@/app/theme/ColorModeProvider";
 import { useEmblemMode } from "@/components/eagle/use-emblem-mode";
 import { homeFor, useAuthStore } from "@/features/auth";
@@ -76,6 +77,13 @@ function Welcome({ flat, auth }: { flat: boolean; auth: AuthMode | null }) {
       document.body.style.cursor = "";
     };
   }, [flat]);
+
+  // The loading screen waits for the catalog and the fonts, so the page is measured once, in its final shape.
+  const [lettered, setLettered] = useState(!document.fonts);
+  useEffect(() => {
+    void document.fonts?.ready.then(() => setLettered(true));
+  }, []);
+  useSplashHold(!settled || !lettered);
 
   // The scroll scenes are measured on the finished page: after the catalog has answered (or failed).
   useEffect(() => {

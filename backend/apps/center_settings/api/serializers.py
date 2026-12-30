@@ -17,7 +17,20 @@ class CenterSettingsSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = CenterSettings
-        fields = ["name", "address", "contact_phones", "work_start", "work_end", "weekend_days"]
+        fields = [
+            "name",
+            "name_en",
+            "address",
+            "address_en",
+            "about",
+            "about_en",
+            "contact_phones",
+            "work_start",
+            "work_end",
+            "weekend_days",
+        ]
+        # `required=False` without a default: a text left out of a PUT keeps its value (the English is translated).
+        extra_kwargs = {field: {"required": False} for field in ["name_en", "address_en", "about", "about_en"]}
 
 
 class CalendarEntrySerializer(serializers.ModelSerializer):

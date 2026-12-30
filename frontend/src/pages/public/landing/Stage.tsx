@@ -3,6 +3,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader.js";
 
+import { holdSplash } from "@/app/splash";
 import { EmblemModel } from "@/components/eagle/EmblemModel";
 import type { Language } from "@/i18n";
 import { CUE, flight, pose } from "./flight";
@@ -10,6 +11,20 @@ import { Title } from "./Title";
 
 const pointer = { x: 0, y: 0 };
 const VIEW = 2 * 15.5 * Math.tan((15 * Math.PI) / 180);
+
+/** Keeps the loading screen until the scene has its light and has been drawn a few times. */
+function Curtain() {
+  const release = useRef<(() => void) | null>(null),
+    drawn = useRef(0);
+  useEffect(() => {
+    release.current = holdSplash();
+    return () => release.current?.();
+  }, []);
+  useFrame(({ scene }) => {
+    if (scene.environment && drawn.current < 6 && ++drawn.current === 6) release.current?.();
+  });
+  return null;
+}
 
 function Light() {
   const { gl, scene, camera } = useThree();
@@ -253,6 +268,7 @@ export function Stage({ lang, onFeather }: { lang: Language; onFeather: (i: numb
         style={{ pointerEvents: "none" }}
       >
         <Suspense fallback={null}>
+          <Curtain />
           <Light />
           <ambientLight intensity={0.15} />
           <directionalLight position={[-5, 7, 9]} intensity={2.4} color="#FFF3DC" />

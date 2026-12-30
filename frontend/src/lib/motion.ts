@@ -44,7 +44,11 @@ export function useSmoothScroll() {
 export function scrollToElement(element: HTMLElement, immediate = false) {
   const offset = -72; // under the fixed header
   if (activeLenis) activeLenis.scrollTo(element, { offset, immediate, duration: 1.4 });
-  else window.scrollTo({ top: element.getBoundingClientRect().top + window.scrollY + offset, behavior: immediate ? "auto" : "smooth" });
+  else
+    window.scrollTo({
+      top: element.getBoundingClientRect().top + window.scrollY + offset,
+      behavior: immediate ? "auto" : "smooth",
+    });
 }
 
 /**
@@ -83,7 +87,11 @@ export function parallax(root: HTMLElement) {
     gsap.fromTo(
       layer,
       { y: depth },
-      { y: -depth, ease: "none", scrollTrigger: { trigger: layer, start: "top bottom", end: "bottom top", scrub: true } },
+      {
+        y: -depth,
+        ease: "none",
+        scrollTrigger: { trigger: layer, start: "top bottom", end: "bottom top", scrub: true },
+      },
     );
   });
 }

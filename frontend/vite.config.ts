@@ -5,11 +5,25 @@ import { defineConfig, loadEnv } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import type { UserConfig } from "vitest/config";
 
+import { EMBLEM_PATH, EMBLEM_VIEWBOX } from "./src/components/eagle/emblem-path";
+
+/** Draws the emblem inside the loading screen of index.html, so it is there before any other file. */
+const { width: W, height: H } = EMBLEM_VIEWBOX;
+const splashEmblem = {
+  name: "splash-emblem",
+  transformIndexHtml: (html: string) =>
+    html.replace(
+      "<!--emblem-->",
+      `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><linearGradient id="splash-gold" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#F3E3B3"/><stop offset="0.5" stop-color="#C9AE73"/><stop offset="1" stop-color="#8A6A2B"/></linearGradient><clipPath id="splash-level"><rect class="level" width="${W}" height="${H + 40}"/></clipPath><path id="splash-eagle" fill-rule="evenodd" d="${EMBLEM_PATH}"/></defs><use href="#splash-eagle" fill="rgba(217,191,133,0.14)" stroke="rgba(217,191,133,0.5)" stroke-width="8"/><g class="gold" clip-path="url(#splash-level)"><use href="#splash-eagle" fill="url(#splash-gold)"/></g></svg>`,
+    ),
+};
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const config: UserConfig = {
     plugins: [
       react(),
+      splashEmblem,
       // Installable web app (PWA). The service worker precaches the app shell only: the built
       // JS/CSS/HTML, fonts and icons. Nothing from /api is ever stored, so account data (requests,
       // documents, notifications) never stays on the phone; offline the shell opens and shows the

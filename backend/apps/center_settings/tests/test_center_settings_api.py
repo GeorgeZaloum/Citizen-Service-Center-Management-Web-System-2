@@ -6,6 +6,7 @@ from rest_framework.test import APIClient, APITestCase
 from apps.accounts.tests.helpers import error_code, logged_in_client, make_department, make_user
 from apps.audit.models import ActivityLog
 from apps.center_settings.models import CenterSettings
+from apps.translation.tests.helpers import FakeTranslator
 from shared.constants import ROLE_CITIZEN, ROLE_DEPT_MANAGER, ROLE_SYSTEM_ADMIN
 
 DATA = {
@@ -29,7 +30,8 @@ class CenterSettingsTests(APITestCase):
     def test_saved_information_is_shown_to_visitors_and_recorded(self):
         response = self.admin_client.put(self.url, DATA, format="json")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(APIClient().get(self.url).json()["data"]["center_settings"], DATA)
+        shown = APIClient().get(self.url).json()["data"]["center_settings"]
+        self.assertEqual({key: shown[key] for key in DATA}, DATA)
         log = ActivityLog.objects.get(action="CENTER_SETTINGS_UPDATED")
         self.assertIsNone(log.old_value)
 
@@ -40,6 +42,24 @@ class CenterSettingsTests(APITestCase):
         logs = ActivityLog.objects.filter(action="CENTER_SETTINGS_UPDATED").order_by("id")
         self.assertEqual(logs.count(), 2)
         self.assertEqual((logs[1].old_value, logs[1].new_value), ({"work_end": "14:00:00"}, {"work_end": "15:00:00"}))
+
+    def test_the_public_texts_are_translated_unless_their_english_is_sent(self):
+        texts = {"address": "شارع بغداد", "about": "نبذة", "about_en": "About us"}
+        saved = self.admin_client.put(self.url, {**DATA, **texts}, format="json").json()["data"]["center_settings"]
+        self.assertEqual((saved["address_en"], saved["about_en"]), ("EN:شارع بغداد", "About us"))
+        # The Arabic unchanged: its English stays, a text left out of the request too.
+        kept = self.admin_client.put(self.url, {**DATA, "address": "شارع بغداد"}, format="json")
+        self.assertEqual(kept.json()["data"]["center_settings"]["about_en"], "About us")
+        changed = self.admin_client.put(self.url, {**DATA, "about": "نبذة جديدة"}, format="json")
+        self.assertEqual(changed.json()["data"]["center_settings"]["about_en"], "EN:نبذة جديدة")
+        cleared = self.admin_client.put(self.url, {**DATA, "about": "", "about_en": ""}, format="json")
+        self.assertEqual(cleared.json()["data"]["center_settings"]["about"], "")
+
+    def test_a_translation_failure_does_not_stop_the_save(self):
+        FakeTranslator.down = True
+        response = self.admin_client.put(self.url, {**DATA, "about": "نبذة"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.json()["data"]["center_settings"]["about_en"], "")
 
     def test_4a_missing_fields_and_reversed_hours(self):
         missing = self.admin_client.put(self.url, {"name": "X"}, format="json")

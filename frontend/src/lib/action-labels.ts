@@ -89,6 +89,7 @@ const ARABIC: Record<string, string> = {
   FEATURED_DEPARTMENTS_UPDATED: "تعديل الأقسام المختارة",
   GOVERNORATE_UPDATED: "تعديل محافظة",
   GOVERNORATE_IMAGE_UPDATED: "تغيير صورة محافظة",
+  REGION_UPDATED: "تعديل وصف إقليم",
   GOVERNORATES_SEEDED: "تثبيت المحافظات",
   STAMP_TYPE_CREATED: "إضافة طابع",
   STAMP_TYPE_UPDATED: "تعديل طابع",
@@ -99,10 +100,41 @@ const ARABIC: Record<string, string> = {
   UNAUTHORIZED_ACCESS_ATTEMPT: "محاولة وصول غير مصرّح",
 };
 
+// The kinds of records that the log points at (entity_type).
+const ARABIC_ENTITIES: Record<string, string> = {
+  activity_log: "سجل النشاط",
+  archive_policy: "موعد الأرشفة",
+  archived_request: "طلب مؤرشف",
+  calendar_entry: "يوم في التقويم",
+  center_settings: "إعدادات المركز",
+  complaint: "شكوى",
+  delay_alert_policy: "سياسة تنبيه التأخير",
+  department: "قسم",
+  governorate: "محافظة",
+  identity_document: "وثيقة هوية",
+  integration_settings: "إعدادات التكامل",
+  monthly_archive: "أرشيف شهري",
+  notification: "إشعار",
+  notification_template: "قالب بريد",
+  payment: "دفعة",
+  rating: "تقييم",
+  region: "إقليم",
+  report: "تقرير",
+  request: "طلب",
+  service: "خدمة",
+  stamp_type: "طابع",
+  user: "حساب",
+};
+
 /** An activity-log action as a reader says it, in the page's language. */
 export function actionLabel(code: string | null | undefined): string {
   if (!code) return "—";
   if (i18n.language !== "en") return ARABIC[code] ?? code;
   const words = code.toLowerCase().split("_");
   return [words[0].charAt(0).toUpperCase() + words[0].slice(1), ...words.slice(1)].join(" ");
+}
+
+/** The kind of record an activity-log row is about, in the page's language. */
+export function entityLabel(code: string): string {
+  return i18n.language === "en" ? code.replaceAll("_", " ") : (ARABIC_ENTITIES[code] ?? code);
 }

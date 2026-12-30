@@ -50,6 +50,22 @@ class PublicRegionTests(RegionsTestCase):
         self.assertEqual([r["slug"] for r in regions], ["south", "north"])
         self.assertEqual([g["slug"] for g in regions[0]["governorates"]], ["damascus", "daraa"])
 
+    def test_the_administrator_edits_a_region_and_only_they_can(self):
+        url = reverse("regions-region", args=["south"])
+        response = self.admin_client.patch(url, {"description": "وصف جديد"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        shown = self.anonymous.get(reverse("regions-list")).json()["data"]["regions"][0]
+        self.assertEqual((shown["description"], shown["description_en"]), ("وصف جديد", "EN:وصف جديد"))
+        self.admin_client.patch(url, {"description_en": "Reviewed"}, format="json")
+        self.south.refresh_from_db()
+        self.assertEqual((self.south.description, self.south.description_en), ("وصف جديد", "Reviewed"))
+        self.assertEqual(ActivityLog.objects.filter(action="REGION_UPDATED").count(), 2)
+        citizen = logged_in_client(make_user(ROLE_CITIZEN))
+        self.assertEqual(citizen.patch(url, {"description": "x"}, format="json").status_code, 403)
+        self.assertEqual(self.anonymous.patch(url, {"description": "x"}, format="json").status_code, 401)
+        missing = self.admin_client.patch(reverse("regions-region", args=["nowhere"]), {}, format="json")
+        self.assertEqual(error_code(missing), "region_not_found")
+
     def test_governorates_read_left_wing_then_right_wing(self):
         make_governorate("homs", self.north, "LEFT", 3)
         governorates = self.anonymous.get(reverse("regions-governorates")).json()["data"]["governorates"]

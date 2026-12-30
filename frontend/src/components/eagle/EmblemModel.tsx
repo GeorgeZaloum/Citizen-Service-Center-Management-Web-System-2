@@ -165,13 +165,20 @@ float along = smoothstep(0.04, 1.0, plume.g);
 diffuseColor.rgb *= mix(vec3(1.0), vec3(0.36, 0.31, 0.24), uDim * (1.0 - 0.45 * lit * along));
 totalEmissiveRadiance += mix(vec3(0.6, 0.2, 0.01), vec3(1.0, 0.6, 0.13), along * along) * along * lit * 1.25;`,
       )
+      // In the governorates section the other feathers step back, reflections included: on polished
+      // gold the glow alone was lost among the highlights.
+      .replace(
+        "#include <opaque_fragment>",
+        `outgoingLight *= 1.0 - 0.68 * smoothstep(0.6, 1.0, uDim) * smoothstep(0.0, 0.45, plume.g) * step(0.5, float(plumeId)) * (1.0 - min(lit, 1.0));
+#include <opaque_fragment>`,
+      )
       .replace(
         "#include <normal_fragment_begin>",
         `#include <normal_fragment_begin>
 normal = normalize(normal + vDome * vFront - vXAxis * (uFlap * wingSlope(vObjectX) * vFront));`,
       );
   };
-  material.customProgramCacheKey = () => `dome-flap-feathers-${strength}`;
+  material.customProgramCacheKey = () => `dome-flap-feathers-dim-${strength}`;
   return material;
 }
 
@@ -252,6 +259,7 @@ interface EmblemModelProps {
   starGlow?: number;
   /** Clicks make stars leap with sparks and the wings beat (the hero). */
   playful?: boolean;
+  /** A pressed feather (0 – 18), or -1 for the body of the eagle. */
   onFeather?: (index: number) => void;
   /** The landing page lights single feathers and decides when the eagle answers clicks. */
   light?: EmblemLight;
@@ -422,14 +430,26 @@ export function EmblemModel({
     };
     image.src = "/landing/tex/feathers.png";
   }, []);
-  const overFeather = (event: ThreeEvent<PointerEvent> | ThreeEvent<MouseEvent>) => {
-    if (flight.at !== "wings" || !plate.current || !eagle.current || !onFeather) return;
+  const pressFeather = (event: ThreeEvent<MouseEvent>, gap = false): boolean => {
+    if (flight.at !== "wings" || !plate.current || !eagle.current || !onFeather) return false;
     const p = eagle.current.worldToLocal(event.point.clone());
     const x = Math.round((p.x / WORLD_WIDTH + 0.5) * plate.current.width);
     const y = Math.round((0.5 - p.y / (EMBLEM_VIEWBOX.height * UNIT)) * plate.current.height);
-    const id = Math.round((plate.current.data[(y * plate.current.width + x) * 4] ?? 0) / 12);
-    document.body.style.cursor = id ? "pointer" : "";
-    if (id) onFeather(id - 1);
+    const map = plate.current;
+    const at = (px: number, py: number) =>
+      px < 0 || py < 0 || px >= map.width || py >= map.height
+        ? 0
+        : Math.round((map.data[(py * map.width + px) * 4] ?? 0) / 12);
+    let id = at(x, y);
+    // Between two feathers: the nearest one, so a finger does not have to be exact.
+    for (let away = 1; gap && !id && away <= map.width * 0.035; away += 1)
+      for (let k = 0; !id && k < 24; k += 1)
+        id = at(
+          Math.round(x + Math.cos((k * Math.PI) / 12) * away),
+          Math.round(y + Math.sin((k * Math.PI) / 12) * away),
+        );
+    if (id || !gap) onFeather(id - 1);
+    return id > 0;
   };
 
   const pressStar = (index: number) => (event: ThreeEvent<MouseEvent>) => {
@@ -445,7 +465,8 @@ export function EmblemModel({
     sparks.burst(at);
   };
   const pressEagle = (event: ThreeEvent<MouseEvent>) => {
-    overFeather(event);
+    if (flight.at === "wings") event.stopPropagation(); // not the gaps behind it as well
+    if (pressFeather(event)) return;
     if (!playful || reducedMotion || !flight.playful()) return;
     event.stopPropagation();
     play.current.beat = 1;
@@ -550,10 +571,14 @@ export function EmblemModel({
         geometry={eagleGeometry}
         material={materials.eagle}
         onClick={pressEagle}
-        onPointerMove={overFeather}
         onPointerOver={hover(true)}
         onPointerOut={hover(false)}
       />
+      {onFeather && (
+        <mesh visible={false} position-z={-0.2} onClick={(event) => pressFeather(event, true)}>
+          <planeGeometry args={[WORLD_WIDTH, EMBLEM_VIEWBOX.height * UNIT]} />
+        </mesh>
+      )}
       {starGeometries.map((star, index) => (
         <mesh
           key={index}

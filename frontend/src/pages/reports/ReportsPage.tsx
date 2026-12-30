@@ -23,6 +23,7 @@ import { toast } from "@/lib/toast";
 
 import { ScopeFilters, SimpleTable } from "./parts";
 import { AREA_BASE, useScopeParams, type ReportScopeName } from "./scope";
+import { tx } from "@/lib/data-text";
 import { EagleLoader } from "@/components/eagle/EagleLoader";
 
 const TYPES: ReportType[] = ["REQUESTS", "PROCESSING_TIME", "PRODUCTIVITY", "SATISFACTION", "REVENUE"];
@@ -147,7 +148,7 @@ function ReportResult({
         >
           <Box>
             <Typography variant="h6" component="h2">
-              {report.title}
+              {tx(report, "title")}
             </Typography>
             <Typography variant="body2" color="text.secondary">
               <span dir="ltr">
@@ -171,22 +172,23 @@ function ReportResult({
           </Stack>
         </Stack>
         <SimpleTable
-          caption={report.title}
+          caption={tx(report, "title")}
           rows={report.rows.map((row, index) => ({ ...row, __index: index }))}
           getRowId={(row) => row.__index}
           emptyText={t("reports.emptyBody")}
           columns={report.columns.map((column) => ({
             key: column.key,
-            header: column.label,
+            header: tx(column, "label"),
             numeric: column.kind === "number",
-            render: (row: Record<string, string | number | null>) => cell(row[column.key], column.kind),
+            render: (row: Record<string, string | number | null>) =>
+              cell(tx(row, column.key) || row[column.key], column.kind),
           }))}
         />
         <Box sx={{ mt: 2, display: "flex", gap: 3, flexWrap: "wrap" }}>
           {report.totals.map((total) => (
             <Box key={total.label}>
               <Typography variant="body2" color="text.secondary">
-                {total.label}
+                {tx(total, "label")}
               </Typography>
               <Typography fontWeight={700}>
                 {total.value === null

@@ -24,7 +24,7 @@ export const flight = {
   journey: 0, // 0 … 1 along the pinned scene
   day: 1,
   open: 0, // the shutters of the window: 0 closed, 1 the light is in
-  playful: () => flight.at === "hero" || flight.at === "foot",
+  playful: () => flight.at === "hero" || flight.at === "wings" || flight.at === "foot",
 };
 
 export const CUE = {
@@ -98,5 +98,5 @@ export function pose(): Pose {
   return { x: A.x + (B.x - A.x) * e, y: A.y + (B.y - A.y) * e - lift, w: A.w * (B.w / A.w) ** e };
 }
 
-/** What happens when a feather of the 3D eagle is pressed: the governorates section takes it (Wings.tsx). */
+/** What happens when a feather of the 3D eagle (or its body: -1) is pressed: the governorates section takes it (Wings.tsx). */
 export const feather: { pick: (index: number) => void } = { pick: () => undefined };

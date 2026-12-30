@@ -67,7 +67,7 @@ export default function ReceiptPage() {
               <Typography variant="h5" component="h1">
                 {t("receipt.title")}
               </Typography>
-              <Typography color="text.secondary">{center.data?.name}</Typography>
+              <Typography color="text.secondary">{tx(center.data)}</Typography>
             </Box>
             <Logo />
           </Stack>

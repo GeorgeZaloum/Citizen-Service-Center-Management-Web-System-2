@@ -37,7 +37,11 @@ export function useColumnFilters(table: string) {
 }
 
 /** Stores the description the server sent, so later requests send the filters it understands. */
-export function useRememberFilters(table: string, meta: FilterMeta | undefined, remember: (meta: FilterMeta) => void) {
+export function useRememberFilters(
+  table: string,
+  meta: FilterMeta | undefined,
+  remember: (meta: FilterMeta) => void,
+) {
   useEffect(() => {
     if (meta) {
       known.set(table, meta);

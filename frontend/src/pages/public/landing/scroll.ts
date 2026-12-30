@@ -45,7 +45,11 @@ export function goToSection(name: string, flat: boolean, immediate = false) {
   const element = document.getElementById(id);
   if (!element) return;
   if (id === "wings" && !flat) goTo(wingsTop(), immediate);
-  else goTo(window.scrollY + element.getBoundingClientRect().top - (id === "journey" || id === "today" ? 0 : 70), immediate);
+  else
+    goTo(
+      window.scrollY + element.getBoundingClientRect().top - (id === "journey" || id === "today" ? 0 : 70),
+      immediate,
+    );
 }
 
 /** Runs a change as a page transition where the browser can (a plain change where it cannot). */

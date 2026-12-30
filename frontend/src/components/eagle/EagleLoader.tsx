@@ -5,6 +5,8 @@ import Typography from "@mui/material/Typography";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useSplashHold } from "@/app/splash";
+
 import { EMBLEM_PATH, EMBLEM_STARS, EMBLEM_VIEWBOX } from "./emblem-path";
 
 // The site's one loading sign. The eagle is drawn as a faint gold outline, and liquid gold rises
@@ -49,6 +51,7 @@ function starPoints(cx: number, cy: number, outer: number): string {
 }
 
 export function EagleLoader({ size = 120, label = true }: { size?: number; label?: boolean }) {
+  useSplashHold(); // a page that is still loading stays behind the loading screen
   const { t } = useTranslation();
   const theme = useTheme();
   const id = useId().replace(/:/g, "");

@@ -22,13 +22,7 @@ import { useTranslation } from "react-i18next";
 
 import { ChartFullscreen } from "./ChartFullscreen";
 import { ChartPaletteMenu } from "./ChartPaletteMenu";
-import {
-  DASHES,
-  MARKERS,
-  paletteColor,
-  useChartPalette,
-  type Marker,
-} from "./chart-palette";
+import { DASHES, MARKERS, paletteColor, useChartPalette, type Marker } from "./chart-palette";
 
 export interface ChartSeries {
   key: string;

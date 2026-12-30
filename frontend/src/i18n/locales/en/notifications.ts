@@ -40,6 +40,16 @@ export const notifications = {
     REQUEST_OVERDUE: "Request overdue",
     COMPLAINT_RECEIVED: "New complaint",
     COMPLAINT_CLOSED: "Complaint outcome",
+    REQUEST_DUE_SOON: "Request due soon",
+    REQUEST_ESCALATED: "Overdue request escalated",
+    DEPARTMENT_CLOSING: "Department closing",
+    DEPARTMENT_CLOSING_STAFF: "Department closing",
+    DEPARTMENT_CLOSURE_REMINDER: "Department closure reminder",
+    DEPARTMENT_CLOSURE_CANCELLED: "Department closure cancelled",
+    DEPARTMENT_CLOSED: "Department closed",
+    MONTHLY_ARCHIVE_DONE: "Monthly archive completed",
+    MONTHLY_ARCHIVE_FAILED: "Monthly archive failed",
+    STAMP_TYPE_CHANGED: "Stamp price changed",
   },
   placeholders: {
     citizen_name: "Citizen's name",
@@ -51,6 +61,16 @@ export const notifications = {
     due_date: "Due date",
     complaint_number: "Complaint number",
     action: "Action taken",
+    remaining: "Time left",
+    late_by: "Delay",
+    department_name: "Department name",
+    employee_name: "Responsible employee",
+    deadline: "Deadline",
+    message: "Department message",
+    redirect: "Where to go instead",
+    open_requests: "Open requests",
+    period: "Month",
+    items: "Number of records",
   },
   templates: {
     title: "Email templates",
@@ -112,6 +132,39 @@ export const notifications = {
     COMPLAINT_CLOSED: {
       when: "When the citizen's complaint is closed with an action.",
       to: "The citizen who filed the complaint",
+    },
+    REQUEST_DUE_SOON: { when: "When the due date of a request is near.", to: "The responsible employee" },
+    REQUEST_ESCALATED: {
+      when: "When a request stays overdue after the first alert.",
+      to: "The responsible employee, the department manager and the system administrator",
+    },
+    DEPARTMENT_CLOSING: {
+      when: "When a department is scheduled to close and the citizen has an open request in it.",
+      to: "The citizen who made the request",
+    },
+    DEPARTMENT_CLOSING_STAFF: {
+      when: "When the department is scheduled to close.",
+      to: "The staff and managers of the department",
+    },
+    DEPARTMENT_CLOSURE_REMINDER: {
+      when: "When the closing date of the department is near.",
+      to: "The staff of the department and the citizens with open requests",
+    },
+    DEPARTMENT_CLOSURE_CANCELLED: {
+      when: "When the closure of the department is cancelled.",
+      to: "The staff and managers of the department",
+    },
+    DEPARTMENT_CLOSED: {
+      when: "When the closure of the department is completed.",
+      to: "The staff of the department and the system administrator",
+    },
+    MONTHLY_ARCHIVE_DONE: {
+      when: "When the automatic monthly archive is completed.",
+      to: "The system administrator",
+    },
+    MONTHLY_ARCHIVE_FAILED: {
+      when: "When the automatic monthly archive fails.",
+      to: "The system administrator",
     },
   },
   track: {

@@ -1,3 +1,4 @@
+import { whenSplashOpen } from "@/app/splash";
 import { gsap, ScrollTrigger } from "@/lib/motion";
 
 import { flight } from "./flight";
@@ -22,8 +23,12 @@ export function opening(): () => void {
   });
   const say = () => timeline?.play();
   addEventListener("title", say, { once: true });
-  const late = setTimeout(say, 5000); // even if the gold never comes
+  let late: ReturnType<typeof setTimeout> | undefined;
+  const cancel = whenSplashOpen(() => {
+    late = setTimeout(say, 5000); // even if the gold never comes
+  });
   return () => {
+    cancel();
     clearTimeout(late);
     removeEventListener("title", say);
     context.revert();

@@ -273,15 +273,17 @@ export type ReportFilterOptions = Omit<
 export interface ReportColumn {
   key: string;
   label: string;
+  label_en?: string;
   kind: "text" | "number" | "datetime" | "status";
 }
 export interface Report {
   type: ReportType;
   title: string;
+  title_en?: string;
   filters: ScopeFilters;
   columns: ReportColumn[];
   rows: Record<string, string | number | null>[];
-  totals: { label: string; value: string | number | null }[];
+  totals: { label: string; label_en?: string; value: string | number | null }[];
 }
 export interface ScopeFilters {
   date_from: string;

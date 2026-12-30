@@ -25,7 +25,7 @@ class SeedCommandTests(TestCase):
         self.assertEqual(
             sorted(Department.objects.values_list("name", flat=True)), sorted(["البلدية", "المرور", "السجل المدني"])
         )
-        self.assertEqual(CenterSettings.objects.get().name, "مركز خدمة المواطن")
+        self.assertEqual(CenterSettings.objects.get().name, "مركز خدمات المواطنين")
         stamps = dict(StampType.objects.values_list("code", "price"))
         self.assertEqual(
             stamps,

@@ -31,7 +31,9 @@ export function translateServerMessage(message: string): string {
   if (documentTypes) return interpolate(serverPatterns.documentTypes, { types: documentTypes[1] });
   const testKeys = /^Only Stripe Test Mode keys are accepted \(starting with (.+)\)\.$/.exec(message);
   if (testKeys) {
-    return interpolate(serverPatterns.testKeysOnly, { prefixes: testKeys[1].replace(" or ", i18n.t("list.or", { ns: "common" })) });
+    return interpolate(serverPatterns.testKeysOnly, {
+      prefixes: testKeys[1].replace(" or ", i18n.t("list.or", { ns: "common" })),
+    });
   }
   return field.invalid;
 }

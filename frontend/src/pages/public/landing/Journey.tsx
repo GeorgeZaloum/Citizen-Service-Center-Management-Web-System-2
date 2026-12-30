@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { useWords } from "./data";
+import { useCenterName, useWords } from "./data";
 import { CUE } from "./flight";
 import { goTo } from "./scroll";
 import { Seal } from "./Seal";
@@ -19,6 +19,7 @@ const GLUED = ["fiscal", "local", "local", "red_crescent"];
 /** One sheet of paper from the screen to the seal; then the seal opens onto the country. */
 export function Journey({ flat }: { flat: boolean }) {
   const { w } = useWords();
+  const center = useCenterName();
   const ref = useRef<HTMLElement>(null);
   const wings = useRef<HTMLDivElement>(null);
   const [n, setN] = useState(flat ? 5 : 0);
@@ -88,7 +89,7 @@ export function Journey({ flat }: { flat: boolean }) {
                 <p>
                   {w.country}
                   <br />
-                  {w.center}
+                  {center.long}
                 </p>
                 <p>
                   {p.ref}:{" "}

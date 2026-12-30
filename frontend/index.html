@@ -8,49 +8,53 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="مركز الخدمات" />
-    <script>
-      // Paint the splash in the remembered colour mode before anything loads (key of ColorModeProvider).
-      try {
-        var m = localStorage.getItem("csc.color-mode.v3");
-        if (m !== "light" && m !== "dark")
-          m = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-        document.documentElement.dataset.colorMode = m;
-      } catch (e) {}
-    </script>
     <style>
-      /* Start-up splash: the emblem tile on the page's colour, until React replaces it with the
-         gold-filling eagle (EagleLoader) while the session is checked. */
+      /* The loading screen of every full page load: liquid gold rises inside the eagle, as in
+         EagleLoader, until src/app/splash.ts finds the page finished (two seconds at least). */
       body {
         margin: 0;
       }
-      .boot-splash {
-        min-height: 100vh;
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 100000;
         display: grid;
         place-items: center;
-        background: #061712;
+        background: radial-gradient(120% 80% at 50% 0%, #1a4437 0%, #0d2620 55%, #03110d 100%);
+        transition: opacity 0.4s ease;
+        touch-action: none;
       }
-      html[data-color-mode="light"] .boot-splash {
-        background: #f5f3ec;
+      #splash.gone {
+        opacity: 0;
+        pointer-events: none;
       }
-      .boot-splash img {
-        width: 96px;
-        height: 96px;
-        animation: boot-breathe 2.4s ease-in-out infinite;
+      #splash svg {
+        width: min(230px, 52vw);
+        height: auto;
+        overflow: visible;
       }
-      @keyframes boot-breathe {
-        0%,
-        100% {
-          opacity: 0.82;
-          transform: scale(1);
+      #splash .level {
+        animation: splash-rise 1.7s cubic-bezier(0.45, 0, 0.25, 1) both;
+      }
+      #splash .gold {
+        animation: splash-glow 1.8s ease-in-out 1.7s infinite alternate;
+      }
+      @keyframes splash-rise {
+        from {
+          transform: translateY(1420px);
         }
-        50% {
-          opacity: 1;
-          transform: scale(1.04);
+      }
+      @keyframes splash-glow {
+        to {
+          filter: brightness(1.22);
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        .boot-splash img {
+        #splash,
+        #splash .level,
+        #splash .gold {
           animation: none;
+          transition: none;
         }
       }
     </style>
@@ -58,9 +62,8 @@
     <title>مركز خدمات المواطنين</title>
   </head>
   <body>
-    <div id="root">
-      <div class="boot-splash"><img src="/logo.svg" alt="" /></div>
-    </div>
+    <div id="splash" role="status" aria-label="جارٍ التحميل"><!--emblem--></div>
+    <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

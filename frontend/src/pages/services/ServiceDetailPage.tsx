@@ -170,7 +170,7 @@ function ServiceView({
   return (
     <>
       <PageHeader
-        title={service.name}
+        title={tx(service)}
         description={
           <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.5, flexWrap: "wrap" }}>
             <ServiceStatusChip status={service.status ?? "DRAFT"} />
@@ -183,7 +183,7 @@ function ServiceView({
         }
         breadcrumbs={[
           { label: t(isAdmin ? "nav.allServices" : "nav.services"), to: listPath },
-          { label: service.name },
+          { label: tx(service) },
         ]}
         actions={
           <>
@@ -256,7 +256,7 @@ function ServiceView({
               { label: t("builder.updatedAt"), value: formatDateTime(service.updated_at) },
             ]}
           />
-          <Typography sx={{ mt: 2.5, whiteSpace: "pre-line" }}>{service.description}</Typography>
+          <Typography sx={{ mt: 2.5, whiteSpace: "pre-line" }}>{tx(service, "description")}</Typography>
         </Section>
 
         <TranslationSection service={service} editable={editable} />
@@ -343,7 +343,7 @@ function ServiceView({
                   <ListItemText
                     primary={
                       <Stack direction="row" spacing={1} alignItems="center" sx={{ flexWrap: "wrap" }}>
-                        <Typography fontWeight={600}>{field.label}</Typography>
+                        <Typography fontWeight={600}>{tx(field, "label")}</Typography>
                         <Chip size="small" label={t(`fieldType.${field.field_type}`)} />
                         <Chip
                           size="small"
@@ -418,7 +418,7 @@ function ServiceView({
                   <ListItemText
                     primary={
                       <Stack direction="row" spacing={1} alignItems="center" sx={{ flexWrap: "wrap" }}>
-                        <Typography fontWeight={600}>{attachment.name}</Typography>
+                        <Typography fontWeight={600}>{tx(attachment)}</Typography>
                         {attachment.allowed_types.map((type) => (
                           <Chip key={type} size="small" variant="outlined" label={type} />
                         ))}
@@ -430,7 +430,7 @@ function ServiceView({
                         />
                       </Stack>
                     }
-                    secondary={attachment.description || undefined}
+                    secondary={tx(attachment, "description") || undefined}
                     sx={{ pr: editable ? 10 : 0 }}
                   />
                 </ListItem>

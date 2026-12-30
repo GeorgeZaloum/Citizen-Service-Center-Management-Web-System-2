@@ -444,7 +444,12 @@ export function createSeedState(): MockState {
     departments,
     centerSettings: {
       name: "مركز خدمات المواطنين",
+      name_en: "Citizen Service Center",
       address: "دمشق، ساحة المحافظة، بناء الخدمات العامة",
+      address_en: "Damascus, Governorate Square, Public Services Building",
+      about: "معاملات الدولة إلكترونياً: تقديم الطلبات ودفع رسومها ومتابعتها حتى الإنجاز.",
+      about_en:
+        "Government transactions online: submit requests, pay their fees and follow them to completion.",
       contact_phones: "011 2222222 - 011 3333333",
       work_start: "08:00:00",
       work_end: "15:00:00",

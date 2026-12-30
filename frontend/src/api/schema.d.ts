@@ -1179,6 +1179,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/regions/{slug}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit a region's description (System Administrator) */
+        patch: operations["regions_update"];
+        trace?: never;
+    };
     "/api/v1/regions/governorates/": {
         parameters: {
             query?: never;
@@ -2709,7 +2726,12 @@ export interface components {
         };
         CenterSettings: {
             name: string;
+            name_en?: string;
             address: string;
+            address_en?: string;
+            /** @description Shown in the public footer. */
+            about?: string;
+            about_en?: string;
             /** @description Shown when a password is forgotten (UC-02 3a). */
             contact_phones: string;
             /** Format: time */
@@ -2727,7 +2749,12 @@ export interface components {
         };
         CenterSettingsRequest: {
             name: string;
+            name_en?: string;
             address: string;
+            address_en?: string;
+            /** @description Shown in the public footer. */
+            about?: string;
+            about_en?: string;
             /** @description Shown when a password is forgotten (UC-02 3a). */
             contact_phones: string;
             /** Format: time */
@@ -2937,6 +2964,7 @@ export interface components {
         Column: {
             key: string;
             label: string;
+            label_en: string;
             kind: string;
         };
         ComplaintCreateRequest: {
@@ -4128,6 +4156,11 @@ export interface components {
             email?: string;
             phone?: string;
         };
+        PatchedRegionUpdateRequest: {
+            description?: string;
+            /** @description Omit to translate. */
+            description_en?: string;
+        };
         PatchedRequiredAttachmentUpdateRequest: {
             name?: string;
             description?: string;
@@ -4319,6 +4352,7 @@ export interface components {
             readonly name: string;
             readonly slug: string;
             readonly description: string;
+            readonly description_en: string;
             readonly order: number;
             readonly governorates: components["schemas"]["GovernorateCard"][];
         };
@@ -4336,6 +4370,15 @@ export interface components {
             readonly name: string;
             readonly slug: string;
             readonly order: number;
+        };
+        RegionResponse: {
+            /** @default true */
+            success: boolean;
+            message: string;
+            data: components["schemas"]["RegionResponseData"];
+        };
+        RegionResponseData: {
+            region: components["schemas"]["Region"];
         };
         RegisterRequest: {
             full_name: string;
@@ -4399,6 +4442,7 @@ export interface components {
         Report: {
             type: string;
             title: string;
+            title_en: string;
             filters: {
                 [key: string]: unknown;
             };
@@ -4420,6 +4464,7 @@ export interface components {
         ReportOption: {
             id: number;
             name: string;
+            name_en?: string;
             department_id?: number | null;
         };
         ReportResponse: {
@@ -5061,6 +5106,7 @@ export interface components {
         };
         Total: {
             label: string;
+            label_en: string;
             value: unknown;
         };
         /** @description FR-TRK-01: the current state of the citizen's request and what is required of them now. */
@@ -7538,6 +7584,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RegionListResponse"];
+                };
+            };
+        };
+    };
+    regions_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedRegionUpdateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedRegionUpdateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedRegionUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegionResponse"];
                 };
             };
         };

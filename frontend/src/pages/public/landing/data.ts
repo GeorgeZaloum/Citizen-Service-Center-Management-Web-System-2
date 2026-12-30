@@ -12,7 +12,7 @@ import { useCatalog, useCatalogDepartments, useFeaturedDepartments } from "@/fea
 import type { Language } from "@/i18n";
 import { landing } from "@/i18n/locales/ar/landing";
 import { landing as landingEn } from "@/i18n/locales/en/landing";
-import { tx } from "@/lib/data-text";
+import { isEnglish, tx } from "@/lib/data-text";
 
 // Everything the welcome page shows comes from the project's public API: the catalog, the departments
 // the administrator chose, the governorates, the center's hours and its working calendar.
@@ -57,6 +57,30 @@ export function useWords() {
   }, [lang, l]);
 }
 
+/** The center's name as the administrator wrote it (UC-19), and the shorter form for a narrow header. */
+export function useCenterName() {
+  const { w } = useWords();
+  const long = tx(useCenterSettings().data) || w.center;
+  return { long, short: long === w.center ? w.short : long };
+}
+
+/** "الأحد إلى الخميس": the working days, from the center's weekly days off (Monday 0); named one by one
+ *  when a day off falls between them. */
+export function week(off: number[], l: Words): string {
+  const order = [6, 0, 1, 2, 3, 4, 5]; // the week starts on Sunday
+  const works = (i: number) => !off.includes(order[(i + 7) % 7]);
+  const first = Math.max(
+    0,
+    order.findIndex((_, i) => works(i) && !works(i - 1)),
+  );
+  const on = order.map((_, i) => first + i).filter(works);
+  const names = on.map((i) => l.track.weekdays[order[i % 7]]);
+  const unbroken = on[on.length - 1] - on[0] === on.length - 1;
+  return unbroken && names.length > 2
+    ? fill(l.welcome.daysRange, { from: names[0], to: names[names.length - 1] })
+    : names.join(l.welcome.comma);
+}
+
 export interface Place {
   slug: string;
   name: string;
@@ -69,7 +93,7 @@ export interface Place {
 const TAIL = ["west", "coastal", "south", "central", "center", "north", "east"];
 
 /** The governorates in the order of the feathers: right wing then left wing, each from the tip to the body. */
-export function usePlaces(): { places: Place[]; regions: { slug: string; name: string }[] } {
+export function usePlaces(): { places: Place[]; regions: { slug: string; name: string; text: string }[] } {
   const names = usePlaceNames();
   const governorates = useGovernorates().data;
   const regions = useRegions().data;
@@ -85,7 +109,12 @@ export function usePlaces(): { places: Place[]; regions: { slug: string; name: s
       })),
     regions: [...(regions ?? [])]
       .sort((a, b) => TAIL.indexOf(a.slug) - TAIL.indexOf(b.slug))
-      .map((r) => ({ slug: r.slug, name: names.region(r.slug, r.name) })),
+      .map((r) => ({
+        slug: r.slug,
+        name: names.region(r.slug, r.name),
+        // Without a text in the page's language the section lists the region's governorates instead.
+        text: isEnglish() ? (r.description_en ?? "") : r.description,
+      })),
   };
 }
 

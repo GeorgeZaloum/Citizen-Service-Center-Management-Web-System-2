@@ -6,6 +6,11 @@ from django.db.models import Q
 SINGLETON_ID = 1
 
 
+# The short text about the center in the public footer, until the System Administrator writes their own.
+DEFAULT_ABOUT = "معاملات الدولة إلكترونياً: تقديم الطلبات ودفع رسومها ومتابعتها حتى الإنجاز."
+DEFAULT_ABOUT_EN = "Government transactions online: submit requests, pay their fees and follow them to completion."
+
+
 def default_weekend_days():
     return [4, 5]
 
@@ -15,6 +20,11 @@ class CenterSettings(models.Model):
 
     name = models.CharField(max_length=150)
     address = models.CharField(max_length=255)
+    # The English of the public texts, translated when the Arabic is written (apps/translation).
+    name_en = models.CharField(max_length=200, blank=True, default="")
+    address_en = models.CharField(max_length=350, blank=True, default="")
+    about = models.CharField(max_length=400, blank=True, default="", help_text="Shown in the public footer.")
+    about_en = models.CharField(max_length=500, blank=True, default="")
     contact_phones = models.CharField(max_length=100, help_text="Shown when a password is forgotten (UC-02 3a).")
     work_start = models.TimeField()
     work_end = models.TimeField()
@@ -40,6 +50,8 @@ class CenterSettings(models.Model):
             pk=SINGLETON_ID,
             name="Citizen Service Center",
             address="To be configured",
+            about=DEFAULT_ABOUT,
+            about_en=DEFAULT_ABOUT_EN,
             contact_phones="To be configured",
             work_start=time(8, 0),
             work_end=time(15, 0),

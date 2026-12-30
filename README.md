@@ -54,8 +54,9 @@ FR-DEP-08 – 11, FR-CAT-04, 05, FR-ARC-04 – 06, FR-SUP-01 – 04, FR-SRV-09, 
 dates in the center's working time, a three-level delay ladder, department closure with a deadline, tamper-evident monthly
 archives, an oversight board, managed stamp kinds, reviewed English content and the governorates of the landing page.
 
-Totals: 121 requirements, 86 use cases, 13 modules, 32 tables, 160 REST operations. 548 tests passing on PostgreSQL and 205 in
-the front end (29 December 2026).
+Totals: 121 requirements, 86 use cases, 13 modules, 32 tables, 161 REST operations. 551 tests passing on PostgreSQL and 215 in
+the front end (30 December 2026). Opening or refreshing the site shows a loading screen for at least two seconds
+(`frontend/src/app/splash.ts`), until the session, the fonts and the first content are ready.
 
 **Front end (Sprint 2 screens):** the Department Manager's service builder (`/manager/services`), the System
 Administrator's services supervision (`/admin/services`), the public catalog (`/services`) and the employee's
@@ -98,7 +99,7 @@ Citizen-Service-Center-Management-Web-System/
     │   ├── accounts/         users, authentication, ID card images (UC-01 – UC-08, UC-15 – UC-18)
     │   ├── departments/      departments and their lifecycle (UC-09 – UC-14)
     │   ├── audit/            immutable activity log (FR-LOG-01, FR-LOG-02, FR-LOG-05)
-    │   ├── center_settings/  center information (UC-19)
+    │   ├── center_settings/  center information in Arabic and English (UC-19)
     │   ├── services/         service builder, versions and the public catalog (UC-20 – UC-28)
     │   ├── requests/         requests, their status machine, the citizen's submission and the employee's decisions
     │   ├── payments/         payments through the PaymentGateway interface; Stripe Test Mode in clients/
@@ -360,6 +361,7 @@ SA = System Administrator, DM = Department Manager.
 | GET | `services/catalog/featured-departments/` | Landing page: featured departments | FR-CAT (widened) | Everyone |
 | GET | `regions/` · `regions/governorates/` | Landing page eagle: regions (tail) and governorates (wing feathers) | Landing page | Everyone |
 | GET | `regions/governorates/{slug}/` · `regions/governorates/{slug}/image/` | Governorate article, landmarks, photo with its credit, previous / next | Landing page | Everyone |
+| PATCH | `regions/{slug}/` | Edit the description of a region (Arabic, English) | FR-REG-03, FR-LOG-02 | SA |
 | PATCH | `regions/governorates/{slug}/` (`swap` to exchange a taken feather) | Edit a governorate | FR-LOG-02 | SA |
 | PUT | `regions/governorates/{slug}/image/` (multipart, author / licence / source required) | Replace the photo | FR-LOG-02 | SA |
 

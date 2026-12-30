@@ -34,6 +34,7 @@ import { InfoList } from "@/components/common/InfoList";
 import { LtrText } from "@/components/common/LtrText";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusChip } from "@/components/common/StatusChip";
+import { tx } from "@/lib/data-text";
 import { useDepartment } from "@/features/departments/hooks";
 import { formatDate, formatNumber } from "@/lib/format";
 
@@ -183,7 +184,7 @@ export default function DepartmentDetailPage() {
   return (
     <>
       <PageHeader
-        title={data.name}
+        title={tx(data)}
         description={
           <Box
             component="span"
@@ -193,7 +194,7 @@ export default function DepartmentDetailPage() {
             <StatusChip kind="department" status={data.status ?? "ACTIVE"} />
           </Box>
         }
-        breadcrumbs={[...crumbs, { label: data.name }]}
+        breadcrumbs={[...crumbs, { label: tx(data) }]}
         actions={buttonActions.map((action) =>
           action === "ADD_MANAGER" ? (
             <Button
@@ -249,12 +250,12 @@ export default function DepartmentDetailPage() {
                   { label: t("departments.serviceCount"), value: formatNumber(data.service_count) },
                   { label: t("departments.openRequests"), value: formatNumber(data.open_request_count) },
                   { label: t("fields.created_at"), value: formatDate(data.created_at) },
-                  { label: t("fields.authority"), value: data.authority },
+                  { label: t("fields.authority"), value: tx(data, "authority") },
                 ]}
               />
               {data.description && (
                 <Typography color="text.secondary" sx={{ mt: 2.5 }}>
-                  {data.description}
+                  {tx(data, "description")}
                 </Typography>
               )}
             </CardContent>

@@ -8,7 +8,7 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.views import APIView
 
 from apps.regions.selectors import governorates_in_feather_order, regions_with_governorates
-from apps.regions.services import GovernorateService
+from apps.regions.services import GovernorateService, RegionService
 from shared.exceptions import ResourceNotFound
 from shared.responses import envelope, success_response
 from shared.utils import client_ip
@@ -20,6 +20,7 @@ from .serializers import (
     GovernorateImageUploadSerializer,
     GovernorateUpdateSerializer,
     RegionSerializer,
+    RegionUpdateSerializer,
 )
 
 IMAGE_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
@@ -42,6 +43,28 @@ class RegionListView(APIView):
     def get(self, request):
         regions = RegionSerializer(regions_with_governorates(), many=True).data
         return success_response(data={"regions": regions}, message="Regions")
+
+
+class RegionDetailView(APIView):
+    permission_classes = [CanEditGovernorates]
+
+    @extend_schema(
+        tags=["regions"],
+        operation_id="regions_update",
+        summary="Edit a region's description (System Administrator)",
+        request=RegionUpdateSerializer,
+        responses={200: envelope("RegionResponse", {"region": RegionSerializer()})},
+    )
+    def patch(self, request, slug: str):
+        serializer = RegionUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        region = RegionService.update(
+            actor=request.user,
+            region=RegionService.get_or_404(slug),
+            attrs=serializer.validated_data,
+            ip=client_ip(request),
+        )
+        return success_response(data={"region": RegionSerializer(region).data}, message="Region updated")
 
 
 class GovernorateListView(APIView):

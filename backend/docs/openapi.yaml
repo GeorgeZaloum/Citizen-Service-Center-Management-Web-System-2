@@ -2791,6 +2791,39 @@ paths:
               schema:
                 $ref: '#/components/schemas/RegionListResponse'
           description: ''
+  /api/v1/regions/{slug}/:
+    patch:
+      operationId: regions_update
+      summary: Edit a region's description (System Administrator)
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - regions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRegionUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedRegionUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedRegionUpdateRequest'
+      security:
+      - sessionToken: []
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegionResponse'
+          description: ''
   /api/v1/regions/governorates/:
     get:
       operationId: regions_governorates_list
@@ -6624,9 +6657,22 @@ components:
         name:
           type: string
           maxLength: 150
+        name_en:
+          type: string
+          maxLength: 200
         address:
           type: string
           maxLength: 255
+        address_en:
+          type: string
+          maxLength: 350
+        about:
+          type: string
+          description: Shown in the public footer.
+          maxLength: 400
+        about_en:
+          type: string
+          maxLength: 500
         contact_phones:
           type: string
           description: Shown when a password is forgotten (UC-02 3a).
@@ -6662,10 +6708,23 @@ components:
           type: string
           minLength: 1
           maxLength: 150
+        name_en:
+          type: string
+          maxLength: 200
         address:
           type: string
           minLength: 1
           maxLength: 255
+        address_en:
+          type: string
+          maxLength: 350
+        about:
+          type: string
+          description: Shown in the public footer.
+          maxLength: 400
+        about_en:
+          type: string
+          maxLength: 500
         contact_phones:
           type: string
           minLength: 1
@@ -7199,12 +7258,15 @@ components:
           type: string
         label:
           type: string
+        label_en:
+          type: string
         kind:
           type: string
       required:
       - key
       - kind
       - label
+      - label_en
     ComplaintCreateRequest:
       type: object
       properties:
@@ -10009,6 +10071,17 @@ components:
           minLength: 1
           pattern: ^09\d{8}$
           maxLength: 10
+    PatchedRegionUpdateRequest:
+      type: object
+      properties:
+        description:
+          type: string
+          minLength: 1
+          maxLength: 300
+        description_en:
+          type: string
+          description: Omit to translate.
+          maxLength: 400
     PatchedRequiredAttachmentUpdateRequest:
       type: object
       properties:
@@ -10464,6 +10537,9 @@ components:
         description:
           type: string
           readOnly: true
+        description_en:
+          type: string
+          readOnly: true
         order:
           type: integer
           readOnly: true
@@ -10474,6 +10550,7 @@ components:
           readOnly: true
       required:
       - description
+      - description_en
       - governorates
       - id
       - name
@@ -10522,6 +10599,26 @@ components:
       - name
       - order
       - slug
+    RegionResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/RegionResponseData'
+      required:
+      - data
+      - message
+    RegionResponseData:
+      type: object
+      properties:
+        region:
+          $ref: '#/components/schemas/Region'
+      required:
+      - region
     RegisterRequest:
       type: object
       properties:
@@ -10681,6 +10778,8 @@ components:
           type: string
         title:
           type: string
+        title_en:
+          type: string
         filters:
           type: object
           additionalProperties: {}
@@ -10702,6 +10801,7 @@ components:
       - filters
       - rows
       - title
+      - title_en
       - totals
       - type
     ReportFilterOptionsResponse:
@@ -10730,6 +10830,8 @@ components:
         id:
           type: integer
         name:
+          type: string
+        name_en:
           type: string
         department_id:
           type: integer
@@ -12404,9 +12506,12 @@ components:
       properties:
         label:
           type: string
+        label_en:
+          type: string
         value: {}
       required:
       - label
+      - label_en
       - value
     Tracking:
       type: object

@@ -29,9 +29,12 @@ class GovernorateSeedService:
         region_by_key = {}
         with transaction.atomic():
             for item in regions:
-                region, _ = RegionRepository.upsert(
-                    slug=item["slug"], name=item["name"], description=item["description"], order=item["order"]
-                )
+                values = {key: item[key] for key in ["name", "description", "order"]}
+                values["description_en"] = item.get("description_en", "")
+                # Like a governorate, a region keeps the text the System Administrator wrote.
+                region = RegionRepository.get_by_slug(item["slug"])
+                if region is None or reset:
+                    region, _ = RegionRepository.upsert(slug=item["slug"], **values)
                 region_by_key[item["slug"]] = region
             for item in governorates:
                 values = {field: item[field] for field in SEED_FIELDS}

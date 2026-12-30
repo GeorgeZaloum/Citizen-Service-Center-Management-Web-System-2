@@ -25,30 +25,49 @@ REGIONS = [
         "name": "المنطقة الشمالية",
         "order": 1,
         "description": "حلب وإدلب: سهول الزيتون والفستق الحلبي وطرق التجارة القديمة بين المتوسط وبلاد الرافدين.",
+        "description_en": (
+            "Aleppo and Idlib: plains of olives and pistachios, and old trade routes between the "
+            "Mediterranean and Mesopotamia."
+        ),
     },
     {
         "slug": "south",
         "name": "المنطقة الجنوبية",
         "order": 2,
         "description": "دمشق وريفها ودرعا والسويداء والقنيطرة: العاصمة وسهل حوران وجبل العرب وهضبة الجولان.",
+        "description_en": (
+            "Damascus and its countryside, Daraa, As-Suwayda and Quneitra: the capital, the "
+            "Hauran plain, Jabal al-Arab and the Golan Heights."
+        ),
     },
     {
         "slug": "east",
         "name": "المنطقة الشرقية",
         "order": 3,
         "description": "الرقة ودير الزور والحسكة: وادي الفرات والجزيرة السورية، حقول القمح والقطن والنفط.",
+        "description_en": (
+            "Raqqa, Deir ez-Zor and Al-Hasakah: the Euphrates valley and the Syrian Jazira, with "
+            "fields of wheat, cotton and oil."
+        ),
     },
     {
         "slug": "west",
         "name": "المنطقة الغربية (الساحلية)",
         "order": 4,
         "description": "اللاذقية وطرطوس: الساحل السوري على البحر المتوسط وجبال الساحل المكسوة بالغابات.",
+        "description_en": (
+            "Latakia and Tartus: the Syrian coast on the Mediterranean and the forested coastal mountains."
+        ),
     },
     {
         "slug": "central",
         "name": "المنطقة الوسطى",
         "order": 5,
         "description": "حمص وحماة: وادي العاصي وسهل الغاب، وقلب شبكة الطرق التي تصل شمال البلاد بجنوبها.",
+        "description_en": (
+            "Homs and Hama: the Orontes valley and the Ghab plain, at the heart of the roads "
+            "linking the north of the country to its south."
+        ),
     },
 ]
 

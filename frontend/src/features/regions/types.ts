@@ -36,6 +36,7 @@ export interface GovernorateDetail extends GovernorateSummary {
   article: string;
   landmarks: Landmark[];
   article_en?: string;
+  /** Same order as `landmarks`. */
   landmarks_en?: Landmark[];
   previous: RegionRef | null;
   next: RegionRef | null;
@@ -45,6 +46,7 @@ export interface Region {
   slug: string;
   name: string;
   description: string;
+  description_en?: string;
   /** 1 – 5: the tail feathers from the viewer's left to right. */
   order: number;
   governorates: string[];

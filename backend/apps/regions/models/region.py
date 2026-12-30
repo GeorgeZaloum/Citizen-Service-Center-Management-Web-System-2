@@ -10,6 +10,8 @@ class Region(models.Model):
     name = models.CharField(max_length=60, unique=True)
     slug = models.SlugField(max_length=40, unique=True)
     description = models.TextField(blank=True, default="")
+    # English, translated when the Arabic is written (apps/translation).
+    description_en = models.TextField(blank=True, default="")
     order = models.PositiveSmallIntegerField(unique=True)
 
     class Meta:

@@ -268,7 +268,12 @@ function ExpectedDateCard({ days, free }: { days: number; free: boolean }) {
               {t(free ? "catalog.expectedFree" : "catalog.expectedPaid")}
             </Typography>
           </Box>
-          <Button variant="outlined" aria-expanded={open} sx={{ flexShrink: 0 }} onClick={() => setOpen((value) => !value)}>
+          <Button
+            variant="outlined"
+            aria-expanded={open}
+            sx={{ flexShrink: 0 }}
+            onClick={() => setOpen((value) => !value)}
+          >
             {t(open ? "catalog.hideCalendar" : "catalog.showCalendar")}
           </Button>
         </Stack>

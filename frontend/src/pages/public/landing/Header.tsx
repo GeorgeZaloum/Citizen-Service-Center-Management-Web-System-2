@@ -8,12 +8,13 @@ import { homeFor, useCurrentUser } from "@/features/auth";
 import { setLanguage } from "@/i18n";
 
 import { Icon } from "./bits";
-import { useWords } from "./data";
+import { useCenterName, useWords } from "./data";
 import { goTo, goToSection, morph } from "./scroll";
 
 /** The header takes the tone of whatever is under it: velvet, paper, or the photograph of a governorate. */
 export function Header({ flat }: { flat: boolean }) {
   const { lang, l, w } = useWords();
+  const name = useCenterName();
   const { mode, toggle } = useColorMode();
   const user = useCurrentUser();
   const [on, setOn] = useState("hero");
@@ -84,8 +85,8 @@ export function Header({ flat }: { flat: boolean }) {
           <EagleMark size={46} />
         </i>
         <span>
-          <span className="long">{w.center}</span>
-          <span className="short">{w.short}</span>
+          <span className="long">{name.long}</span>
+          <span className="short">{name.short}</span>
           <small>{w.country}</small>
         </span>
       </Link>

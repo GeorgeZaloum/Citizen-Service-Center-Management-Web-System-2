@@ -22,13 +22,16 @@ export function LifeEvents() {
   const { services } = useServices();
   const root = useRef<HTMLElement>(null);
   const [on, setOn] = useState(0);
-  const held = useRef(false);
+  const scrolled = useRef(0);
+  const photo = useRef<HTMLDivElement>(null);
   const t = l.life;
   useEffect(() => {
-    const read = () => {
-      if (held.current) return;
+    const read = (event?: Event) => {
+      if (event) scrolled.current = event.timeStamp;
       const rows = [...root.current!.querySelectorAll<HTMLElement>(".moment")];
-      const eye = innerHeight * (innerWidth < 900 ? 0.62 : 0.5);
+      // The reading line: the middle of the screen, or on a phone the upper part of what the photo leaves free.
+      const under = innerWidth < 900 ? photo.current!.getBoundingClientRect().bottom : 0;
+      const eye = under + (innerHeight - under) * (under ? 0.4 : 0.5);
       const near = rows.map((r) => {
         const b = r.getBoundingClientRect();
         return Math.abs(b.top + b.height / 2 - eye);
@@ -41,15 +44,16 @@ export function LifeEvents() {
   }, []);
   return (
     <section className="life-events paper" data-tone="page" ref={root} aria-labelledby="life-title">
-      <div className="life-photo" aria-hidden="true">
+      <div className="life-photo" aria-hidden="true" ref={photo}>
         <div>
           {EVENTS.map((e, i) => (
             <img
               key={e.photo}
               src={`/landing/life/${e.photo}.jpg`}
               alt=""
-              className={i === on ? "on" : i < on ? "past" : ""}
+              className={i <= on ? "on" : ""}
               loading="lazy"
+              decoding="async"
             />
           ))}
         </div>
@@ -66,13 +70,10 @@ export function LifeEvents() {
               <li
                 key={i}
                 className={i === on ? "moment on" : "moment"}
-                onPointerEnter={(e) => {
-                  if (e.pointerType === "touch") return;
-                  held.current = true;
+                onPointerMove={(e) => {
+                  // Only a hand that moves the mouse chooses; a list that scrolls under a resting mouse does not.
+                  if (e.pointerType === "touch" || e.timeStamp - scrolled.current < 200) return;
                   setOn(i);
-                }}
-                onPointerLeave={() => {
-                  held.current = false;
                 }}
                 onFocus={() => setOn(i)}
               >

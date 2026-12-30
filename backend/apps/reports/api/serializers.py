@@ -31,6 +31,7 @@ class ExportQuerySerializer(ReportQuerySerializer):
 class ReportOptionSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField()
+    name_en = serializers.CharField(required=False)
     department_id = serializers.IntegerField(allow_null=True, required=False)
 
 
@@ -47,17 +48,20 @@ class FilterOptionsSerializer(serializers.Serializer):
 class ColumnSerializer(serializers.Serializer):
     key = serializers.CharField()
     label = serializers.CharField()
+    label_en = serializers.CharField()
     kind = serializers.CharField()
 
 
 class TotalSerializer(serializers.Serializer):
     label = serializers.CharField()
+    label_en = serializers.CharField()
     value = serializers.JSONField()
 
 
 class ReportSerializer(serializers.Serializer):
     type = serializers.CharField()
     title = serializers.CharField()
+    title_en = serializers.CharField()
     filters = serializers.DictField()
     columns = ColumnSerializer(many=True)
     rows = serializers.ListField(child=serializers.DictField())

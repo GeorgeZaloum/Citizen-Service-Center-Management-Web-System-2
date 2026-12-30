@@ -44,7 +44,15 @@ function update({ body }: MockRequest): MockResponse {
       "invalid_working_hours",
     );
   }
+  // A text left out keeps its value (the real server translates the English again).
+  const old = db.state.centerSettings;
+  const text = (key: "name_en" | "address_en" | "about" | "about_en") =>
+    key in body ? str(body, key) : old[key];
   db.state.centerSettings = {
+    name_en: text("name_en"),
+    address_en: text("address_en"),
+    about: text("about"),
+    about_en: text("about_en"),
     name: str(body, "name"),
     address: str(body, "address"),
     contact_phones: str(body, "contact_phones"),

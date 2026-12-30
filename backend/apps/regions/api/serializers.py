@@ -124,11 +124,18 @@ class RegionSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Region
-        fields = ["id", "name", "slug", "description", "order", "governorates"]
+        fields = ["id", "name", "slug", "description", "description_en", "order", "governorates"]
         read_only_fields = fields
 
 
 # ---------------------------------------------------------------------- input
+class RegionUpdateSerializer(serializers.Serializer):
+    description = serializers.CharField(max_length=300, required=False)
+    description_en = serializers.CharField(
+        max_length=400, required=False, allow_blank=True, help_text="Omit to translate."
+    )
+
+
 class GovernorateUpdateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=60, required=False)
     summary = serializers.CharField(max_length=300, required=False)

@@ -17,6 +17,8 @@ import { LanguageSwitch } from "@/components/common/LanguageSwitch";
 import { EagleMark } from "@/components/eagle/EagleMark";
 import { isLiteMode, setPerformanceMode } from "@/components/eagle/use-emblem-mode";
 import { homeFor, useAuthStore } from "@/features/auth";
+import { useCenterSettings } from "@/features/center-settings/hooks";
+import { tx } from "@/lib/data-text";
 
 // The header of the public site: transparent over the hero, a band of dark glass once the page
 // scrolls. The links, the color mode, the performance mode (3D or light) and the account.
@@ -29,6 +31,7 @@ const LINKS = [
 
 export function SiteHeader() {
   const { t, i18n } = useTranslation("landing");
+  const center = useCenterSettings().data;
   const user = useAuthStore((state) => state.user);
   const { mode, toggle } = useColorMode();
   const [scrolled, setScrolled] = useState(false);
@@ -109,6 +112,7 @@ export function SiteHeader() {
             gap: 1.25,
             color: "text.primary",
             textDecoration: "none",
+            minWidth: 0,
           }}
         >
           <EagleMark size={34} />
@@ -118,10 +122,15 @@ export function SiteHeader() {
                 fontFamily: "Alexandria",
                 fontWeight: 700,
                 fontSize: { xs: "0.9rem", sm: "1rem" },
-                whiteSpace: "nowrap",
+                // The administrator writes this name: on a phone it takes two lines, never the room of the buttons.
+                lineHeight: { xs: 1.3, sm: 1.5 },
+                display: "-webkit-box",
+                WebkitLineClamp: { xs: 2, sm: 1 },
+                WebkitBoxOrient: "vertical",
+                overflow: "hidden",
               }}
             >
-              {t("header.centerName")}
+              {tx(center) || t("header.centerName")}
             </Typography>
             <Typography
               sx={{ fontSize: "0.72rem", color: "text.secondary", display: { xs: "none", sm: "block" } }}
@@ -144,7 +153,13 @@ export function SiteHeader() {
         </Box>
 
         <Box
-          sx={{ display: "flex", alignItems: "center", gap: 0.5, marginInlineStart: { xs: "auto", md: 0 } }}
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: 0.5,
+            flexShrink: 0,
+            marginInlineStart: { xs: "auto", md: 0 },
+          }}
         >
           <LanguageSwitch />
           <Tooltip title={lite ? t("header.liteOn") : t("header.liteOff")}>
@@ -154,6 +169,7 @@ export function SiteHeader() {
               aria-pressed={!lite}
               aria-label={t("header.liteLabel")}
               sx={{
+                display: { xs: "none", sm: "inline-flex" },
                 position: "relative",
                 color: lite ? "action.active" : "gold.text",
                 "&::after": {
@@ -231,6 +247,15 @@ export function SiteHeader() {
             onClick={() => setOpen(false)}
           >
             {user ? t("header.myAccount") : t("header.login")}
+          </Button>
+          {/* A phone's bar has no room for the 3D switch: it is here instead. */}
+          <Button
+            onClick={switchPerformance}
+            aria-pressed={!lite}
+            startIcon={<ThreeDRotationOutlined />}
+            sx={{ display: { sm: "none" }, justifyContent: "flex-start" }}
+          >
+            {lite ? t("header.liteOn") : t("header.liteOff")}
           </Button>
         </Box>
       </Drawer>
